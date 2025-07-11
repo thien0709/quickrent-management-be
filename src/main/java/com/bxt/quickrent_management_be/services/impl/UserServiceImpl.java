@@ -2,6 +2,7 @@ package com.bxt.quickrent_management_be.services.impl;
 
 import com.bxt.quickrent_management_be.entities.User;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
+import com.bxt.quickrent_management_be.services.CloudinaryService;
 import com.bxt.quickrent_management_be.services.UserService;
 import com.cloudinary.Cloudinary;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,6 +10,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -17,7 +19,7 @@ public class UserServiceImpl implements UserService {
     @Autowired
     private UserRepository userRepo;
     @Autowired
-    private Cloudinary cloudinary;
+    private CloudinaryService cloudinaryService;
     @Autowired
     private BCryptPasswordEncoder passwordEncoder;
 
@@ -27,14 +29,31 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public boolean addUser(User user) {
-        return false;
+    public User addUser(User u) {
+        u.setPassword(passwordEncoder.encode(u.getPassword()));
+        u.setCreatedAt(Instant.now());
+        u.setIsActive(true);
+        return userRepo.save(u);
+
     }
 
     @Override
-    public User editProfile(int id, User user) {
-        return null;
+    public User editProfile(int id, User user, MultipartFile avatarFile) {
+        User existingUser = userRepo.findById(id)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        existingUser.setFullName(user.getFullName());
+        existingUser.setPhone(user.getPhone());
+        existingUser.setEmail(user.getEmail());
+
+        if (avatarFile != null && !avatarFile.isEmpty()) {
+            String uploadedUrl = cloudinaryService.uploadFile(avatarFile);
+            existingUser.setAvatarUrl(uploadedUrl);
+        }
+
+        return userRepo.save(existingUser);
     }
+
 
     @Override
     public User authenticateForClient(String username, String password) {
@@ -58,11 +77,6 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public User blockUser(int userId) {
-        return null;
-    }
-
-    @Override
-    public User updateAvatar(int userId, MultipartFile file) {
         return null;
     }
 
