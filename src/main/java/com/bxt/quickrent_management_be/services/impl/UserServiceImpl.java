@@ -1,15 +1,13 @@
 package com.bxt.quickrent_management_be.services.impl;
 
-import com.bxt.quickrent_management_be.dto.RegisterRequest;
+import com.bxt.quickrent_management_be.dto.request.RegisterRequest;
 import com.bxt.quickrent_management_be.entities.User;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
 import com.bxt.quickrent_management_be.services.CloudinaryService;
 import com.bxt.quickrent_management_be.services.UserService;
-import com.cloudinary.Cloudinary;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
 import java.util.List;
@@ -73,7 +71,14 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public User authenticateForClient(String username, String password) {
-        return null;
+        User user = userRepo.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        if (!passwordEncoder.matches(password, user.getPassword())) {
+            throw new RuntimeException("Invalid password");
+        }
+
+        return user;
     }
 
     @Override

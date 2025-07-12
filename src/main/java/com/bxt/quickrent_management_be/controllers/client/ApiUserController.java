@@ -1,10 +1,14 @@
 package com.bxt.quickrent_management_be.controllers.client;
 
-import com.bxt.quickrent_management_be.dto.RegisterRequest;
+import com.bxt.quickrent_management_be.dto.reponse.LoginResponse;
+import com.bxt.quickrent_management_be.dto.request.LoginRequest;
+import com.bxt.quickrent_management_be.dto.request.RegisterRequest;
 import com.bxt.quickrent_management_be.entities.User;
 import com.bxt.quickrent_management_be.services.CloudinaryService;
 import com.bxt.quickrent_management_be.services.UserService;
+import com.bxt.quickrent_management_be.utils.JwtUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -20,6 +24,7 @@ public class ApiUserController {
     @Autowired
     private CloudinaryService cloudinarySer;
 
+    // Register user
     @PostMapping("/register")
     public ResponseEntity<?> registerUser(@ModelAttribute RegisterRequest req) {
         try {
@@ -52,18 +57,31 @@ public class ApiUserController {
             return ResponseEntity.status(500).body(Map.of("error", "Internal server error"));
         }
     }
-
+    // Update user profile
     @PutMapping("/users/{id}/profile")
     public ResponseEntity<?> updateProfile(
             @PathVariable Integer id,
             @ModelAttribute RegisterRequest request) {
 
-        // Gọi tầng service để xử lý cập nhật
         User updatedUser = userService.editProfile(id, request);
-
-        // Có thể map về DTO trước khi trả
         return ResponseEntity.ok(updatedUser);
     }
+    // Login user
+    @PostMapping("/login")
+    public ResponseEntity<?> login(@ModelAttribute LoginRequest request) {
+        try {
+            User user = userService.authenticateForClient(request.getUsername(), request.getPassword());
+            String token = JwtUtils.generateToken(user.getUsername());
+
+            return ResponseEntity.ok(new LoginResponse(token, user.getUsername(), user.getRole()));
+
+        } catch (RuntimeException ex) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", ex.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", "Login failed"));
+        }
+    }
+
 
 
 

@@ -1,6 +1,6 @@
 package com.bxt.quickrent_management_be.controllers.server;
 
-import com.bxt.quickrent_management_be.dto.RegisterRequest;
+import com.bxt.quickrent_management_be.dto.request.RegisterRequest;
 import com.bxt.quickrent_management_be.entities.User;
 import com.bxt.quickrent_management_be.services.CloudinaryService;
 import com.bxt.quickrent_management_be.services.UserService;

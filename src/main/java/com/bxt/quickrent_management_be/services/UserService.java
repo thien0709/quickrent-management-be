@@ -1,8 +1,7 @@
 package com.bxt.quickrent_management_be.services;
 
-import com.bxt.quickrent_management_be.dto.RegisterRequest;
+import com.bxt.quickrent_management_be.dto.request.RegisterRequest;
 import com.bxt.quickrent_management_be.entities.User;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Map;
