@@ -31,14 +31,6 @@ public class SpringSecurityConfigs {
 //    @Autowired
 //    private UserDetailsService userDetailsService;
 
-    @PostConstruct
-    public void printCloudinaryConfig() {
-        System.out.println("CLOUDINARY CONFIG >>>");
-        System.out.println("cloud_name = " + env.getProperty("cloudinary.cloud_name"));
-        System.out.println("api_key    = " + env.getProperty("cloudinary.api_key"));
-        System.out.println("api_secret = " + env.getProperty("cloudinary.api_secret"));
-    }
-
     @Bean
     public BCryptPasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
