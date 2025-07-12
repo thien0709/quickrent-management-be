@@ -35,7 +35,7 @@ public class UserServiceImpl implements UserService {
         return userRepo.save(u);
 
     }
-    public User editProfile(Integer id, RegisterRequest req) {
+    public User editProfile(Long id, RegisterRequest req) {
         // 1. Lấy user từ DB
         User user = userRepo.findById(id)
                 .orElseThrow(() -> new RuntimeException("User not found"));
@@ -87,22 +87,22 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public boolean deleteUser(int id) {
+    public boolean deleteUser(Long id) {
         return false;
     }
 
     @Override
-    public User getUserById(int id) {
+    public User getUserById(Long id) {
         return null;
     }
 
     @Override
-    public User blockUser(int userId) {
+    public User blockUser(Long userId) {
         return null;
     }
 
     @Override
-    public boolean changePassword(int userId, String oldPassword, String newPassword) {
+    public boolean changePassword(Long userId, String oldPassword, String newPassword) {
         return false;
     }
 
@@ -111,8 +111,4 @@ public class UserServiceImpl implements UserService {
         return List.of();
     }
 
-    @Override
-    public Map<String, Long> getUserStatsByPeriod(String period, int year) {
-        return Map.of();
-    }
-}
+   }

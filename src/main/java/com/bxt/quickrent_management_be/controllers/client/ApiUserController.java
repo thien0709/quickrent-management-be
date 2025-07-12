@@ -60,7 +60,7 @@ public class ApiUserController {
     // Update user profile
     @PutMapping("/users/{id}/profile")
     public ResponseEntity<?> updateProfile(
-            @PathVariable Integer id,
+            @PathVariable Long id,
             @ModelAttribute RegisterRequest request) {
 
         User updatedUser = userService.editProfile(id, request);

@@ -67,7 +67,7 @@ public class UserController {
 
     // Xóa user
     @PostMapping("/manage-user/delete/{id}")
-    public String deleteUser(@PathVariable("id") int id) {
+    public String deleteUser(@PathVariable("id") Long id) {
         boolean success = userService.deleteUser(id);
         if (success) {
             return "redirect:/manage-user";
@@ -77,7 +77,7 @@ public class UserController {
 
     // Khóa user
     @PostMapping("/manage-user/block-user/{id}")
-    public String blockUser(@PathVariable("id") int id) {
+    public String blockUser(@PathVariable("id") Long id) {
         User blockedUser = userService.blockUser(id);
         if (blockedUser != null) {
             return "redirect:/manage-user";

@@ -9,11 +9,11 @@ public interface CategoryService {
 
     boolean addCategory(String name, String description);
 
-    boolean updateCategory(int id, CategoryRequest request);
+    boolean updateCategory(Long id, CategoryRequest request);
 
-    boolean deleteCategory(int id);
+    boolean deleteCategory(Long id);
 
     List<Category> getAllCategories();
 
-    Category getCategoryById(int id);
+    Category getCategoryById(Long id);
 }
