@@ -1,4 +1,4 @@
-package com.bxt.quickrent_management_be.dto;
+package com.bxt.quickrent_management_be.dto.request;
 
 import org.springframework.web.multipart.MultipartFile;
 

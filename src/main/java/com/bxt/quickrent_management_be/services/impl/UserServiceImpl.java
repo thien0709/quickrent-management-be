@@ -1,15 +1,13 @@
 package com.bxt.quickrent_management_be.services.impl;
 
-import com.bxt.quickrent_management_be.dto.RegisterRequest;
+import com.bxt.quickrent_management_be.dto.request.RegisterRequest;
 import com.bxt.quickrent_management_be.entities.User;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
 import com.bxt.quickrent_management_be.services.CloudinaryService;
 import com.bxt.quickrent_management_be.services.UserService;
-import com.cloudinary.Cloudinary;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
 import java.util.List;
@@ -37,7 +35,7 @@ public class UserServiceImpl implements UserService {
         return userRepo.save(u);
 
     }
-    public User editProfile(Integer id, RegisterRequest req) {
+    public User editProfile(Long id, RegisterRequest req) {
         // 1. Lấy user từ DB
         User user = userRepo.findById(id)
                 .orElseThrow(() -> new RuntimeException("User not found"));
@@ -73,7 +71,14 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public User authenticateForClient(String username, String password) {
-        return null;
+        User user = userRepo.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        if (!passwordEncoder.matches(password, user.getPassword())) {
+            throw new RuntimeException("Invalid password");
+        }
+
+        return user;
     }
 
     @Override
@@ -82,22 +87,22 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public boolean deleteUser(int id) {
+    public boolean deleteUser(Long id) {
         return false;
     }
 
     @Override
-    public User getUserById(int id) {
+    public User getUserById(Long id) {
         return null;
     }
 
     @Override
-    public User blockUser(int userId) {
+    public User blockUser(Long userId) {
         return null;
     }
 
     @Override
-    public boolean changePassword(int userId, String oldPassword, String newPassword) {
+    public boolean changePassword(Long userId, String oldPassword, String newPassword) {
         return false;
     }
 
@@ -106,8 +111,4 @@ public class UserServiceImpl implements UserService {
         return List.of();
     }
 
-    @Override
-    public Map<String, Long> getUserStatsByPeriod(String period, int year) {
-        return Map.of();
-    }
-}
+   }
