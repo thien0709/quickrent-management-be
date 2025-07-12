@@ -1,15 +1,11 @@
 package com.bxt.quickrent_management_be.entities;
 
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 
-@Getter
-@Setter
 @Entity
 @Table(name = "shared_rides", indexes = {
         @Index(name = "driver_id", columnList = "driver_id")
@@ -62,4 +58,107 @@ public class SharedRide {
     @Column(name = "created_at")
     private Instant createdAt;
 
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public User getDriver() {
+        return driver;
+    }
+
+    public void setDriver(User driver) {
+        this.driver = driver;
+    }
+
+    public String getFromAddress() {
+        return fromAddress;
+    }
+
+    public void setFromAddress(String fromAddress) {
+        this.fromAddress = fromAddress;
+    }
+
+    public BigDecimal getFromLatitude() {
+        return fromLatitude;
+    }
+
+    public void setFromLatitude(BigDecimal fromLatitude) {
+        this.fromLatitude = fromLatitude;
+    }
+
+    public BigDecimal getFromLongitude() {
+        return fromLongitude;
+    }
+
+    public void setFromLongitude(BigDecimal fromLongitude) {
+        this.fromLongitude = fromLongitude;
+    }
+
+    public String getToAddress() {
+        return toAddress;
+    }
+
+    public void setToAddress(String toAddress) {
+        this.toAddress = toAddress;
+    }
+
+    public BigDecimal getToLatitude() {
+        return toLatitude;
+    }
+
+    public void setToLatitude(BigDecimal toLatitude) {
+        this.toLatitude = toLatitude;
+    }
+
+    public BigDecimal getToLongitude() {
+        return toLongitude;
+    }
+
+    public void setToLongitude(BigDecimal toLongitude) {
+        this.toLongitude = toLongitude;
+    }
+
+    public Instant getDepartureTime() {
+        return departureTime;
+    }
+
+    public void setDepartureTime(Instant departureTime) {
+        this.departureTime = departureTime;
+    }
+
+    public Integer getAvailableSeats() {
+        return availableSeats;
+    }
+
+    public void setAvailableSeats(Integer availableSeats) {
+        this.availableSeats = availableSeats;
+    }
+
+    public BigDecimal getPricePerPerson() {
+        return pricePerPerson;
+    }
+
+    public void setPricePerPerson(BigDecimal pricePerPerson) {
+        this.pricePerPerson = pricePerPerson;
+    }
+
+    public String getNotes() {
+        return notes;
+    }
+
+    public void setNotes(String notes) {
+        this.notes = notes;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
+    }
 }

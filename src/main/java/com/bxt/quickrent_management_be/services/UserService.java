@@ -1,5 +1,6 @@
 package com.bxt.quickrent_management_be.services;
 
+import com.bxt.quickrent_management_be.dto.RegisterRequest;
 import com.bxt.quickrent_management_be.entities.User;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -9,7 +10,7 @@ import java.util.Map;
 public interface UserService {
     User getUserByUserName(String username);
     User addUser(User user);
-    User editProfile(int id, User user , MultipartFile avatarFile);
+    User editProfile(Integer id, RegisterRequest req);
     User authenticateForClient(String username, String password);
     List<User> getUsers(Map<String, String> params);
     boolean deleteUser(int id);

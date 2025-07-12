@@ -1,5 +1,6 @@
 package com.bxt.quickrent_management_be.services.impl;
 
+import com.bxt.quickrent_management_be.dto.RegisterRequest;
 import com.bxt.quickrent_management_be.entities.User;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
 import com.bxt.quickrent_management_be.services.CloudinaryService;
@@ -32,27 +33,42 @@ public class UserServiceImpl implements UserService {
     public User addUser(User u) {
         u.setPassword(passwordEncoder.encode(u.getPassword()));
         u.setCreatedAt(Instant.now());
-        u.setIsActive(true);
+        u.setActive(true);
         return userRepo.save(u);
 
     }
-
-    @Override
-    public User editProfile(int id, User user, MultipartFile avatarFile) {
-        User existingUser = userRepo.findById(id)
+    public User editProfile(Integer id, RegisterRequest req) {
+        // 1. Lấy user từ DB
+        User user = userRepo.findById(id)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        existingUser.setFullName(user.getFullName());
-        existingUser.setPhone(user.getPhone());
-        existingUser.setEmail(user.getEmail());
-
-        if (avatarFile != null && !avatarFile.isEmpty()) {
-            String uploadedUrl = cloudinaryService.uploadFile(avatarFile);
-            existingUser.setAvatarUrl(uploadedUrl);
+        // 2. Cập nhật từng field nếu được gửi lên
+        if (req.getUsername() != null && !req.getUsername().isBlank()) {
+            user.setUsername(req.getUsername());
         }
 
-        return userRepo.save(existingUser);
+        if (req.getEmail() != null && !req.getEmail().isBlank()) {
+            user.setEmail(req.getEmail());
+        }
+
+        if (req.getFullName() != null && !req.getFullName().isBlank()) {
+            user.setFullName(req.getFullName());
+        }
+
+        if (req.getPhone() != null && !req.getPhone().isBlank()) {
+            user.setPhone(req.getPhone());
+        }
+
+        // 3. Xử lý avatar (nếu có)
+        if (req.getAvatar() != null && !req.getAvatar().isEmpty()) {
+            String savedPath = cloudinaryService.uploadFile(req.getAvatar());
+            user.setAvatarUrl(savedPath);
+        }
+
+        // 4. Lưu lại
+        return userRepo.save(user);
     }
+
 
 
     @Override

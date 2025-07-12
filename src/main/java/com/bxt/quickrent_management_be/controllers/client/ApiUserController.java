@@ -53,15 +53,18 @@ public class ApiUserController {
         }
     }
 
-    @PutMapping("/users/{id}")
+    @PutMapping("/users/{id}/profile")
     public ResponseEntity<?> updateProfile(
-            @PathVariable int id,
-            @RequestPart("user") User user,
-            @RequestPart(value = "avatar", required = false) MultipartFile avatarFile) {
+            @PathVariable Integer id,
+            @ModelAttribute RegisterRequest request) {
 
-        User updated = userService.editProfile(id, user, avatarFile);
-        return ResponseEntity.ok(updated);
+        // Gọi tầng service để xử lý cập nhật
+        User updatedUser = userService.editProfile(id, request);
+
+        // Có thể map về DTO trước khi trả
+        return ResponseEntity.ok(updatedUser);
     }
+
 
 
 }

@@ -1,14 +1,10 @@
 package com.bxt.quickrent_management_be.entities;
 
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
 
 import java.time.Instant;
 
-@Getter
-@Setter
 @Entity
 @Table(name = "ratings", indexes = {
         @Index(name = "rental_transaction_id", columnList = "rental_transaction_id"),
@@ -44,4 +40,59 @@ public class Rating {
     @Column(name = "created_at")
     private Instant createdAt;
 
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public RentalTransaction getRentalTransaction() {
+        return rentalTransaction;
+    }
+
+    public void setRentalTransaction(RentalTransaction rentalTransaction) {
+        this.rentalTransaction = rentalTransaction;
+    }
+
+    public User getRater() {
+        return rater;
+    }
+
+    public void setRater(User rater) {
+        this.rater = rater;
+    }
+
+    public User getRatedUser() {
+        return ratedUser;
+    }
+
+    public void setRatedUser(User ratedUser) {
+        this.ratedUser = ratedUser;
+    }
+
+    public Integer getRatingScore() {
+        return ratingScore;
+    }
+
+    public void setRatingScore(Integer ratingScore) {
+        this.ratingScore = ratingScore;
+    }
+
+    public String getReviewComment() {
+        return reviewComment;
+    }
+
+    public void setReviewComment(String reviewComment) {
+        this.reviewComment = reviewComment;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
+    }
 }

@@ -1,14 +1,10 @@
 package com.bxt.quickrent_management_be.entities;
 
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
 
 import java.time.Instant;
 
-@Getter
-@Setter
 @Entity
 @Table(name = "transaction_images", indexes = {
         @Index(name = "transaction_id", columnList = "transaction_id")
@@ -35,4 +31,43 @@ public class TransactionImage {
     @Column(name = "uploaded_at")
     private Instant uploadedAt;
 
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public RentalTransaction getTransaction() {
+        return transaction;
+    }
+
+    public void setTransaction(RentalTransaction transaction) {
+        this.transaction = transaction;
+    }
+
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
+    }
+
+    public String getImageType() {
+        return imageType;
+    }
+
+    public void setImageType(String imageType) {
+        this.imageType = imageType;
+    }
+
+    public Instant getUploadedAt() {
+        return uploadedAt;
+    }
+
+    public void setUploadedAt(Instant uploadedAt) {
+        this.uploadedAt = uploadedAt;
+    }
 }
