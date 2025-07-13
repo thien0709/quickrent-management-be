@@ -72,8 +72,11 @@ public class ApiUserController {
         try {
             User user = userService.authenticateForClient(request.getUsername(), request.getPassword());
             String token = JwtUtils.generateToken(user.getUsername());
-
-            return ResponseEntity.ok(new LoginResponse(token, user.getUsername(), user.getRole()));
+            LoginResponse loginResponse = new LoginResponse();
+            loginResponse.setToken(token);
+            loginResponse.setUsername(user.getUsername());
+            loginResponse.setRole(user.getRole());
+            return ResponseEntity.ok(loginResponse);
 
         } catch (RuntimeException ex) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", ex.getMessage()));

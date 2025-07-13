@@ -1,16 +1,23 @@
 package com.bxt.quickrent_management_be.services.impl;
 
+import com.bxt.quickrent_management_be.dto.reponse.ItemResponse;
 import com.bxt.quickrent_management_be.dto.request.ItemRequest;
 import com.bxt.quickrent_management_be.entities.Category;
 import com.bxt.quickrent_management_be.entities.Item;
 import com.bxt.quickrent_management_be.entities.User;
 import com.bxt.quickrent_management_be.repositories.CategoryRepository;
 import com.bxt.quickrent_management_be.repositories.ItemRepository;
+import com.bxt.quickrent_management_be.repositories.ItemSpecification;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
 import com.bxt.quickrent_management_be.services.ItemService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 
@@ -23,47 +30,6 @@ public class ItemServiceImpl implements ItemService {
     private UserRepository userRepository;
     @Autowired
     private CategoryRepository categoryRepository;
-
-
-    @Override
-    public List<Item> findByName(String name) {
-        return List.of();
-    }
-
-    @Override
-    public List<Item> findByCategory(String category) {
-        return List.of();
-    }
-
-    @Override
-    public List<Item> findByPriceRange(Double minPrice, Double maxPrice) {
-        return List.of();
-    }
-
-    @Override
-    public List<Item> findByLocation(String location) {
-        return List.of();
-    }
-
-    @Override
-    public List<Item> findByAvailability(Boolean isAvailable) {
-        return List.of();
-    }
-
-    @Override
-    public List<Item> findByRating(Double minRating, Double maxRating) {
-        return List.of();
-    }
-
-    @Override
-    public List<Item> findByTags(List<String> tags) {
-        return List.of();
-    }
-
-    @Override
-    public List<Item> findByUserId(Long userId) {
-        return List.of();
-    }
 
     @Override
     public boolean addItem(ItemRequest itemRequest) {
@@ -131,5 +97,32 @@ public class ItemServiceImpl implements ItemService {
     @Override
     public boolean deleteItem(Long id) {
         return false;
+    }
+
+    @Override
+    public Page<ItemResponse> searchItems(ItemRequest request, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        Page<Item> itemPage = itemRepository.findAll(ItemSpecification.filterByRequest(request), pageable);
+
+        return itemPage.map(item -> {
+            ItemResponse response = new ItemResponse();
+            response.setId(item.getId());
+            response.setTitle(item.getTitle());
+            response.setDescription(item.getDescription());
+            response.setDepositAmount(item.getDepositAmount());
+            response.setConditionStatus(item.getConditionStatus());
+            response.setAvailabilityStatus(item.getAvailabilityStatus());
+            response.setActive(item.getActive());
+
+            if (item.getOwner() != null) {
+                response.setOwnerId(item.getOwner().getId());
+            }
+
+            if (item.getCategory() != null) {
+                response.setCategoryId(item.getCategory().getId());
+            }
+
+            return response;
+        });
     }
 }
