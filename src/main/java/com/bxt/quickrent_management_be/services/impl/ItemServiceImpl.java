@@ -45,6 +45,7 @@ public class ItemServiceImpl implements ItemService {
         Category category = categoryRepository.findById(itemRequest.getCategoryId())
                 .orElseThrow(() -> new RuntimeException("Category not found"));
 
+        System.out.println("ItemRequest: " + itemRequest.getIsActive());
         // Tạo mới item
         Item newItem = new Item();
         newItem.setOwner(owner);
@@ -54,7 +55,7 @@ public class ItemServiceImpl implements ItemService {
         newItem.setDepositAmount(itemRequest.getDepositAmount());
         newItem.setConditionStatus(itemRequest.getConditionStatus());
         newItem.setAvailabilityStatus(itemRequest.getAvailabilityStatus());
-        newItem.setActive(itemRequest.getActive());
+        newItem.setIsActive(itemRequest.getIsActive());
         newItem.setCreatedAt(Instant.now());
         newItem.setUpdatedAt(Instant.now());
 
@@ -84,8 +85,8 @@ public class ItemServiceImpl implements ItemService {
         if (item.getAvailabilityStatus() != null && !item.getAvailabilityStatus().isBlank()) {
             existingItem.setAvailabilityStatus(item.getAvailabilityStatus());
         }
-        if (item.getActive() != null) {
-            existingItem.setActive(item.getActive());
+        if (item.getIsActive() != null) {
+            existingItem.setIsActive(item.getIsActive());
         }
 
         existingItem.setUpdatedAt(Instant.now());
@@ -112,7 +113,7 @@ public class ItemServiceImpl implements ItemService {
             response.setDepositAmount(item.getDepositAmount());
             response.setConditionStatus(item.getConditionStatus());
             response.setAvailabilityStatus(item.getAvailabilityStatus());
-            response.setActive(item.getActive());
+            response.setActive(item.getIsActive());
 
             if (item.getOwner() != null) {
                 response.setOwnerId(item.getOwner().getId());

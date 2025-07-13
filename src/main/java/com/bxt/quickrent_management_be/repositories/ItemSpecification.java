@@ -22,7 +22,7 @@ public class ItemSpecification {
             }
 
             if (request.getDescription() != null && !request.getDescription().isBlank()) {
-                predicates = cb.and(predicates, cb.like(cb.lower(root.get("description")), "%" + request.getDescription().toLowerCase() + "%"));
+                predicates = cb.and(predicates, cb.like(root.get("description"), "%" + request.getDescription() + "%"));
             }
 
             if (request.getDepositAmount() != null) {
@@ -37,8 +37,8 @@ public class ItemSpecification {
                 predicates = cb.and(predicates, cb.equal(root.get("availabilityStatus"), request.getAvailabilityStatus()));
             }
 
-            if (request.getActive() != null) {
-                predicates = cb.and(predicates, cb.equal(root.get("isActive"), request.getActive()));
+            if (request.getIsActive() != null) {
+                predicates = cb.and(predicates, cb.equal(root.get("isActive"), request.getIsActive()));
             }
 
             return predicates;
