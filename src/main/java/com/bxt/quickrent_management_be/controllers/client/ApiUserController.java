@@ -28,14 +28,12 @@ public class ApiUserController {
     @PostMapping("/register")
     public ResponseEntity<?> registerUser(@ModelAttribute RegisterRequest req) {
         try {
-            // Upload avatar nếu có
             String avatarUrl = null;
             MultipartFile avatar = req.getAvatar();
             if (avatar != null && !avatar.isEmpty()) {
                 avatarUrl = cloudinarySer.uploadFile(avatar);
             }
 
-            // Tạo User entity
             User user = new User();
             user.setUsername(req.getUsername());
             user.setEmail(req.getEmail());

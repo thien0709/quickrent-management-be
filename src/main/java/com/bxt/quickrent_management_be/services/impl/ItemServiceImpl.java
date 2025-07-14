@@ -5,10 +5,9 @@ import com.bxt.quickrent_management_be.dto.request.ItemRequest;
 import com.bxt.quickrent_management_be.entities.Category;
 import com.bxt.quickrent_management_be.entities.Item;
 import com.bxt.quickrent_management_be.entities.User;
-import com.bxt.quickrent_management_be.repositories.CategoryRepository;
-import com.bxt.quickrent_management_be.repositories.ItemRepository;
-import com.bxt.quickrent_management_be.repositories.ItemSpecification;
-import com.bxt.quickrent_management_be.repositories.UserRepository;
+import com.bxt.quickrent_management_be.repositories.*;
+import com.bxt.quickrent_management_be.services.CloudinaryService;
+import com.bxt.quickrent_management_be.services.ItemImageService;
 import com.bxt.quickrent_management_be.services.ItemService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -16,10 +15,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
-
-import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.List;
+import java.util.Arrays;
 
 @Service
 public class ItemServiceImpl implements ItemService {
@@ -30,6 +27,10 @@ public class ItemServiceImpl implements ItemService {
     private UserRepository userRepository;
     @Autowired
     private CategoryRepository categoryRepository;
+    @Autowired
+    private CloudinaryService cloudinaryService;
+    @Autowired
+    private ItemImageService itemImageService;
 
     @Override
     public boolean addItem(ItemRequest itemRequest) {
@@ -59,7 +60,12 @@ public class ItemServiceImpl implements ItemService {
         newItem.setCreatedAt(Instant.now());
         newItem.setUpdatedAt(Instant.now());
 
-        itemRepository.save(newItem);
+        Item item = itemRepository.save(newItem);
+        if (itemRequest.getImages() != null) {
+            itemImageService.uploadImages(Arrays.asList(itemRequest.getImages()), item);
+        }
+
+
         return true;
     }
 
