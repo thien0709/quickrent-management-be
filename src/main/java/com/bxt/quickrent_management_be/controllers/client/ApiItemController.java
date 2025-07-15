@@ -1,8 +1,11 @@
 package com.bxt.quickrent_management_be.controllers.client;
 
+import com.bxt.quickrent_management_be.dto.reponse.ItemResponse;
 import com.bxt.quickrent_management_be.dto.request.ItemRequest;
 import com.bxt.quickrent_management_be.services.ItemService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -12,18 +15,34 @@ public class ApiItemController {
     @Autowired
     private ItemService itemService;
 
-    @PostMapping("/items")  
-    public String addItem(@ModelAttribute ItemRequest item) {
-        this.itemService.addItem(item);
-             return "Item added successfully";
+    @PostMapping("/items")
+    public ResponseEntity<String> addItem(@ModelAttribute ItemRequest item) {
+        itemService.addItem(item);
+        return ResponseEntity.status(201).body("Item added successfully");
     }
 
     @PatchMapping("/items/{id}")
-    public String updateItem(
+    public ResponseEntity<String> updateItem(
             @PathVariable("id") Long id,
             @ModelAttribute ItemRequest itemRequest
     ) {
-        this.itemService.editItem(id, itemRequest);
-        return "Item updated successfully";
+        itemService.editItem(id, itemRequest);
+        return ResponseEntity.ok("Item updated successfully");
+    }
+
+    @DeleteMapping("/items/{id}")
+    public ResponseEntity<String> deleteItem(@PathVariable("id") Long id) {
+        itemService.deleteItem(id);
+        return ResponseEntity.ok("Item deleted successfully");
+    }
+
+    @PostMapping("/items/search")
+    public ResponseEntity<Page<ItemResponse>> searchItems(
+            @ModelAttribute ItemRequest request,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        Page<ItemResponse> result = itemService.searchItems(request, page, size);
+        return ResponseEntity.ok(result);
     }
 }
