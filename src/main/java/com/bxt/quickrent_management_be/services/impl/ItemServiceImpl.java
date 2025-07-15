@@ -1,18 +1,22 @@
 package com.bxt.quickrent_management_be.services.impl;
 
+import com.bxt.quickrent_management_be.dto.reponse.ItemResponse;
 import com.bxt.quickrent_management_be.dto.request.ItemRequest;
 import com.bxt.quickrent_management_be.entities.Category;
 import com.bxt.quickrent_management_be.entities.Item;
 import com.bxt.quickrent_management_be.entities.User;
-import com.bxt.quickrent_management_be.repositories.CategoryRepository;
-import com.bxt.quickrent_management_be.repositories.ItemRepository;
-import com.bxt.quickrent_management_be.repositories.UserRepository;
+import com.bxt.quickrent_management_be.repositories.*;
+import com.bxt.quickrent_management_be.services.CloudinaryService;
+import com.bxt.quickrent_management_be.services.ItemImageService;
 import com.bxt.quickrent_management_be.services.ItemService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
-
 import java.time.Instant;
-import java.util.List;
+import java.util.Arrays;
 
 @Service
 public class ItemServiceImpl implements ItemService {
@@ -23,47 +27,10 @@ public class ItemServiceImpl implements ItemService {
     private UserRepository userRepository;
     @Autowired
     private CategoryRepository categoryRepository;
-
-
-    @Override
-    public List<Item> findByName(String name) {
-        return List.of();
-    }
-
-    @Override
-    public List<Item> findByCategory(String category) {
-        return List.of();
-    }
-
-    @Override
-    public List<Item> findByPriceRange(Double minPrice, Double maxPrice) {
-        return List.of();
-    }
-
-    @Override
-    public List<Item> findByLocation(String location) {
-        return List.of();
-    }
-
-    @Override
-    public List<Item> findByAvailability(Boolean isAvailable) {
-        return List.of();
-    }
-
-    @Override
-    public List<Item> findByRating(Double minRating, Double maxRating) {
-        return List.of();
-    }
-
-    @Override
-    public List<Item> findByTags(List<String> tags) {
-        return List.of();
-    }
-
-    @Override
-    public List<Item> findByUserId(Long userId) {
-        return List.of();
-    }
+    @Autowired
+    private CloudinaryService cloudinaryService;
+    @Autowired
+    private ItemImageService itemImageService;
 
     @Override
     public boolean addItem(ItemRequest itemRequest) {
@@ -79,6 +46,7 @@ public class ItemServiceImpl implements ItemService {
         Category category = categoryRepository.findById(itemRequest.getCategoryId())
                 .orElseThrow(() -> new RuntimeException("Category not found"));
 
+        System.out.println("ItemRequest: " + itemRequest.getIsActive());
         // Tạo mới item
         Item newItem = new Item();
         newItem.setOwner(owner);
@@ -88,11 +56,16 @@ public class ItemServiceImpl implements ItemService {
         newItem.setDepositAmount(itemRequest.getDepositAmount());
         newItem.setConditionStatus(itemRequest.getConditionStatus());
         newItem.setAvailabilityStatus(itemRequest.getAvailabilityStatus());
-        newItem.setActive(itemRequest.getActive());
+        newItem.setIsActive(itemRequest.getIsActive());
         newItem.setCreatedAt(Instant.now());
         newItem.setUpdatedAt(Instant.now());
 
-        itemRepository.save(newItem);
+        Item item = itemRepository.save(newItem);
+        if (itemRequest.getImages() != null) {
+            itemImageService.uploadImages(Arrays.asList(itemRequest.getImages()), item);
+        }
+
+
         return true;
     }
 
@@ -118,8 +91,8 @@ public class ItemServiceImpl implements ItemService {
         if (item.getAvailabilityStatus() != null && !item.getAvailabilityStatus().isBlank()) {
             existingItem.setAvailabilityStatus(item.getAvailabilityStatus());
         }
-        if (item.getActive() != null) {
-            existingItem.setActive(item.getActive());
+        if (item.getIsActive() != null) {
+            existingItem.setIsActive(item.getIsActive());
         }
 
         existingItem.setUpdatedAt(Instant.now());
@@ -131,5 +104,32 @@ public class ItemServiceImpl implements ItemService {
     @Override
     public boolean deleteItem(Long id) {
         return false;
+    }
+
+    @Override
+    public Page<ItemResponse> searchItems(ItemRequest request, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        Page<Item> itemPage = itemRepository.findAll(ItemSpecification.filterByRequest(request), pageable);
+
+        return itemPage.map(item -> {
+            ItemResponse response = new ItemResponse();
+            response.setId(item.getId());
+            response.setTitle(item.getTitle());
+            response.setDescription(item.getDescription());
+            response.setDepositAmount(item.getDepositAmount());
+            response.setConditionStatus(item.getConditionStatus());
+            response.setAvailabilityStatus(item.getAvailabilityStatus());
+            response.setActive(item.getIsActive());
+
+            if (item.getOwner() != null) {
+                response.setOwnerId(item.getOwner().getId());
+            }
+
+            if (item.getCategory() != null) {
+                response.setCategoryId(item.getCategory().getId());
+            }
+
+            return response;
+        });
     }
 }

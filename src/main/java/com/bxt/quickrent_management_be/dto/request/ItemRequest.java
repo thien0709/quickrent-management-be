@@ -1,6 +1,8 @@
 package com.bxt.quickrent_management_be.dto.request;
 
 
+import org.springframework.web.multipart.MultipartFile;
+
 import java.math.BigDecimal;
 
 public class ItemRequest {
@@ -12,6 +14,7 @@ public class ItemRequest {
     private String conditionStatus;
     private String availabilityStatus;
     private Boolean isActive;
+    private MultipartFile[] images;
 
     public Long getOwnerId() {
         return ownerId;
@@ -69,11 +72,19 @@ public class ItemRequest {
         this.availabilityStatus = availabilityStatus;
     }
 
-    public Boolean getActive() {
+    public Boolean getIsActive() {
         return isActive;
     }
 
-    public void setActive(Boolean active) {
+    public void setIsActive(Boolean active) {
         isActive = active;
+    }
+
+    public MultipartFile[] getImages() {
+        return images;
+    }
+
+    public void setImages(MultipartFile[] images) {
+        this.images = images;
     }
 }
