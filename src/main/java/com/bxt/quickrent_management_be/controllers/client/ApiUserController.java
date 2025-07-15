@@ -5,6 +5,7 @@ import com.bxt.quickrent_management_be.dto.reponse.RegisterResponse;
 import com.bxt.quickrent_management_be.dto.request.LoginRequest;
 import com.bxt.quickrent_management_be.dto.request.RegisterRequest;
 import com.bxt.quickrent_management_be.entities.User;
+import com.bxt.quickrent_management_be.services.AuthService;
 import com.bxt.quickrent_management_be.services.CloudinaryService;
 import com.bxt.quickrent_management_be.services.UserService;
 import com.bxt.quickrent_management_be.utils.JwtUtils;
@@ -24,8 +25,10 @@ public class ApiUserController {
     private UserService userService;
     @Autowired
     private CloudinaryService cloudinarySer;
+    @Autowired
+    private AuthService authService;
 
-    // Register user
+
     @PostMapping("/register")
     public ResponseEntity<?> registerUser(@ModelAttribute RegisterRequest req) {
         userService.addUser(req);
@@ -41,11 +44,11 @@ public class ApiUserController {
         RegisterResponse updatedUser = userService.editProfile(id, request);
         return ResponseEntity.ok(updatedUser);
     }
-    // Login user
+
     @PostMapping("/login")
     public ResponseEntity<?> login(@ModelAttribute LoginRequest request) {
         try {
-            User user = userService.authenticateForClient(request.getUsername(), request.getPassword());
+            LoginResponse user = authService.login(request);
             String token = JwtUtils.generateToken(user.getUsername());
             LoginResponse loginResponse = new LoginResponse();
             loginResponse.setToken(token);
@@ -59,6 +62,7 @@ public class ApiUserController {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", "Login failed"));
         }
     }
+
 
 
 
