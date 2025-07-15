@@ -115,9 +115,7 @@
                             <version>1.6.3</version>
                         </path>
                         <!-- Lombok Processor -->
-                        <path>
-                            <groupId>org.projectlombok</groupId>
-                            <artifactId>lombok</artifactId>
+                        <path><artifactId>lombok</artifactId>
                             <version>1.18.32</version>
                         </path>
                     </annotationProcessorPaths>
