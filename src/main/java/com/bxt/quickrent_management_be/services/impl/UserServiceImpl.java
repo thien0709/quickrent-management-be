@@ -1,13 +1,18 @@
 package com.bxt.quickrent_management_be.services.impl;
 
+import com.bxt.quickrent_management_be.dto.reponse.RegisterResponse;
 import com.bxt.quickrent_management_be.dto.request.RegisterRequest;
 import com.bxt.quickrent_management_be.entities.User;
+import com.bxt.quickrent_management_be.mappers.UserMapper;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
 import com.bxt.quickrent_management_be.services.CloudinaryService;
 import com.bxt.quickrent_management_be.services.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.List;
@@ -21,6 +26,8 @@ public class UserServiceImpl implements UserService {
     private CloudinaryService cloudinaryService;
     @Autowired
     private BCryptPasswordEncoder passwordEncoder;
+    @Autowired
+    private UserMapper userMapper;
 
     @Override
     public User getUserByUserName(String username) {
@@ -28,19 +35,42 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public User addUser(User u) {
-        u.setPassword(passwordEncoder.encode(u.getPassword()));
-        u.setCreatedAt(Instant.now());
-        u.setActive(true);
-        return userRepo.save(u);
+    public boolean addUser(RegisterRequest u) {
+        if (userRepo.existsByUsername(u.getUsername())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Username đã tồn tại");
+        }
 
+        if (userRepo.existsByEmail(u.getEmail())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email đã tồn tại");
+        }
+        String avatarUrl = null;
+        MultipartFile avatar = u.getAvatar();
+        if (avatar != null && !avatar.isEmpty()) {
+            avatarUrl = cloudinaryService.uploadFile(avatar);
+        }
+        User user = userMapper.toEntity(u);
+        user.setPassword(passwordEncoder.encode(u.getPassword()));
+        user.setCreatedAt(Instant.now());
+        user.setIsActive(true);
+        user.setAvatarUrl(avatarUrl);
+
+        userRepo.save(user);
+        return true;
     }
-    public User editProfile(Long id, RegisterRequest req) {
-        // 1. Lấy user từ DB
-        User user = userRepo.findById(id)
-                .orElseThrow(() -> new RuntimeException("User not found"));
 
-        // 2. Cập nhật từng field nếu được gửi lên
+    @Override
+    public RegisterResponse editProfile(Long id, RegisterRequest req) {
+        User user = userRepo.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+
+        if (userRepo.existsByUsernameAndIdNot(req.getUsername(), id)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Username đã tồn tại");
+        }
+
+        if (userRepo.existsByEmailAndIdNot(req.getEmail(), id)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email đã tồn tại");
+        }
+
         if (req.getUsername() != null && !req.getUsername().isBlank()) {
             user.setUsername(req.getUsername());
         }
@@ -57,14 +87,13 @@ public class UserServiceImpl implements UserService {
             user.setPhone(req.getPhone());
         }
 
-        // 3. Xử lý avatar (nếu có)
         if (req.getAvatar() != null && !req.getAvatar().isEmpty()) {
-            String savedPath = cloudinaryService.uploadFile(req.getAvatar());
-            user.setAvatarUrl(savedPath);
+            String avatarUrl = cloudinaryService.uploadFile(req.getAvatar());
+            user.setAvatarUrl(avatarUrl);
         }
 
-        // 4. Lưu lại
-        return userRepo.save(user);
+        User savedUser = userRepo.save(user);
+        return userMapper.toRegisterResponse(savedUser);
     }
 
 

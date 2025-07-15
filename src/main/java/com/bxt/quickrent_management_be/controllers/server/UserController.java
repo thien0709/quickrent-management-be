@@ -35,24 +35,17 @@ public class UserController {
         return "pages/register";
     }
 
-    // Xử lý form đăng ký
+
     @PostMapping("/register")
     public String registerSubmit(
             @ModelAttribute RegisterRequest registerRequest,
             HttpSession session
     ) {
-        // Tạo User từ DTO
-        User user = new User();
-        user.setUsername(registerRequest.getUsername());
-        user.setPassword(registerRequest.getPassword());
-        user.setFullName(registerRequest.getFullName());
-        user.setPhone(registerRequest.getPhone());
-        user.setEmail(registerRequest.getEmail());
-        user.setRole(registerRequest.getRole());
-        user.setAvatarUrl(this.cloudinaryService.uploadFile(registerRequest.getAvatar()));
-
-        // Lưu user
-        userService.addUser(user);
+        boolean result = userService.addUser(registerRequest);
+        if (!result) {
+            session.setAttribute("error", "Đăng ký không thành công. Vui lòng thử lại.");
+            return "redirect:/register";
+        }
         return "redirect:/manage-user";
     }
 
