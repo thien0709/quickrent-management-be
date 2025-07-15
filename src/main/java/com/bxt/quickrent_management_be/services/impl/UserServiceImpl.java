@@ -58,7 +58,6 @@ public class UserServiceImpl implements UserService {
         return true;
     }
 
-
     @Override
     public RegisterResponse editProfile(Long id, RegisterRequest req) {
         User user = userRepo.findById(id)

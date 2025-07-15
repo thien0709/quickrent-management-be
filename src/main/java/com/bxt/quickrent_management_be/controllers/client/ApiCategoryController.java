@@ -21,7 +21,7 @@ public class ApiCategoryController {
 
     @PatchMapping("/categories/{id}")
     public ResponseEntity<?> updateCategory(
-            @PathVariable("id") int id,
+            @PathVariable("id") Long id,
             @ModelAttribute CategoryRequest categoryRequest
     ) {
         categoryService.updateCategory(id, categoryRequest);
@@ -29,8 +29,12 @@ public class ApiCategoryController {
     }
 
     @DeleteMapping("/categories/{id}")
-    public ResponseEntity<?> deleteCategory(@PathVariable("id") int id) {
+    public ResponseEntity<?> deleteCategory(@PathVariable("id") Long id) {
         categoryService.deleteCategory(id);
         return ResponseEntity.ok("Category deleted successfully");
+    }
+    @GetMapping("/categories")
+    public ResponseEntity<?> getAllCategories() {
+        return ResponseEntity.ok(categoryService.getAllCategories());
     }
 }
