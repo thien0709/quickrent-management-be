@@ -1,5 +1,6 @@
 package com.bxt.quickrent_management_be.services;
 
+import com.bxt.quickrent_management_be.dto.reponse.RegisterResponse;
 import com.bxt.quickrent_management_be.dto.request.RegisterRequest;
 import com.bxt.quickrent_management_be.entities.User;
 
@@ -8,14 +9,13 @@ import java.util.Map;
 
 public interface UserService {
     User getUserByUserName(String username);
-    User addUser(User user);
-    User editProfile(Integer id, RegisterRequest req);
+    boolean addUser(RegisterRequest user);
+    RegisterResponse editProfile(Long id, RegisterRequest req);
     User authenticateForClient(String username, String password);
     List<User> getUsers(Map<String, String> params);
-    boolean deleteUser(int id);
-    User getUserById(int id);
-    User blockUser(int userId);
-    boolean changePassword(int userId, String oldPassword, String newPassword);
+    boolean deleteUser(Long id);
+    User getUserById(Long id);
+    User blockUser(Long userId);
+    boolean changePassword(Long userId, String oldPassword, String newPassword);
     List<User> findByRole(String role);
-    Map<String, Long> getUserStatsByPeriod(String period, int year);
 }
