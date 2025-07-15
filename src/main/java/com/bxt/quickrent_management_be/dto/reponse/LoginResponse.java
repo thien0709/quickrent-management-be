@@ -5,11 +5,6 @@ public class LoginResponse {
     private String username;
     private String role;
 
-    public LoginResponse(String token, String username, String role) {
-        this.token = token;
-        this.username = username;
-        this.role = role;
-    }
 
     public String getToken() {
         return token;
