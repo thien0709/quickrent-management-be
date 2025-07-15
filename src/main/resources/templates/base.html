@@ -1,100 +1,110 @@
 <!doctype html>
 <html xmlns:th="http://www.thymeleaf.org"
-      xmlns:sec="http://www.thymeleaf.org/thymeleaf-extras-springsecurity6"
->
+      xmlns:sec="http://www.thymeleaf.org/thymeleaf-extras-springsecurity6">
 <head>
-  <title th:text="#{app.title}">Apartment Management Admin</title>
-
-  <!-- Fragment: Bootstrap CSS & JS -->
-  <th:block th:fragment="bootstrap">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet"
-          integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC"
-          crossorigin="anonymous">
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"
-            integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM"
-            crossorigin="anonymous"></script>
-    <style>
-      html, body {
-        height: 100%;
+  <meta charset="UTF-8">
+  <title>Admin Panel | Apartment Management</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#3B82F6',
+            secondary: '#64748B',
+            accent: '#F59E0B'
+          }
+        }
       }
-
-      body {
-        display: flex;
-        flex-direction: column;
-      }
-
-      main {
-        flex: 1;
-      }
-    </style>
-  </th:block>
+    };
+  </script>
 </head>
-<body>
+<body class="bg-gray-100 min-h-screen flex flex-col font-sans">
 
-<!-- Fragment: Header -->
-<header th:fragment="header">
-  <nav class="navbar navbar-expand-lg navbar-light bg-light">
-    <div class="container-fluid">
-      <a class="navbar-brand" th:href="@{/}" th:text="#{app.title}">Apartment Management Admin</a>
-      <div class="d-flex ms-auto">
-        <form method="get" th:action="@{${pageUrl}}">
-          <select name="lang" onchange="this.form.submit()">
-            <option value="en" th:selected="${#locale.language == 'en'}">English</option>
-            <option value="vi" th:selected="${#locale.language == 'vi'}">Vietnamese</option>
-          </select>
-        </form>
+<!-- 🔷 HEADER -->
+<header th:fragment="header" class="bg-white shadow-md">
+  <nav class="container mx-auto px-4 py-4 flex justify-between items-center">
+    <!-- Logo -->
+    <a href="/" class="flex items-center space-x-2 text-primary font-bold text-lg">
+      <div class="bg-gradient-to-r from-blue-500 to-purple-600 w-8 h-8 flex items-center justify-center rounded-md text-white text-sm font-bold">AM</div>
+      <span>Apartment Management</span>
+    </a>
 
+    <!-- Desktop Nav -->
+    <div class="hidden md:flex items-center space-x-6">
+      <a th:href="@{/}" class="text-gray-700 hover:text-primary text-sm font-medium">Home</a>
+      <a th:href="@{/statistics}" class="text-gray-700 hover:text-primary text-sm font-medium">Statistics</a>
 
-      </div>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
-              data-bs-target="#navbarNavDropdown"
-              aria-controls="navbarNavDropdown" aria-expanded="false" aria-label="Toggle navigation">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-
-      <div class="collapse navbar-collapse" id="navbarNavDropdown">
-        <ul class="navbar-nav">
-          <li class="nav-item">
-            <a class="nav-link active" aria-current="page" th:href="@{/}"  th:text="#{nav.home}">Home</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" th:href="@{/statistics}" th:text="#{nav.statistics}">Statistics</a>
-          </li>
-          <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownMenuLink" role="button"
-               data-bs-toggle="dropdown" aria-expanded="false" th:text="#{nav.feature}">Feature</a>
-            <ul class="dropdown-menu" aria-labelledby="navbarDropdownMenuLink">
-
-              <li><a class="dropdown-item" th:href="@{/manage-user}" th:text="#{nav.manageUser}">Manage User</a></li>
-              <li><a class="dropdown-item" th:href="@{/invoices}" th:text="#{nav.invoices}">Invoice</a></li>
-              <li><a class="dropdown-item" th:href="@{/card/list-card}" th:text="#{nav.card}">Cards</a></li>
-              <li><a class="dropdown-item" th:href="@{/receive-package}" th:text="#{nav.receivePackage}">Receive Package</a></li>
-              <li><a class="dropdown-item" th:href="@{/survey-manage}" th:text="#{nav.surveyManage}">Survey Manage</a></li>
-              <li><a class="dropdown-item" th:href="@{/feedbacks}" th:text="#{nav.feedbacksManage}">Feedbacks Manage</a></li>
-              <li><a class="dropdown-item" th:href="@{/chats}" th:text="#{nav.chat}">Chat</a></li>
-            </ul>
-          </li>
-          <li class="nav-item" sec:authorize="!isAuthenticated()">
-            <a class="nav-link" th:href="@{/login}" th:text="#{nav.login}">Login</a>
-          </li>
-          <li class="nav-item" sec:authorize="isAuthenticated()">
-            <a class="nav-link" th:href="@{/logout}" th:text="#{nav.logout}">Log out</a>
-          </li>
-        </ul>
+      <!-- Features Dropdown -->
+      <div class="relative group">
+        <button class="flex items-center text-gray-700 hover:text-primary text-sm font-medium space-x-1">
+          <span>Features</span>
+          <svg class="w-4 h-4 transform group-hover:rotate-180 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+          </svg>
+        </button>
+        <div class="absolute left-0 mt-2 w-56 bg-white rounded shadow-md opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50">
+          <a th:href="@{/manage-user}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Manage User</a>
+          <a th:href="@{/invoices}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Invoice</a>
+          <a th:href="@{/card/list-card}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Cards</a>
+          <a th:href="@{/receive-package}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Receive Package</a>
+          <a th:href="@{/survey-manage}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Survey Manage</a>
+          <a th:href="@{/feedbacks}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Feedbacks</a>
+          <a th:href="@{/chats}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Chat</a>
+        </div>
       </div>
     </div>
+
+    <!-- Auth Buttons -->
+    <div class="flex items-center space-x-4">
+      <div sec:authorize="!isAuthenticated()">
+        <a th:href="@{/admin/login}" class="bg-primary text-white px-4 py-2 rounded hover:bg-blue-700 text-sm">Login</a>
+      </div>
+      <div sec:authorize="isAuthenticated()">
+        <a th:href="@{/admin/logout}" class="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600 text-sm">Logout</a>
+      </div>
+    </div>
+
+    <!-- Mobile toggle -->
+    <button id="menuToggle" class="md:hidden text-gray-700 focus:outline-none">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+      </svg>
+    </button>
   </nav>
+
+  <!-- Mobile Nav -->
+  <div id="mobileMenu" class="hidden md:hidden bg-white border-t px-4 py-4">
+    <a th:href="@{/}" class="block py-2 text-gray-700 hover:text-primary">Home</a>
+    <a th:href="@{/statistics}" class="block py-2 text-gray-700 hover:text-primary">Statistics</a>
+    <a th:href="@{/manage-user}" class="block py-2 text-gray-700 hover:text-primary">Manage User</a>
+    <a th:href="@{/invoices}" class="block py-2 text-gray-700 hover:text-primary">Invoice</a>
+    <a th:href="@{/card/list-card}" class="block py-2 text-gray-700 hover:text-primary">Cards</a>
+    <a th:href="@{/receive-package}" class="block py-2 text-gray-700 hover:text-primary">Receive Package</a>
+    <a th:href="@{/survey-manage}" class="block py-2 text-gray-700 hover:text-primary">Survey</a>
+    <a th:href="@{/feedbacks}" class="block py-2 text-gray-700 hover:text-primary">Feedback</a>
+    <a th:href="@{/chats}" class="block py-2 text-gray-700 hover:text-primary">Chat</a>
+  </div>
 </header>
 
-<!-- Fragment: Footer -->
-<footer th:fragment="footer">
-  <footer class="bg-light text-center text-lg-start mt-2">
-    <div class="text-center p-3">
-      © <span th:text="${#dates.format(#dates.createNow(), 'yyyy')}"></span>
-      <span th:text="#{app.title}">Apartment Management</span> |
-      <span th:text="#{footer.rights}">All rights reserved.</span>
-    </div>
-  </footer>
+<!-- 🔶 MAIN CONTENT -->
+<main class="flex-1 container mx-auto px-4 py-8" th:fragment="content">
+  <h1 class="text-2xl font-semibold text-gray-800">Welcome to Admin Dashboard</h1>
+</main>
+
+<!-- 🔻 FOOTER -->
+<footer th:fragment="footer" class="bg-white shadow-inner border-t py-4">
+  <div class="container mx-auto text-center text-sm text-gray-500">
+    © <span th:text="${#dates.format(#dates.createNow(), 'yyyy')}">2025</span> Apartment Management. All rights reserved.
+  </div>
 </footer>
+
+<script>
+  document.getElementById('menuToggle').addEventListener('click', () => {
+    const menu = document.getElementById('mobileMenu');
+    menu.classList.toggle('hidden');
+  });
+</script>
+
 </body>
 </html>

@@ -1,9 +1,11 @@
 package com.bxt.quickrent_management_be.controllers.client;
 
 import com.bxt.quickrent_management_be.dto.reponse.LoginResponse;
+import com.bxt.quickrent_management_be.dto.reponse.RegisterResponse;
 import com.bxt.quickrent_management_be.dto.request.LoginRequest;
 import com.bxt.quickrent_management_be.dto.request.RegisterRequest;
 import com.bxt.quickrent_management_be.entities.User;
+import com.bxt.quickrent_management_be.services.AuthService;
 import com.bxt.quickrent_management_be.services.CloudinaryService;
 import com.bxt.quickrent_management_be.services.UserService;
 import com.bxt.quickrent_management_be.utils.JwtUtils;
@@ -23,52 +25,30 @@ public class ApiUserController {
     private UserService userService;
     @Autowired
     private CloudinaryService cloudinarySer;
+    @Autowired
+    private AuthService authService;
 
-    // Register user
+
     @PostMapping("/register")
     public ResponseEntity<?> registerUser(@ModelAttribute RegisterRequest req) {
-        try {
-            String avatarUrl = null;
-            MultipartFile avatar = req.getAvatar();
-            if (avatar != null && !avatar.isEmpty()) {
-                avatarUrl = cloudinarySer.uploadFile(avatar);
-            }
-
-            User user = new User();
-            user.setUsername(req.getUsername());
-            user.setEmail(req.getEmail());
-            user.setPassword(req.getPassword());
-            user.setFullName(req.getFullName());
-            user.setPhone(req.getPhone());
-            user.setRole(req.getRole());
-            user.setAvatarUrl(avatarUrl);
-
-            User result = userService.addUser(user);
-
-            if (result != null)
-                return ResponseEntity.ok(Map.of("message", "User registered successfully"));
-            else
-                return ResponseEntity.badRequest().body(Map.of("error", "Registration failed"));
-
-        } catch (Exception e) {
-            e.printStackTrace();
-            return ResponseEntity.status(500).body(Map.of("error", "Internal server error"));
-        }
+        userService.addUser(req);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(Map.of("message", "Đăng ký thành công"));
     }
-    // Update user profile
-    @PutMapping("/users/{id}/profile")
+
+    @PatchMapping("/users/{id}/profile")
     public ResponseEntity<?> updateProfile(
             @PathVariable Long id,
             @ModelAttribute RegisterRequest request) {
 
-        User updatedUser = userService.editProfile(id, request);
+        RegisterResponse updatedUser = userService.editProfile(id, request);
         return ResponseEntity.ok(updatedUser);
     }
-    // Login user
+
     @PostMapping("/login")
     public ResponseEntity<?> login(@ModelAttribute LoginRequest request) {
         try {
-            User user = userService.authenticateForClient(request.getUsername(), request.getPassword());
+            LoginResponse user = authService.login(request);
             String token = JwtUtils.generateToken(user.getUsername());
             LoginResponse loginResponse = new LoginResponse();
             loginResponse.setToken(token);
@@ -82,6 +62,7 @@ public class ApiUserController {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", "Login failed"));
         }
     }
+
 
 
 

@@ -1,13 +1,21 @@
 package com.bxt.quickrent_management_be.services.impl;
 
+import com.bxt.quickrent_management_be.dto.reponse.LoginResponse;
+import com.bxt.quickrent_management_be.dto.reponse.RegisterResponse;
+import com.bxt.quickrent_management_be.dto.reponse.UserResponse;
 import com.bxt.quickrent_management_be.dto.request.RegisterRequest;
 import com.bxt.quickrent_management_be.entities.User;
+import com.bxt.quickrent_management_be.mappers.UserMapper;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
 import com.bxt.quickrent_management_be.services.CloudinaryService;
 import com.bxt.quickrent_management_be.services.UserService;
+import com.bxt.quickrent_management_be.utils.JwtUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.List;
@@ -21,26 +29,54 @@ public class UserServiceImpl implements UserService {
     private CloudinaryService cloudinaryService;
     @Autowired
     private BCryptPasswordEncoder passwordEncoder;
+    @Autowired
+    private UserMapper userMapper;
 
     @Override
-    public User getUserByUserName(String username) {
-        return null;
+    public UserResponse getUserByUserName(String username) {
+        User user = userRepo.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+
+        return userMapper.toResponse(user);
     }
 
     @Override
-    public User addUser(User u) {
-        u.setPassword(passwordEncoder.encode(u.getPassword()));
-        u.setCreatedAt(Instant.now());
-        u.setActive(true);
-        return userRepo.save(u);
+    public boolean addUser(RegisterRequest u) {
+        if (userRepo.existsByUsername(u.getUsername())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Username đã tồn tại");
+        }
 
+        if (userRepo.existsByEmail(u.getEmail())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email đã tồn tại");
+        }
+        String avatarUrl = null;
+        MultipartFile avatar = u.getAvatar();
+        if (avatar != null && !avatar.isEmpty()) {
+            avatarUrl = cloudinaryService.uploadFile(avatar);
+        }
+        User user = userMapper.toEntity(u);
+        user.setPassword(passwordEncoder.encode(u.getPassword()));
+        user.setCreatedAt(Instant.now());
+        user.setIsActive(true);
+        user.setAvatarUrl(avatarUrl);
+
+        userRepo.save(user);
+        return true;
     }
-    public User editProfile(Long id, RegisterRequest req) {
-        // 1. Lấy user từ DB
+
+    @Override
+    public RegisterResponse editProfile(Long id, RegisterRequest req) {
         User user = userRepo.findById(id)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
 
-        // 2. Cập nhật từng field nếu được gửi lên
+        if (userRepo.existsByUsernameAndIdNot(req.getUsername(), id)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Username đã tồn tại");
+        }
+
+        if (userRepo.existsByEmailAndIdNot(req.getEmail(), id)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email đã tồn tại");
+        }
+
         if (req.getUsername() != null && !req.getUsername().isBlank()) {
             user.setUsername(req.getUsername());
         }
@@ -57,34 +93,59 @@ public class UserServiceImpl implements UserService {
             user.setPhone(req.getPhone());
         }
 
-        // 3. Xử lý avatar (nếu có)
         if (req.getAvatar() != null && !req.getAvatar().isEmpty()) {
-            String savedPath = cloudinaryService.uploadFile(req.getAvatar());
-            user.setAvatarUrl(savedPath);
+            String avatarUrl = cloudinaryService.uploadFile(req.getAvatar());
+            user.setAvatarUrl(avatarUrl);
         }
 
-        // 4. Lưu lại
-        return userRepo.save(user);
+        User savedUser = userRepo.save(user);
+        return userMapper.toRegisterResponse(savedUser);
     }
 
 
 
     @Override
-    public User authenticateForClient(String username, String password) {
+    public LoginResponse authenticateForClient(String username, String password) throws Exception {
+        // Lấy user từ DB
         User user = userRepo.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
+        // So sánh password
         if (!passwordEncoder.matches(password, user.getPassword())) {
             throw new RuntimeException("Invalid password");
         }
 
-        return user;
+        // Sinh JWT token
+        String token = JwtUtils.generateToken(user.getUsername());
+
+        // Tạo DTO phản hồi
+        LoginResponse response = new LoginResponse();
+        response.setToken(token);
+        response.setUsername(user.getUsername());
+        response.setRole(user.getRole());
+
+        return response;
     }
 
+
     @Override
-    public List<User> getUsers(Map<String, String> params) {
-        return List.of();
+    public List<UserResponse> getUsers(Map<String, String> params) {
+        String role = params.get("role");
+        String isActive = params.get("isActive");
+
+        List<User> users;
+
+        if (role != null && isActive != null) {
+            users = userRepo.findByRoleAndIsActive(role, Boolean.parseBoolean(isActive));
+        } else if (role != null) {
+            users = userRepo.findByRole(role);
+        } else {
+            users = userRepo.findAll();
+        }
+
+        return userMapper.toResponseList(users); // dùng MapStruct
     }
+
 
     @Override
     public boolean deleteUser(Long id) {
@@ -92,13 +153,13 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public User getUserById(Long id) {
+    public UserResponse getUserById(Long id) {
         return null;
     }
 
     @Override
-    public User blockUser(Long userId) {
-        return null;
+    public boolean blockUser(Long userId) {
+        return true;
     }
 
     @Override
@@ -107,7 +168,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public List<User> findByRole(String role) {
+    public List<UserResponse> findByRole(String role) {
         return List.of();
     }
 
