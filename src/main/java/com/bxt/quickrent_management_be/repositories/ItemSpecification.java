@@ -1,0 +1,47 @@
+package com.bxt.quickrent_management_be.repositories;
+
+import com.bxt.quickrent_management_be.dto.request.ItemRequest;
+import com.bxt.quickrent_management_be.entities.Item;
+import org.springframework.data.jpa.domain.Specification;
+
+public class ItemSpecification {
+    public static Specification<Item> filterByRequest(ItemRequest request) {
+        return (root, query, cb) -> {
+            var predicates = cb.conjunction();
+
+            if (request.getOwnerId() != null) {
+                predicates = cb.and(predicates, cb.equal(root.get("owner").get("id"), request.getOwnerId()));
+            }
+
+            if (request.getCategoryId() != null) {
+                predicates = cb.and(predicates, cb.equal(root.get("category").get("id"), request.getCategoryId()));
+            }
+
+            if (request.getTitle() != null && !request.getTitle().isBlank()) {
+                predicates = cb.and(predicates, cb.like(cb.lower(root.get("title")), "%" + request.getTitle().toLowerCase() + "%"));
+            }
+
+            if (request.getDescription() != null && !request.getDescription().isBlank()) {
+                predicates = cb.and(predicates, cb.like(root.get("description"), "%" + request.getDescription() + "%"));
+            }
+
+            if (request.getDepositAmount() != null) {
+                predicates = cb.and(predicates, cb.equal(root.get("depositAmount"), request.getDepositAmount()));
+            }
+
+            if (request.getConditionStatus() != null) {
+                predicates = cb.and(predicates, cb.equal(root.get("conditionStatus"), request.getConditionStatus()));
+            }
+
+            if (request.getAvailabilityStatus() != null) {
+                predicates = cb.and(predicates, cb.equal(root.get("availabilityStatus"), request.getAvailabilityStatus()));
+            }
+
+            if (request.getIsActive() != null) {
+                predicates = cb.and(predicates, cb.equal(root.get("isActive"), request.getIsActive()));
+            }
+
+            return predicates;
+        };
+    }
+}
