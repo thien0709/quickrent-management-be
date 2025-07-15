@@ -1,5 +1,6 @@
 package com.bxt.quickrent_management_be.controllers.server;
 
+import com.bxt.quickrent_management_be.dto.reponse.UserResponse;
 import com.bxt.quickrent_management_be.dto.request.RegisterRequest;
 import com.bxt.quickrent_management_be.entities.User;
 import com.bxt.quickrent_management_be.services.CloudinaryService;
@@ -14,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 @Controller
+@RequestMapping("/admin")
 public class UserController {
 
     @Autowired
@@ -22,13 +24,12 @@ public class UserController {
     @Autowired
     private CloudinaryService cloudinaryService;
 
-    // Trang đăng nhập
     @GetMapping("/login")
     public String loginView() {
         return "pages/login";
     }
 
-    // Trang đăng ký
+
     @GetMapping("/register")
     public String registerForm(Model model) {
         model.addAttribute("registerRequest", new RegisterRequest());
@@ -52,7 +53,7 @@ public class UserController {
     // Trang quản lý user
     @GetMapping("/manage-user")
     public String manageUserView(@RequestParam Map<String, String> params, Model model) {
-        List<User> users = userService.getUsers(params);
+        List<UserResponse> users = userService.getUsers(params);
         model.addAttribute("users", users);
         model.addAttribute("params", params);
         return "manage_user";
@@ -71,8 +72,8 @@ public class UserController {
     // Khóa user
     @PostMapping("/manage-user/block-user/{id}")
     public String blockUser(@PathVariable("id") Long id) {
-        User blockedUser = userService.blockUser(id);
-        if (blockedUser != null) {
+        boolean blockedUser = userService.blockUser(id);
+        if (blockedUser) {
             return "redirect:/manage-user";
         }
         return "error"; // trả về trang lỗi nếu không khóa được

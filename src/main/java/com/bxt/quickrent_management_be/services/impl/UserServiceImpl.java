@@ -1,12 +1,15 @@
 package com.bxt.quickrent_management_be.services.impl;
 
+import com.bxt.quickrent_management_be.dto.reponse.LoginResponse;
 import com.bxt.quickrent_management_be.dto.reponse.RegisterResponse;
+import com.bxt.quickrent_management_be.dto.reponse.UserResponse;
 import com.bxt.quickrent_management_be.dto.request.RegisterRequest;
 import com.bxt.quickrent_management_be.entities.User;
 import com.bxt.quickrent_management_be.mappers.UserMapper;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
 import com.bxt.quickrent_management_be.services.CloudinaryService;
 import com.bxt.quickrent_management_be.services.UserService;
+import com.bxt.quickrent_management_be.utils.JwtUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -30,8 +33,11 @@ public class UserServiceImpl implements UserService {
     private UserMapper userMapper;
 
     @Override
-    public User getUserByUserName(String username) {
-        return null;
+    public UserResponse getUserByUserName(String username) {
+        User user = userRepo.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+
+        return userMapper.toResponse(user);
     }
 
     @Override
@@ -99,21 +105,47 @@ public class UserServiceImpl implements UserService {
 
 
     @Override
-    public User authenticateForClient(String username, String password) {
+    public LoginResponse authenticateForClient(String username, String password) throws Exception {
+        // Lấy user từ DB
         User user = userRepo.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
+        // So sánh password
         if (!passwordEncoder.matches(password, user.getPassword())) {
             throw new RuntimeException("Invalid password");
         }
 
-        return user;
+        // Sinh JWT token
+        String token = JwtUtils.generateToken(user.getUsername());
+
+        // Tạo DTO phản hồi
+        LoginResponse response = new LoginResponse();
+        response.setToken(token);
+        response.setUsername(user.getUsername());
+        response.setRole(user.getRole());
+
+        return response;
     }
 
+
     @Override
-    public List<User> getUsers(Map<String, String> params) {
-        return List.of();
+    public List<UserResponse> getUsers(Map<String, String> params) {
+        String role = params.get("role");
+        String isActive = params.get("isActive");
+
+        List<User> users;
+
+        if (role != null && isActive != null) {
+            users = userRepo.findByRoleAndIsActive(role, Boolean.parseBoolean(isActive));
+        } else if (role != null) {
+            users = userRepo.findByRole(role);
+        } else {
+            users = userRepo.findAll();
+        }
+
+        return userMapper.toResponseList(users); // dùng MapStruct
     }
+
 
     @Override
     public boolean deleteUser(Long id) {
@@ -121,13 +153,13 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public User getUserById(Long id) {
+    public UserResponse getUserById(Long id) {
         return null;
     }
 
     @Override
-    public User blockUser(Long userId) {
-        return null;
+    public boolean blockUser(Long userId) {
+        return true;
     }
 
     @Override
@@ -136,7 +168,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public List<User> findByRole(String role) {
+    public List<UserResponse> findByRole(String role) {
         return List.of();
     }
 
