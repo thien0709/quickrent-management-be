@@ -83,7 +83,7 @@ public class SpringSecurityConfigs {
                 .securityMatcher("/admin/**")
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/admin/login", "/admin/register").hasRole("ADMIN")
+                        .requestMatchers("/admin/login", "/admin/register").permitAll()
                         .anyRequest().authenticated()
                 )
                 .formLogin(form -> form
