@@ -1,140 +1,81 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
-<head>
-  <title>Apartment Admin Dashboard</title>
-  <th:block th:replace="base :: bootstrap"></th:block>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/thymeleaf-extras-springsecurity6">
+
+<head th:replace="~{base :: head}">
+  <title>Register</title>
 </head>
+
 <body>
-<div th:replace="base :: header"></div>
+<!-- Header -->
+<div th:replace="~{base :: header}"></div>
 
-<main class="container mt-4">
-  <h1>Register</h1>
+<!-- Main Content -->
+<main class="flex justify-center items-center min-h-screen bg-gray-100">
+  <div class="bg-white p-8 rounded shadow-md w-full max-w-xl">
+    <h2 class="text-2xl font-bold text-center mb-6 text-primary">Đăng ký tài khoản</h2>
 
-  <form id="registerForm" th:action="@{/register}" method="post">
-    <div th:if="${errorMsg}" class="alert alert-danger" th:text="${errorMsg}"></div>
-    <div class="mb-3 mt-3">
-      <label for="username" class="form-label">User name</label>
-      <input type="text" class="form-control" id="username" name="username" th:value="${username}" placeholder="Enter user name" required="true"/>
-    </div>
-    <div class="mb-3">
-      <label for="pwd" class="form-label">Password</label>
-      <input type="password" class="form-control" id="pwd" name="password" placeholder="Enter password" required="true"/>
-    </div>
-    <div class="mb-3">
-      <label for="fullname" class="form-label">Full name</label>
-      <input type="text" class="form-control" id="fullname" name="fullName" th:value="${fullName}" placeholder="Enter full name" required="true"/>
-    </div>
-    <div class="mb-3">
-      <label for="phone" class="form-label">Phone</label>
-      <input type="text" class="form-control" id="phone" name="phone" th:value="${phone}" placeholder="Enter phone" required="true"/>
-    </div>
-    <div class="mb-3">
-      <label for="email" class="form-label">Email</label>
-      <input type="text" class="form-control" id="email" name="email" th:value="${email}" placeholder="Enter Email" required="true"/>
-    </div>
-    <div class="mb-3">
-      <label class="form-label">Role</label><br/>
-      <div class="form-check form-check-inline">
-        <input class="form-check-input" type="radio" id="admin" name="role" value="admin" th:checked="${role == 'admin'}"/>
-        <label class="form-check-label" for="admin">Admin</label>
+    <form th:action="@{/admin/register}" method="post" enctype="multipart/form-data" th:object="${registerRequest}" class="space-y-4">
+    <div>
+        <label for="username" class="block text-sm font-medium text-gray-700">Tên đăng nhập</label>
+        <input type="text" id="username" name="username" th:value="${username}" required
+               class="mt-1 block w-full border px-3 py-2 rounded-md shadow-sm focus:ring-primary focus:border-primary text-sm">
       </div>
-      <div class="form-check form-check-inline">
-        <input class="form-check-input" type="radio" id="resident" name="role" value="resident" th:checked="${role == 'resident'}"/>
-        <label class="form-check-label" for="resident">Resident</label>
-      </div>
-    </div>
 
-    <div id="residentFields">
-      <div class="mb-3">
-        <label for="floor" class="form-label">Floor</label>
-        <select id="floor" name="floorId" class="form-select">
-          <option value="">-- Choose floor --</option>
-          <option th:each="f : ${floors}"
-                  th:value="${f.id}"
-                  th:selected="${selectedFloorId} == ${f.id}"
-                  th:text="${f.floorNumber}"></option>
+      <div>
+        <label for="password" class="block text-sm font-medium text-gray-700">Mật khẩu</label>
+        <input type="password" id="password" name="password" required
+               class="mt-1 block w-full border px-3 py-2 rounded-md shadow-sm focus:ring-primary focus:border-primary text-sm">
+      </div>
+
+      <div>
+        <label for="fullName" class="block text-sm font-medium text-gray-700">Họ tên</label>
+        <input type="text" id="fullName" name="fullName" th:value="${fullName}" required
+               class="mt-1 block w-full border px-3 py-2 rounded-md shadow-sm focus:ring-primary focus:border-primary text-sm">
+      </div>
+
+      <div>
+        <label for="email" class="block text-sm font-medium text-gray-700">Email</label>
+        <input type="email" id="email" name="email" th:value="${email}"
+               class="mt-1 block w-full border px-3 py-2 rounded-md shadow-sm focus:ring-primary focus:border-primary text-sm">
+      </div>
+
+      <div>
+        <label for="phone" class="block text-sm font-medium text-gray-700">Số điện thoại</label>
+        <input type="text" id="phone" name="phone" th:value="${phone}"
+               class="mt-1 block w-full border px-3 py-2 rounded-md shadow-sm focus:ring-primary focus:border-primary text-sm">
+      </div>
+
+      <div>
+        <label for="role" class="block text-sm font-medium text-gray-700">Vai trò</label>
+        <select id="role" name="role" th:value="${role}"
+                class="mt-1 block w-full border px-3 py-2 rounded-md shadow-sm focus:ring-primary focus:border-primary text-sm">
+          <option value="ADMIN">ADMIN</option>
+          <option value="RESIDENT">RESIDENT</option>
         </select>
       </div>
 
-      <div class="mb-3">
-        <label for="room" class="form-label">Room</label>
-        <select id="room" name="roomId" class="form-select">
-          <option value="">-- Chose room --</option>
-          <option th:each="r : ${rooms}" th:value="${r.id}" th:text="${r.roomNumber}"></option>
-        </select>
+      <div>
+        <label for="avatar" class="block text-sm font-medium text-gray-700">Ảnh đại diện</label>
+        <input type="file" id="avatar" name="avatar"
+               class="mt-1 block w-full border px-3 py-2 rounded-md shadow-sm focus:ring-primary focus:border-primary text-sm">
       </div>
-    </div>
 
-    <button type="submit" class="btn btn-primary">Add user</button>
-  </form>
 
-  <div th:replace="base :: footer"></div>
+      <!-- Error message -->
+      <div th:if="${errorMsg}" class="text-red-500 text-sm">
+        <p th:text="${errorMsg}"></p>
+      </div>
+
+      <button type="submit"
+              class="w-full bg-primary text-white py-2 px-4 rounded-md hover:bg-blue-600 transition">
+        Đăng ký
+      </button>
+    </form>
+  </div>
 </main>
 
-<script>
-  document.addEventListener("DOMContentLoaded", function () {
-    const floorSelect = document.getElementById("floor");
-    const roomSelectContainer = document.getElementById("room").parentElement;
-    const residentRadio = document.getElementById("resident");
-    const adminRadio = document.getElementById("admin");
-    const residentFields = document.getElementById("residentFields");
-
-    // Ẩn/hiện trường tầng/phòng dựa trên vai trò
-    function toggleResidentFields() {
-      residentFields.style.display = residentRadio.checked ? "block" : "none";
-    }
-    residentRadio.addEventListener("change", toggleResidentFields);
-    adminRadio.addEventListener("change", toggleResidentFields);
-    toggleResidentFields();
-
-    // Xử lý sự kiện chọn tầng
-    floorSelect.addEventListener("change", function () {
-      const floorId = floorSelect.value;
-
-      if (floorId) {
-        // Lưu giá trị form hiện tại
-        const formData = new FormData(document.getElementById("registerForm"));
-        sessionStorage.setItem("registerFormData", JSON.stringify(Object.fromEntries(formData)));
-
-        // Gửi yêu cầu AJAX để lấy danh sách phòng
-        fetch(`/apartment_management/register/rooms?floorId=${floorId}`, {
-          headers: {
-            'Accept': 'text/html'
-          }
-        })
-                .then(response => {
-                  if (!response.ok) {
-                    throw new Error(`Lỗi HTTP! Trạng thái: ${response.status}`);
-                  }
-                  return response.text();
-                })
-                .then(html => {
-                  roomSelectContainer.innerHTML = html;
-                  restoreFormData(); // Khôi phục giá trị form
-                })
-                .catch(error => {
-                  console.error("Lỗi khi lấy danh sách phòng:", error);
-                  roomSelectContainer.innerHTML = '<select id="room" name="roomId" class="form-select"><option value="">-- Lỗi khi tải phòng --</option></select>';
-                });
-      } else {
-        roomSelectContainer.innerHTML = '<select id="room" name="roomId" class="form-select"><option value="">-- Chọn phòng --</option></select>';
-        restoreFormData();
-      }
-    });
-
-    // Hàm khôi phục giá trị form
-    function restoreFormData() {
-      const savedData = JSON.parse(sessionStorage.getItem("registerFormData") || "{}");
-      document.getElementById("username").value = savedData.username || "";
-      document.getElementById("fullname").value = savedData.fullName || "";
-      document.getElementById("phone").value = savedData.phone || "";
-      document.getElementById("email").value = savedData.email || "";
-      if (savedData.role) {
-        document.getElementById(savedData.role === "admin" ? "admin" : "resident").checked = true;
-        toggleResidentFields();
-      }
-    }
-  });
-</script>
+<!-- Footer -->
+<div th:replace="~{base :: footer}"></div>
 </body>
 </html>

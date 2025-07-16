@@ -1,36 +1,53 @@
-<!doctype html>
-<html xmlns:th="http://www.thymeleaf.org">
-<head>
-  <title>Apartment Admin Dashboard</title>
-  <th:block th:replace="base :: bootstrap"></th:block>
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/thymeleaf-extras-springsecurity6">
+<head th:replace="~{base :: head}">
+  <title>Admin Login</title>
 </head>
 <body>
-<div th:replace="base :: header"></div>
 
-<main class="container mt-4">
-  <h1>Login</h1>
+<!-- Header -->
+<div th:replace="~{base :: header}"></div>
 
-  <form method="post" th:action="@{/login}">
-    <div class="mb-3 mt-3">
-      <label for="username" class="form-label">User name</label>
-      <input type="text" class="form-control" id="username" placeholder="Enter user name" name="username">
-    </div>
-    <div class="mb-3">
-      <label for="pwd" class="form-label">Password:</label>
-      <input type="password" class="form-control" id="pwd" placeholder="Enter password" name="password">
-    </div>
-    <div class="form-check mb-3">
-      <label class="form-check-label">
-        <input class="form-check-input" type="checkbox" name="remember"> Remember me
-      </label>
-    </div>
-    <button type="submit" class="btn btn-primary">Login</button>
-  </form>
-  <div th:if="${param.error}" class="alert alert-danger mt-3">
-    Sai tài khoản hoặc mật khẩu, hoặc bạn không có quyền truy cập!
+<!-- Main Content -->
+<main class="flex justify-center items-center min-h-screen bg-gray-100">
+  <div class="bg-white p-8 rounded shadow-md w-full max-w-md">
+    <h2 class="text-2xl font-bold text-center mb-6 text-primary">Admin Login</h2>
+
+    <form method="post" th:action="@{/admin/login}" class="space-y-4">
+      <div>
+        <label for="username" class="block text-sm font-medium text-gray-700">Username</label>
+        <input type="text" id="username" name="username" required
+               class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary focus:border-primary sm:text-sm">
+      </div>
+
+      <div>
+        <label for="password" class="block text-sm font-medium text-gray-700">Password</label>
+        <input type="password" id="password" name="password" required
+               class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary focus:border-primary sm:text-sm">
+      </div>
+
+      <div class="flex items-center justify-between">
+        <label class="flex items-center text-sm text-gray-600">
+          <input type="checkbox" name="remember" class="mr-2"> Remember me
+        </label>
+        <a href="#" class="text-sm text-primary hover:underline">Forgot password?</a>
+      </div>
+
+      <button type="submit"
+              class="w-full bg-primary text-white py-2 px-4 rounded-md hover:bg-blue-600 transition">
+        Login
+      </button>
+
+      <div th:if="${param.error}" class="text-red-600 text-sm mt-2">
+        Sai tài khoản hoặc mật khẩu, hoặc bạn không có quyền truy cập!
+      </div>
+    </form>
   </div>
+</main>
 
-  <div th:replace="base :: footer"></div>
-  <script th:src="@{/js/main.js}"></script>
+<!-- Footer -->
+<div th:replace="~{base :: footer}"></div>
+
 </body>
 </html>

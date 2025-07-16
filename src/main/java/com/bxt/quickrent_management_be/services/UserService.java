@@ -5,11 +5,12 @@ import com.bxt.quickrent_management_be.dto.reponse.RegisterResponse;
 import com.bxt.quickrent_management_be.dto.reponse.UserResponse;
 import com.bxt.quickrent_management_be.dto.request.RegisterRequest;
 import com.bxt.quickrent_management_be.entities.User;
+import org.springframework.security.core.userdetails.UserDetailsService;
 
 import java.util.List;
 import java.util.Map;
 
-public interface UserService {
+public interface UserService extends UserDetailsService {
     UserResponse getUserByUserName(String username);
     boolean addUser(RegisterRequest user);
     RegisterResponse editProfile(Long id, RegisterRequest req);

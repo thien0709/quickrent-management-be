@@ -45,12 +45,6 @@
         </button>
         <div class="absolute left-0 mt-2 w-56 bg-white rounded shadow-md opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50">
           <a th:href="@{/manage-user}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Manage User</a>
-          <a th:href="@{/invoices}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Invoice</a>
-          <a th:href="@{/card/list-card}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Cards</a>
-          <a th:href="@{/receive-package}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Receive Package</a>
-          <a th:href="@{/survey-manage}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Survey Manage</a>
-          <a th:href="@{/feedbacks}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Feedbacks</a>
-          <a th:href="@{/chats}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Chat</a>
         </div>
       </div>
     </div>
@@ -78,12 +72,6 @@
     <a th:href="@{/}" class="block py-2 text-gray-700 hover:text-primary">Home</a>
     <a th:href="@{/statistics}" class="block py-2 text-gray-700 hover:text-primary">Statistics</a>
     <a th:href="@{/manage-user}" class="block py-2 text-gray-700 hover:text-primary">Manage User</a>
-    <a th:href="@{/invoices}" class="block py-2 text-gray-700 hover:text-primary">Invoice</a>
-    <a th:href="@{/card/list-card}" class="block py-2 text-gray-700 hover:text-primary">Cards</a>
-    <a th:href="@{/receive-package}" class="block py-2 text-gray-700 hover:text-primary">Receive Package</a>
-    <a th:href="@{/survey-manage}" class="block py-2 text-gray-700 hover:text-primary">Survey</a>
-    <a th:href="@{/feedbacks}" class="block py-2 text-gray-700 hover:text-primary">Feedback</a>
-    <a th:href="@{/chats}" class="block py-2 text-gray-700 hover:text-primary">Chat</a>
   </div>
 </header>
 
@@ -98,13 +86,6 @@
     © <span th:text="${#dates.format(#dates.createNow(), 'yyyy')}">2025</span> Apartment Management. All rights reserved.
   </div>
 </footer>
-
-<script>
-  document.getElementById('menuToggle').addEventListener('click', () => {
-    const menu = document.getElementById('mobileMenu');
-    menu.classList.toggle('hidden');
-  });
-</script>
 
 </body>
 </html>
