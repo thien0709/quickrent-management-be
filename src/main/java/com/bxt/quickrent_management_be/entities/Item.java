@@ -7,10 +7,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 
 @Entity
-@Table(name = "items", indexes = {
-        @Index(name = "owner_id", columnList = "owner_id"),
-        @Index(name = "category_id", columnList = "category_id")
-})
+@Table(name = "items")
 public class Item {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -55,6 +52,10 @@ public class Item {
     @ColumnDefault("CURRENT_TIMESTAMP")
     @Column(name = "updated_at")
     private Instant updatedAt;
+
+    @ColumnDefault("0.00")
+    @Column(name = "rental_price_per_hour", nullable = false, precision = 10, scale = 2)
+    private BigDecimal rentalPricePerHour;
 
     public Long getId() {
         return id;
@@ -124,8 +125,8 @@ public class Item {
         return isActive;
     }
 
-    public void setIsActive(Boolean active) {
-        isActive = active;
+    public void setIsActive(Boolean isActive) {
+        this.isActive = isActive;
     }
 
     public Instant getCreatedAt() {
@@ -143,4 +144,13 @@ public class Item {
     public void setUpdatedAt(Instant updatedAt) {
         this.updatedAt = updatedAt;
     }
+
+    public BigDecimal getRentalPricePerHour() {
+        return rentalPricePerHour;
+    }
+
+    public void setRentalPricePerHour(BigDecimal rentalPricePerHour) {
+        this.rentalPricePerHour = rentalPricePerHour;
+    }
+
 }

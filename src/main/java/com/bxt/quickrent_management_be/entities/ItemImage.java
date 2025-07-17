@@ -49,11 +49,11 @@ public class ItemImage {
         this.imageUrl = imageUrl;
     }
 
-    public Boolean getPrimary() {
+    public Boolean getIsPrimary() {
         return isPrimary;
     }
 
-    public void setPrimary(Boolean primary) {
+    public void setIsPrimary(Boolean primary) {
         isPrimary = primary;
     }
 }

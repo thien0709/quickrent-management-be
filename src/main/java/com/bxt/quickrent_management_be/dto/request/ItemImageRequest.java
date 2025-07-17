@@ -13,11 +13,11 @@ public class ItemImageRequest {
         this.imageUrl = imageUrl;
     }
 
-    public boolean isPrimary() {
+    public boolean getIsPrimary() {
         return isPrimary;
     }
 
-    public void setPrimary(boolean primary) {
+    public void setIsPrimary(boolean primary) {
         isPrimary = primary;
     }
 
