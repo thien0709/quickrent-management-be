@@ -8,6 +8,7 @@ import com.bxt.quickrent_management_be.services.CloudinaryService;
 import com.bxt.quickrent_management_be.services.ItemImageService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
@@ -15,6 +16,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
+@Transactional
 public class ItemImageServiceImpl implements ItemImageService {
     @Autowired
     private ItemImageRepository itemImageRepository;
@@ -31,7 +33,7 @@ public class ItemImageServiceImpl implements ItemImageService {
                     ItemImageResponse dto = new ItemImageResponse();
                     dto.setId(image.getId());
                     dto.setImageUrl(image.getImageUrl());
-                    dto.setIsPrimary(image.getPrimary());
+                    dto.setIsPrimary(image.getIsPrimary());
                     return dto;
                 }).collect(Collectors.toList());
     }
@@ -43,16 +45,24 @@ public class ItemImageServiceImpl implements ItemImageService {
 
     @Override
     public void uploadImages(List<MultipartFile> files, Item item) {
+        boolean isFirst = true;
+
         for (MultipartFile file : files) {
             if (file != null && !file.isEmpty()) {
                 String imageUrl = cloudinaryService.uploadFile(file);
+
                 ItemImage itemImage = new ItemImage();
                 itemImage.setImageUrl(imageUrl);
                 itemImage.setItem(item);
+                itemImage.setIsPrimary(isFirst);
+
                 itemImageRepository.save(itemImage);
+
+                isFirst = false;
             }
         }
     }
+
     @Override
     public void setPrimaryImage(Long itemId, Long imageId) {
         ItemImage primaryImage = itemImageRepository.findById(imageId)
