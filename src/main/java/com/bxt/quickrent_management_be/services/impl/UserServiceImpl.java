@@ -18,6 +18,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -28,6 +29,7 @@ import java.util.Map;
 import java.util.Set;
 
 @Service
+@Transactional
 public class UserServiceImpl implements UserService {
     @Autowired
     private UserRepository userRepo;
@@ -48,13 +50,10 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public boolean addUser(RegisterRequest u) {
-        if (userRepo.existsByUsername(u.getUsername())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Username đã tồn tại");
+        if (userRepo.existsByUsername(u.getUsername()) || userRepo.existsByEmail(u.getEmail())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Username hoặc Email đã tồn tại");
         }
 
-        if (userRepo.existsByEmail(u.getEmail())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email đã tồn tại");
-        }
         String avatarUrl = null;
         MultipartFile avatar = u.getAvatar();
         if (avatar != null && !avatar.isEmpty()) {
@@ -155,27 +154,49 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public boolean deleteUser(Long id) {
-        return false;
-    }
-
-    @Override
-    public UserResponse getUserById(Long id) {
-        return null;
-    }
-
-    @Override
-    public boolean blockUser(Long userId) {
+        this.userRepo.deleteById(id);
         return true;
     }
 
     @Override
+    public UserResponse getUserById(Long id) {
+        User user = userRepo.findById(id).orElseThrow(
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found")
+        );
+        return userMapper.toResponse(user);
+    }
+
+    @Override
+    public boolean blockUser(Long userId) {
+        User user = userRepo.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        user.setIsActive(false);
+        userRepo.save(user);
+        return true;
+
+    }
+
+    @Override
     public boolean changePassword(Long userId, String oldPassword, String newPassword) {
-        return false;
+        User user = userRepo.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+
+        if (!passwordEncoder.matches(oldPassword, user.getPassword())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Mật khẩu cũ không đúng");
+        }
+
+        user.setPassword(passwordEncoder.encode(newPassword));
+        userRepo.save(user);
+        return true;
     }
 
     @Override
     public List<UserResponse> findByRole(String role) {
-        return List.of();
+        List<User> users = userRepo.findByRole(role);
+        if (users != null && !users.isEmpty()) {
+            return userMapper.toResponseList(users);
+        }
+        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No users found with role: " + role);
     }
 
     @Override

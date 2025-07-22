@@ -6,7 +6,6 @@ import com.bxt.quickrent_management_be.entities.Category;
 import com.bxt.quickrent_management_be.entities.Item;
 import com.bxt.quickrent_management_be.entities.User;
 import com.bxt.quickrent_management_be.repositories.*;
-import com.bxt.quickrent_management_be.services.CloudinaryService;
 import com.bxt.quickrent_management_be.services.ItemImageService;
 import com.bxt.quickrent_management_be.services.ItemService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,10 +14,13 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.time.Instant;
 import java.util.Arrays;
 
 @Service
+@Transactional
 public class ItemServiceImpl implements ItemService {
 
     @Autowired
@@ -27,8 +29,6 @@ public class ItemServiceImpl implements ItemService {
     private UserRepository userRepository;
     @Autowired
     private CategoryRepository categoryRepository;
-    @Autowired
-    private CloudinaryService cloudinaryService;
     @Autowired
     private ItemImageService itemImageService;
 
@@ -59,11 +59,14 @@ public class ItemServiceImpl implements ItemService {
         newItem.setIsActive(itemRequest.getIsActive());
         newItem.setCreatedAt(Instant.now());
         newItem.setUpdatedAt(Instant.now());
+        newItem.setRentalPricePerHour(itemRequest.getRentalPricePerHour());
+
 
         Item item = itemRepository.save(newItem);
         if (itemRequest.getImages() != null) {
             itemImageService.uploadImages(Arrays.asList(itemRequest.getImages()), item);
         }
+
 
 
         return true;

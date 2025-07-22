@@ -4,6 +4,7 @@ package com.bxt.quickrent_management_be.dto.request;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 public class ItemRequest {
     private Long ownerId;
@@ -15,6 +16,8 @@ public class ItemRequest {
     private String availabilityStatus;
     private Boolean isActive;
     private MultipartFile[] images;
+    private BigDecimal rentalPricePerHour;
+
 
     public Long getOwnerId() {
         return ownerId;
@@ -86,5 +89,13 @@ public class ItemRequest {
 
     public void setImages(MultipartFile[] images) {
         this.images = images;
+    }
+
+    public BigDecimal getRentalPricePerHour() {
+        return rentalPricePerHour;
+    }
+
+    public void setRentalPricePerHour(BigDecimal rentalPricePerHour) {
+        this.rentalPricePerHour = rentalPricePerHour;
     }
 }
