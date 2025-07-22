@@ -96,7 +96,7 @@ public class UserServiceImpl implements UserService {
         }
 
         if (req.getPhone() != null && !req.getPhone().isBlank()) {
-            user.setPhone(req.getPhone());
+            user.setPhoneNumber(req.getPhone());
         }
 
         if (req.getAvatar() != null && !req.getAvatar().isEmpty()) {

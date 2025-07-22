@@ -4,7 +4,6 @@ import com.bxt.quickrent_management_be.dto.reponse.LoginResponse;
 import com.bxt.quickrent_management_be.dto.reponse.RegisterResponse;
 import com.bxt.quickrent_management_be.dto.reponse.UserResponse;
 import com.bxt.quickrent_management_be.dto.request.RegisterRequest;
-import com.bxt.quickrent_management_be.entities.User;
 import org.springframework.security.core.userdetails.UserDetailsService;
 
 import java.util.List;

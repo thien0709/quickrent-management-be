@@ -4,16 +4,13 @@ import com.bxt.quickrent_management_be.dto.reponse.LoginResponse;
 import com.bxt.quickrent_management_be.dto.reponse.RegisterResponse;
 import com.bxt.quickrent_management_be.dto.request.LoginRequest;
 import com.bxt.quickrent_management_be.dto.request.RegisterRequest;
-import com.bxt.quickrent_management_be.entities.User;
 import com.bxt.quickrent_management_be.services.AuthService;
-import com.bxt.quickrent_management_be.services.CloudinaryService;
 import com.bxt.quickrent_management_be.services.UserService;
 import com.bxt.quickrent_management_be.utils.JwtUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Map;
 
@@ -23,8 +20,6 @@ public class ApiUserController {
 
     @Autowired
     private UserService userService;
-    @Autowired
-    private CloudinaryService cloudinarySer;
     @Autowired
     private AuthService authService;
 

@@ -31,7 +31,7 @@ public class ItemImageServiceImpl implements ItemImageService {
                     ItemImageResponse dto = new ItemImageResponse();
                     dto.setId(image.getId());
                     dto.setImageUrl(image.getImageUrl());
-                    dto.setIsPrimary(image.getPrimary());
+                    dto.setIsPrimary(image.getIsPrimary());
                     return dto;
                 }).collect(Collectors.toList());
     }
