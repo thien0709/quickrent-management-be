@@ -66,6 +66,11 @@ public class UserServiceImpl implements UserService {
         user.setIsActive(true);
         user.setAvatarUrl(avatarUrl);
 
+        if (u.getRole() == null || u.getRole().isBlank()) {
+            user.setRole("USER");
+        } else {
+            user.setRole(u.getRole());
+        }
         userRepo.save(user);
         return true;
     }
@@ -95,8 +100,8 @@ public class UserServiceImpl implements UserService {
             user.setFullName(req.getFullName());
         }
 
-        if (req.getPhone() != null && !req.getPhone().isBlank()) {
-            user.setPhoneNumber(req.getPhone());
+        if (req.getPhoneNumber() != null && !req.getPhoneNumber().isBlank()) {
+            user.setPhoneNumber(req.getPhoneNumber());
         }
 
         if (req.getAvatar() != null && !req.getAvatar().isEmpty()) {
@@ -107,7 +112,6 @@ public class UserServiceImpl implements UserService {
         User savedUser = userRepo.save(user);
         return userMapper.toRegisterResponse(savedUser);
     }
-
 
 
     @Override
@@ -149,7 +153,7 @@ public class UserServiceImpl implements UserService {
             users = userRepo.findAll();
         }
 
-        return userMapper.toResponseList(users); // dùng MapStruct
+        return userMapper.toResponseList(users);
     }
 
 
@@ -165,12 +169,31 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public boolean blockUser(Long userId) {
+        User user = userRepo.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+
+        if (!user.getIsActive()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "User is already blocked");
+        }
+
+        user.setIsActive(false);
+        userRepo.save(user);
         return true;
     }
 
     @Override
     public boolean changePassword(Long userId, String oldPassword, String newPassword) {
-        return false;
+        User user = userRepo.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+
+        if (!passwordEncoder.matches(oldPassword, user.getPassword())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu cũ không đúng");
+        }
+
+        user.setPassword(passwordEncoder.encode(newPassword));
+        userRepo.save(user);
+
+        return true;
     }
 
     @Override

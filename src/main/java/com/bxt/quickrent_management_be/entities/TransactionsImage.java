@@ -24,11 +24,9 @@ public class TransactionsImage {
     @JoinColumn(name = "transaction_id", nullable = false)
     private RentalTransaction transaction;
 
-    @Lob
     @Column(name = "image_type", nullable = false)
     private String imageType;
 
-    @Lob
     @Column(name = "image_url", nullable = false)
     private String imageUrl;
 

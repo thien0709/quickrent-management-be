@@ -27,7 +27,6 @@ public class User {
     @Column(name = "email")
     private String email;
 
-    @Lob
     @Column(name = "password", nullable = false)
     private String password;
 
@@ -37,7 +36,6 @@ public class User {
     @Column(name = "phone_number", length = 20)
     private String phoneNumber;
 
-    @Lob
     @Column(name = "avatar_url")
     private String avatarUrl;
 
@@ -48,7 +46,6 @@ public class User {
     private BigDecimal longitude;
 
     @ColumnDefault("'USER'")
-    @Lob
     @Column(name = "role")
     private String role;
 

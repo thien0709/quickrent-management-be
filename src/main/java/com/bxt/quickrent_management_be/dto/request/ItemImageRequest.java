@@ -7,8 +7,7 @@ import lombok.Setter;
 @Getter
 @Setter
 public class ItemImageRequest {
-    private String imageUrl;
-    private boolean isPrimary;
     private Long itemId;
+    private String imageUrl;
 }
 

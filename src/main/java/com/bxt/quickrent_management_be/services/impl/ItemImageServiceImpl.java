@@ -3,6 +3,7 @@ package com.bxt.quickrent_management_be.services.impl;
 import com.bxt.quickrent_management_be.dto.reponse.ItemImageResponse;
 import com.bxt.quickrent_management_be.entities.Item;
 import com.bxt.quickrent_management_be.entities.ItemImage;
+import com.bxt.quickrent_management_be.mappers.ItemImageMapper;
 import com.bxt.quickrent_management_be.repositories.ItemImageRepository;
 import com.bxt.quickrent_management_be.services.CloudinaryService;
 import com.bxt.quickrent_management_be.services.ItemImageService;
@@ -22,18 +23,13 @@ public class ItemImageServiceImpl implements ItemImageService {
     @Autowired
     private CloudinaryService cloudinaryService;
 
+    @Autowired
+    private ItemImageMapper itemImageMapper;
 
     @Override
     public List<ItemImageResponse> getImagesByItem(Long itemId) {
-        return itemImageRepository.findAllByItemId(itemId)
-                .stream()
-                .map(image -> {
-                    ItemImageResponse dto = new ItemImageResponse();
-                    dto.setId(image.getId());
-                    dto.setImageUrl(image.getImageUrl());
-                    dto.setIsPrimary(image.getIsPrimary());
-                    return dto;
-                }).collect(Collectors.toList());
+        List<ItemImage> images = itemImageRepository.findAllByItemId(itemId);
+        return itemImageMapper.toResponseList(images);
     }
 
     @Override
@@ -52,23 +48,6 @@ public class ItemImageServiceImpl implements ItemImageService {
                 itemImageRepository.save(itemImage);
             }
         }
-    }
-    @Override
-    public void setPrimaryImage(Long itemId, Long imageId) {
-        ItemImage primaryImage = itemImageRepository.findById(imageId)
-                .orElseThrow(() -> new RuntimeException("Image not found"));
-
-
-        itemImageRepository.save(primaryImage);
-    }
-
-    @Override
-    public ItemImage getPrimaryImage(Long itemId) {
-        ItemImage image = itemImageRepository.findPrimaryImageByItemId(itemId);
-        if (image == null) {
-            throw new RuntimeException("Primary image not found for item ID: " + itemId);
-        }
-        return image;
     }
 
     @Override

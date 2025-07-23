@@ -15,7 +15,7 @@ public class ApiCategoryController {
 
     @PostMapping("/categories")
     public ResponseEntity<?> addCategory(@ModelAttribute CategoryRequest category) {
-        categoryService.addCategory(category.getName(), category.getDescription());
+        categoryService.addCategory(category);
         return ResponseEntity.ok("Category added successfully");
     }
 

@@ -45,12 +45,10 @@ public class Item {
     private BigDecimal rentalPricePerHour;
 
     @ColumnDefault("'GOOD'")
-    @Lob
     @Column(name = "condition_status")
     private String conditionStatus;
 
     @ColumnDefault("'AVAILABLE'")
-    @Lob
     @Column(name = "availability_status")
     private String availabilityStatus;
 

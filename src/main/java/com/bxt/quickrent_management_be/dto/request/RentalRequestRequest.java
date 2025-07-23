@@ -11,7 +11,7 @@ import java.time.Instant;
 public class RentalRequestRequest {
     private Long itemId;
     private Long renterId;
-    private Long rentalStartTime;
-    private Long rentalEndTime;
+    private Instant rentalStartTime;
+    private Instant rentalEndTime;
     private BigDecimal totalPrice;
 }

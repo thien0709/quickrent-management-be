@@ -1,0 +1,15 @@
+package com.bxt.quickrent_management_be.mappers;
+
+import com.bxt.quickrent_management_be.dto.request.ItemRequest;
+import com.bxt.quickrent_management_be.entities.Item;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+
+@Mapper(componentModel =  "spring")
+public interface ItemMapper {
+
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "isActive", ignore = true)
+    Item toEntity(ItemRequest itemRequest);
+}

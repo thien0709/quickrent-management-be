@@ -1,6 +1,7 @@
 package com.bxt.quickrent_management_be.services.impl;
 
 import com.bxt.quickrent_management_be.entities.User;
+import com.bxt.quickrent_management_be.mappers.UserMapper;
 import com.bxt.quickrent_management_be.services.AuthService;
 import com.bxt.quickrent_management_be.dto.reponse.LoginResponse;
 import com.bxt.quickrent_management_be.dto.request.LoginRequest;
@@ -18,6 +19,9 @@ public class AuthServiceImpl implements AuthService {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Autowired
+    private UserMapper  userMapper;
+
     @Override
     public LoginResponse login(LoginRequest request) throws Exception {
         User user = userRepository.findByUsername(request.getUsername())
@@ -29,10 +33,8 @@ public class AuthServiceImpl implements AuthService {
 
         String token = JwtUtils.generateToken(user.getUsername());
 
-        LoginResponse response = new LoginResponse();
+        LoginResponse response = this.userMapper.toLoginResponse(user);
         response.setToken(token);
-        response.setUsername(user.getUsername());
-        response.setRole(user.getRole());
         return response;
     }
 }

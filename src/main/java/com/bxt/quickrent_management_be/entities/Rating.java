@@ -20,7 +20,6 @@ public class Rating {
     @Column(name = "id", nullable = false)
     private Long id;
 
-    @Lob
     @Column(name = "transaction_type", nullable = false)
     private String transactionType;
 

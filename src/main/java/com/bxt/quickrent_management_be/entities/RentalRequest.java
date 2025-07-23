@@ -39,7 +39,6 @@ public class RentalRequest {
     private BigDecimal totalPrice;
 
     @ColumnDefault("'PENDING'")
-    @Lob
     @Column(name = "status")
     private String status;
 

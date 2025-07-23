@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Instant;
 import java.util.Map;
 
 @RestController
@@ -24,8 +25,7 @@ public class ApiRentalRequestController {
                 ", renterId=" + rentalRequest.getRenterId() +
                 ", rentalStartTime=" + rentalRequest.getRentalStartTime() +
                 ", rentalEndTime=" + rentalRequest.getRentalEndTime() +
-                ", totalPrice=" + rentalRequest.getTotalPrice() +
-                ", chatRoomId=" + rentalRequest.getChatRoomId());
+                ", totalPrice=" + rentalRequest.getTotalPrice());
         this.rentalRequestService.createRentalRequest(rentalRequest);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(Map.of("message", "Đăng ký thành công"));
