@@ -5,8 +5,10 @@ import com.bxt.quickrent_management_be.dto.request.RentalRequestRequest;
 import com.bxt.quickrent_management_be.entities.RentalRequest;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
+import org.mapstruct.NullValuePropertyMappingStrategy;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
 public interface RentalRequestMapper {
 
     @Mapping(target = "createdAt", ignore = true)
@@ -15,5 +17,14 @@ public interface RentalRequestMapper {
     @Mapping(target = "item", ignore = true)
     RentalRequest toEntity(RentalRequestRequest requestDto);
 
+    @Mapping(source = "item.id", target = "itemId")
+    @Mapping(source = "renter.id", target = "renterId")
     RentalRequestResponse toResponse(RentalRequest savedRequest);
+
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "renter", ignore = true)
+    @Mapping(target = "item", ignore = true)
+    void updateRentalRequestFromDto(@MappingTarget  RentalRequest existing, RentalRequestRequest requestDto);
+
 }

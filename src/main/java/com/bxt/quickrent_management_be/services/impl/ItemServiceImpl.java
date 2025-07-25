@@ -92,7 +92,28 @@ public class ItemServiceImpl implements ItemService {
 
     @Override
     public boolean deleteItem(Long id) {
-        return false;
+        Item existingItem = itemRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Item not found"));
+        itemRepository.delete(existingItem);
+        return true;
+    }
+
+    @Override
+    public ItemResponse getItemById(Long id) {
+        Item item = itemRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Item not found"));
+
+        ItemResponse response = itemMapper.toResponse(item);
+
+        if (item.getOwner() != null) {
+            response.setOwnerId(item.getOwner().getId());
+        }
+
+        if (item.getCategory() != null) {
+            response.setCategoryId(item.getCategory().getId());
+        }
+
+        return response;
     }
 
     @Override

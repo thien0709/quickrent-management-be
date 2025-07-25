@@ -1,5 +1,6 @@
 package com.bxt.quickrent_management_be.mappers;
 
+import com.bxt.quickrent_management_be.dto.reponse.ItemResponse;
 import com.bxt.quickrent_management_be.dto.request.ItemRequest;
 import com.bxt.quickrent_management_be.entities.Item;
 import org.mapstruct.Mapper;
@@ -12,4 +13,9 @@ public interface ItemMapper {
     @Mapping(target = "updatedAt", ignore = true)
     @Mapping(target = "isActive", ignore = true)
     Item toEntity(ItemRequest itemRequest);
+
+
+    @Mapping(target ="ownerId", ignore = true)
+    @Mapping(target = "categoryId", ignore = true)
+    ItemResponse toResponse(Item item);
 }

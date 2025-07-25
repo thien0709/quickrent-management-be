@@ -68,10 +68,22 @@ public class RentalRequestServiceImpl implements RentalRequestService {
         RentalRequest existing = rentalRequestRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy RentalRequest với id: " + id));
 
-        RentalRequest updated = rentalRequestMapper.toEntity(requestDto);
-        updated.setId(existing.getId());
-        updated.setUpdatedAt(Instant.now());
-        RentalRequest saved = rentalRequestRepository.save(updated);
+        rentalRequestMapper.updateRentalRequestFromDto(existing ,requestDto);
+        existing.setUpdatedAt(Instant.now());
+
+        RentalRequest saved = rentalRequestRepository.save(existing);
+        return rentalRequestMapper.toResponse(saved);
+    }
+
+    @Override
+    public RentalRequestResponse updateRentalRequestStatus(Long id, String status) {
+        RentalRequest existing = rentalRequestRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy RentalRequest với id: " + id));
+
+        existing.setStatus(status);
+        existing.setUpdatedAt(Instant.now());
+
+        RentalRequest saved = rentalRequestRepository.save(existing);
         return rentalRequestMapper.toResponse(saved);
     }
 
