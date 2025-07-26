@@ -2,13 +2,19 @@ package com.bxt.quickrent_management_be.controllers.client;
 
 import com.bxt.quickrent_management_be.dto.reponse.RentalRequestResponse;
 import com.bxt.quickrent_management_be.dto.reponse.RentalTransactionResponse;
+import com.bxt.quickrent_management_be.dto.reponse.TransactionImageResponse;
 import com.bxt.quickrent_management_be.dto.request.RentalTransactionRequest;
+import com.bxt.quickrent_management_be.dto.request.TransactionImageRequest;
 import com.bxt.quickrent_management_be.entities.RentalTransaction;
+import com.bxt.quickrent_management_be.entities.TransactionsImage;
 import com.bxt.quickrent_management_be.services.RentalTransactionService;
+import com.bxt.quickrent_management_be.services.TransactionImageService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -16,6 +22,8 @@ import java.util.Map;
 public class ApiRentalTransactionController {
     @Autowired
     private RentalTransactionService rentalTransactionService;
+    @Autowired
+    private TransactionImageService transactionImageService;
 
     @PostMapping("/rental-transactions")
     public ResponseEntity<?> createRentalTransaction(@ModelAttribute RentalTransactionRequest rentalTransactionRequest) {
@@ -44,6 +52,31 @@ public class ApiRentalTransactionController {
     public ResponseEntity<?> deleteRentalTransaction(@PathVariable Long id) {
         rentalTransactionService.deleteRentalTransaction(id);
         return ResponseEntity.ok(Map.of("message", "Xóa RentalTransaction thành công"));
+    }
+    @GetMapping("/rental-transactions/code/{transactionCode}")
+    public ResponseEntity<RentalTransactionResponse> getRentalTransactionByCode(@PathVariable String transactionCode) {
+        RentalTransactionResponse rentalTransaction = rentalTransactionService.getRentalTransactionByCode(transactionCode);
+        return ResponseEntity.ok(rentalTransaction);
+    }
+
+    @PostMapping ("rental-transactions/{transactionId}/images")
+    public ResponseEntity<?> uploadTransactionImages(
+            @ModelAttribute TransactionImageRequest images,
+            @PathVariable Long transactionId) {
+        List<TransactionImageResponse> uploadedImages = transactionImageService.uploadImage(images, transactionId);
+        return ResponseEntity.ok(uploadedImages);
+    }
+
+    @GetMapping("/rental-transactions/{transactionId}/images")
+    public ResponseEntity<List<TransactionsImage>> getImagesByTransactionId(@PathVariable Long transactionId) {
+        List<TransactionsImage> images = transactionImageService.getImageByTransactionId(transactionId);
+        return ResponseEntity.ok(images);
+    }
+
+    @DeleteMapping("/rental-transactions/{transactionId}/images")
+    public ResponseEntity<?> deleteImagesByTransactionId(@PathVariable Long transactionId) {
+        transactionImageService.deleteImageByTransactionId(transactionId);
+        return ResponseEntity.ok(Map.of("message", "Xóa hình ảnh giao dịch thành công"));
     }
 
 }

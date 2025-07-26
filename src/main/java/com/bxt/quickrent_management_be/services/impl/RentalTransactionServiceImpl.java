@@ -90,6 +90,13 @@ public class RentalTransactionServiceImpl implements RentalTransactionService {
         rentalTransactionRepository.delete(rentalTransaction);
     }
 
+    @Override
+    public RentalTransactionResponse getRentalTransactionByCode(String transactionCode) {
+        return rentalTransactionRepository.findByTransactionCode(transactionCode)
+                .map(rentalTransactionMapper::toResponse)
+                .orElseThrow(() -> new EntityNotFoundException("RentalTransaction not found with code: " + transactionCode));
+    }
+
 
     @Override
     public String generateTransactionCode() {

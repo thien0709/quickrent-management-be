@@ -10,5 +10,6 @@ public interface RentalTransactionService {
     RentalTransactionResponse updateRentalTransactionStatus(Long id, String status);
     void deleteRentalTransaction(Long id);
     String generateTransactionCode();
+    RentalTransactionResponse getRentalTransactionByCode(String transactionCode);
 
 }
