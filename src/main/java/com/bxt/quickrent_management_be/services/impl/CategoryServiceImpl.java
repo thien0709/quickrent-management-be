@@ -2,10 +2,13 @@ package com.bxt.quickrent_management_be.services.impl;
 
 import com.bxt.quickrent_management_be.dto.request.CategoryRequest;
 import com.bxt.quickrent_management_be.entities.Category;
+import com.bxt.quickrent_management_be.mappers.CategoryMapper;
 import com.bxt.quickrent_management_be.repositories.CategoryRepository;
 import com.bxt.quickrent_management_be.services.CategoryService;
+import com.bxt.quickrent_management_be.services.CloudinaryService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -15,12 +18,17 @@ public class CategoryServiceImpl implements CategoryService {
     @Autowired
     private CategoryRepository categoryRepository;
 
+    @Autowired
+    private CloudinaryService cloudinaryService;
+
+    @Autowired
+    private CategoryMapper categoryMapper;
+
 
     @Override
-    public boolean addCategory(String name, String description) {
-        Category category = new Category();
-        category.setName(name);
-        category.setDescription(description);
+    public boolean addCategory(CategoryRequest request) {
+        Category category = categoryMapper.toEntity(request);
+        category.setImageUrl(this.cloudinaryService.uploadFile(request.getImageUrl()));
         categoryRepository.save(category);
         return true;
 

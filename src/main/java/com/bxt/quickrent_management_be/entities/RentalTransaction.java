@@ -29,12 +29,10 @@ public class RentalTransaction {
     private String transactionCode;
 
     @ColumnDefault("'CASH'")
-    @Lob
     @Column(name = "payment_method")
     private String paymentMethod;
 
     @ColumnDefault("'PENDING'")
-    @Lob
     @Column(name = "payment_status")
     private String paymentStatus;
 

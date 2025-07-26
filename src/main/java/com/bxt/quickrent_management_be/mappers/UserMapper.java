@@ -1,31 +1,28 @@
 package com.bxt.quickrent_management_be.mappers;
 
-
+import com.bxt.quickrent_management_be.dto.reponse.LoginResponse;
 import com.bxt.quickrent_management_be.dto.reponse.RegisterResponse;
 import com.bxt.quickrent_management_be.dto.reponse.UserResponse;
 import com.bxt.quickrent_management_be.dto.request.RegisterRequest;
 import com.bxt.quickrent_management_be.entities.User;
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 
 import java.util.List;
 
 @Mapper(componentModel = "spring")
 public interface UserMapper {
-
-
-    // Đăng ký: từ form => entity
+    @Mapping(target = "avatarUrl", ignore = true)
+    @Mapping(target = "createdAt",ignore = true)
+    @Mapping(target = "role",ignore = true)
+    @Mapping(target = "isActive",ignore = true)
     User toEntity(RegisterRequest request);
 
-    // Sau khi đăng ký xong => trả lại frontend
-    RegisterResponse toRegisterResponse(User user);
-
-    // Get thông tin user, update xong return,...
     UserResponse toResponse(User user);
 
-    // Nếu có update từ UserRequest => User thì cần thêm:
-//    User updateEntity(UserRequest request); // nếu bạn cần dùng
+    RegisterResponse toRegisterResponse(User savedUser);
 
     List<UserResponse> toResponseList(List<User> users);
 
-
+    LoginResponse toLoginResponse(User user);
 }

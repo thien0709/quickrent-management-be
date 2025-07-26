@@ -23,4 +23,8 @@ public class Category {
     @Column(name = "description")
     private String description;
 
+    @Lob
+    @Column(name = "image_url")
+    private String imageUrl;
+
 }

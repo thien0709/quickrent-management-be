@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Instant;
 import java.util.Map;
 
 @RestController
@@ -19,23 +20,24 @@ public class ApiRentalRequestController {
 
     @PostMapping("/rental-requests")
     public ResponseEntity<?> createRentalRequest(@ModelAttribute RentalRequestRequest rentalRequest) {
-        System.out.println("Creating RentalRequest with data: " +
-                "itemId=" + rentalRequest.getItemId() +
-                ", renterId=" + rentalRequest.getRenterId() +
-                ", rentalStartTime=" + rentalRequest.getRentalStartTime() +
-                ", rentalEndTime=" + rentalRequest.getRentalEndTime() +
-                ", totalPrice=" + rentalRequest.getTotalPrice() +
-                ", chatRoomId=" + rentalRequest.getChatRoomId());
         this.rentalRequestService.createRentalRequest(rentalRequest);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(Map.of("message", "Đăng ký thành công"));
     }
-    @PostMapping("/rental-requests/{id}")
+    @PatchMapping("/rental-requests/{id}")
     public ResponseEntity<?> updateRentalRequest(
             @ModelAttribute RentalRequestRequest rentalRequest,
             @PathVariable Long id) {
 
         RentalRequestResponse updated = this.rentalRequestService.updateRentalRequest(id, rentalRequest);
+        return ResponseEntity.ok(updated);
+    }
+
+    @PatchMapping("/rental-requests/{id}/status")
+    public ResponseEntity<RentalRequestResponse> updateRentalRequestStatus(
+            @PathVariable Long id,
+            @RequestParam String status) {
+        RentalRequestResponse updated = this.rentalRequestService.updateRentalRequestStatus(id, status);
         return ResponseEntity.ok(updated);
     }
 

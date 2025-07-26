@@ -26,7 +26,6 @@ public class Notification {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    @Lob
     @Column(name = "notification_type", nullable = false)
     private String notificationType;
 
@@ -37,7 +36,6 @@ public class Notification {
     @Column(name = "message")
     private String message;
 
-    @Lob
     @Column(name = "reference_type")
     private String referenceType;
 

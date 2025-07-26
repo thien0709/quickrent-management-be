@@ -5,6 +5,7 @@ import com.bxt.quickrent_management_be.dto.request.ItemRequest;
 import com.bxt.quickrent_management_be.entities.Category;
 import com.bxt.quickrent_management_be.entities.Item;
 import com.bxt.quickrent_management_be.entities.User;
+import com.bxt.quickrent_management_be.mappers.ItemMapper;
 import com.bxt.quickrent_management_be.repositories.*;
 import com.bxt.quickrent_management_be.services.CloudinaryService;
 import com.bxt.quickrent_management_be.services.ItemImageService;
@@ -28,9 +29,9 @@ public class ItemServiceImpl implements ItemService {
     @Autowired
     private CategoryRepository categoryRepository;
     @Autowired
-    private CloudinaryService cloudinaryService;
-    @Autowired
     private ItemImageService itemImageService;
+    @Autowired
+    private ItemMapper itemMapper;
 
     @Override
     public boolean addItem(ItemRequest itemRequest) {
@@ -38,33 +39,22 @@ public class ItemServiceImpl implements ItemService {
             return false;
         }
 
-        // Tìm owner từ userId
         User owner = userRepository.findById(itemRequest.getOwnerId())
                 .orElseThrow(() -> new RuntimeException("Owner not found"));
 
-        // Tìm category từ categoryId
         Category category = categoryRepository.findById(itemRequest.getCategoryId())
                 .orElseThrow(() -> new RuntimeException("Category not found"));
 
-        // Tạo mới item
-        Item newItem = new Item();
+        Item newItem = itemMapper.toEntity(itemRequest);
         newItem.setOwner(owner);
         newItem.setCategory(category);
-        newItem.setTitle(itemRequest.getTitle());
-        newItem.setDescription(itemRequest.getDescription());
-        newItem.setDepositAmount(itemRequest.getDepositAmount());
-        newItem.setConditionStatus(itemRequest.getConditionStatus());
-        newItem.setAvailabilityStatus(itemRequest.getAvailabilityStatus());
-        newItem.setIsActive(itemRequest.getIsActive());
+        newItem.setIsActive(true);
         newItem.setCreatedAt(Instant.now());
-        newItem.setUpdatedAt(Instant.now());
 
         Item item = itemRepository.save(newItem);
         if (itemRequest.getImages() != null) {
             itemImageService.uploadImages(Arrays.asList(itemRequest.getImages()), item);
         }
-
-
         return true;
     }
 
@@ -102,7 +92,28 @@ public class ItemServiceImpl implements ItemService {
 
     @Override
     public boolean deleteItem(Long id) {
-        return false;
+        Item existingItem = itemRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Item not found"));
+        itemRepository.delete(existingItem);
+        return true;
+    }
+
+    @Override
+    public ItemResponse getItemById(Long id) {
+        Item item = itemRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Item not found"));
+
+        ItemResponse response = itemMapper.toResponse(item);
+
+        if (item.getOwner() != null) {
+            response.setOwnerId(item.getOwner().getId());
+        }
+
+        if (item.getCategory() != null) {
+            response.setCategoryId(item.getCategory().getId());
+        }
+
+        return response;
     }
 
     @Override

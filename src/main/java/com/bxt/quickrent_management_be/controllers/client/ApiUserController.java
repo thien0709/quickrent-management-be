@@ -40,6 +40,25 @@ public class ApiUserController {
         return ResponseEntity.ok(updatedUser);
     }
 
+    @PostMapping("/users/{id}/change-password")
+    public ResponseEntity<?> changePassword(
+            @PathVariable Long id,
+            @RequestParam String oldPassword,
+            @RequestParam String newPassword) {
+        try {
+            boolean isChanged = userService.changePassword(id, oldPassword, newPassword);
+            if (isChanged) {
+                return ResponseEntity.ok(Map.of("message", "Mật khẩu đã được thay đổi thành công"));
+            } else {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", "Thay đổi mật khẩu không thành công"));
+            }
+        } catch (RuntimeException ex) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", ex.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", "Đã xảy ra lỗi khi thay đổi mật khẩu"));
+        }
+    }
+
     @PostMapping("/login")
     public ResponseEntity<?> login(@ModelAttribute LoginRequest request) {
         try {

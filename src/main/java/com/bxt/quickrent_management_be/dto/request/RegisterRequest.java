@@ -1,11 +1,11 @@
 package com.bxt.quickrent_management_be.dto.request;
 
+import lombok.Data;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.web.multipart.MultipartFile;
 
-@Getter
-@Setter
+@Data
 public class RegisterRequest {
     private String username;
     private String email;

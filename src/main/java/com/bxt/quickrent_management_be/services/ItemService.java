@@ -10,4 +10,5 @@ public interface ItemService {
     boolean addItem(ItemRequest item);
     boolean editItem(Long id, ItemRequest item);
     boolean deleteItem(Long id);
+    ItemResponse getItemById(Long id);
 }

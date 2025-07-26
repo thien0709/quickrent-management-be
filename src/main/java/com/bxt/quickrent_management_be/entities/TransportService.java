@@ -50,7 +50,6 @@ public class TransportService {
     private BigDecimal deliveryFee;
 
     @ColumnDefault("'PENDING'")
-    @Lob
     @Column(name = "status")
     private String status;
 

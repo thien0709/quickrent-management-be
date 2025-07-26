@@ -2,12 +2,13 @@ package com.bxt.quickrent_management_be.services;
 
 import com.bxt.quickrent_management_be.dto.request.CategoryRequest;
 import com.bxt.quickrent_management_be.entities.Category;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
 public interface CategoryService {
 
-    boolean addCategory(String name, String description);
+    boolean addCategory(CategoryRequest request);
 
     boolean updateCategory(Long id, CategoryRequest request);
 

@@ -8,6 +8,4 @@ import lombok.Setter;
 public class ItemImageResponse {
     private Long id;
     private String imageUrl;
-    private Boolean isPrimary;
-
 }
