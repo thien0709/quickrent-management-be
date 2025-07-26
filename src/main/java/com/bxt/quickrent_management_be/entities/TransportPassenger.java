@@ -20,8 +20,8 @@ public class TransportPassenger {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "transport_offer_id", nullable = false)
-    private TransportService transportOffer;
+    @JoinColumn(name = "transport_service_id", nullable = false)
+    private TransportService transportService;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
