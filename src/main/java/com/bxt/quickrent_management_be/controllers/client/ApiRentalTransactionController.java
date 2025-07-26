@@ -59,7 +59,7 @@ public class ApiRentalTransactionController {
         return ResponseEntity.ok(rentalTransaction);
     }
 
-    @PostMapping ("rental-transactions/{transactionId}/images")
+    @PostMapping ("/rental-transactions/{transactionId}/images")
     public ResponseEntity<?> uploadTransactionImages(
             @ModelAttribute TransactionImageRequest images,
             @PathVariable Long transactionId) {
