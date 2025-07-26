@@ -1,6 +1,5 @@
 package com.bxt.quickrent_management_be.repositories;
 
-import aj.org.objectweb.asm.commons.Remapper;
 import com.bxt.quickrent_management_be.entities.RentalTransaction;
 import org.springframework.data.jpa.repository.JpaRepository;
 
