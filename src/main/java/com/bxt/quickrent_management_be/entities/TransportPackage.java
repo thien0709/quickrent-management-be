@@ -10,7 +10,7 @@ import java.math.BigDecimal;
 @Setter
 @Entity
 @Table(name = "transport_packages", indexes = {
-        @Index(name = "transport_offer_id", columnList = "transport_offer_id"),
+        @Index(name = "transport_service_id", columnList = "transport_service_id"),
         @Index(name = "sender_id", columnList = "sender_id"),
         @Index(name = "receipt_id", columnList = "receipt_id")
 })

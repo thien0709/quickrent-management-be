@@ -1,6 +1,7 @@
 package com.bxt.quickrent_management_be.controllers.client;
 
 import com.bxt.quickrent_management_be.dto.reponse.TransportPackageResponse;
+import com.bxt.quickrent_management_be.dto.reponse.TransportServiceResponse;
 import com.bxt.quickrent_management_be.dto.request.TransportPackageRequest;
 import com.bxt.quickrent_management_be.services.TransportPackageService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,9 +36,17 @@ public class ApiTransportPackageController {
     }
 
     @PatchMapping("/transport-packages/{id}")
-    public ResponseEntity<TransportPackageResponse> updateTransportPackage(Long id, TransportPackageRequest transportPackageRequest) {
+    public ResponseEntity<TransportPackageResponse> updateTransportPackage(@PathVariable Long id, TransportPackageRequest transportPackageRequest) {
         TransportPackageResponse updatedTransportPackage = transportPackageService.updateTransportPackage(id, transportPackageRequest);
         return ResponseEntity.ok(updatedTransportPackage);
+    }
+
+    @PatchMapping("/transport-packages/{id}/status")
+    public ResponseEntity<?> updateTransportPackageStatus(
+            @PathVariable Long id,
+            @RequestParam String status) {
+        TransportServiceResponse updated = transportPackageService.updateTransportPackageStatus(id, status);
+        return ResponseEntity.ok(updated);
     }
     @DeleteMapping("/transport-packages/{id}")
     public ResponseEntity<?> deleteTransportPackage(@PathVariable Long id) {

@@ -1,11 +1,13 @@
 package com.bxt.quickrent_management_be.services.impl;
 
 import com.bxt.quickrent_management_be.dto.reponse.TransportPackageResponse;
+import com.bxt.quickrent_management_be.dto.reponse.TransportServiceResponse;
 import com.bxt.quickrent_management_be.dto.request.TransportPackageRequest;
 import com.bxt.quickrent_management_be.entities.TransportPackage;
 import com.bxt.quickrent_management_be.entities.TransportService;
 import com.bxt.quickrent_management_be.entities.User;
 import com.bxt.quickrent_management_be.mappers.TransportPackageMapper;
+import com.bxt.quickrent_management_be.mappers.TransportServiceMapper;
 import com.bxt.quickrent_management_be.repositories.TransportPackageRepository;
 import com.bxt.quickrent_management_be.repositories.TransportServiceRepository;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
@@ -23,6 +25,9 @@ public class TransportPackageServiceImpl implements TransportPackageService {
     private TransportPackageRepository transportPackageRepository;
     @Autowired
     private TransportPackageMapper transportPackageMapper;
+
+    @Autowired
+    private TransportServiceMapper transportServiceMapper;
 
     @Autowired
     private UserRepository userRepository;
@@ -48,22 +53,22 @@ public class TransportPackageServiceImpl implements TransportPackageService {
     public TransportPackageResponse updateTransportPackage(Long id , TransportPackageRequest transportPackageRequest) {
         TransportPackage existingTransportPackage = transportPackageRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Transport package not found with id: " + id));
-        if(existingTransportPackage.getFromLatitude() !=null){
+        if(transportPackageRequest.getFromLatitude() !=null){
             existingTransportPackage.setFromLatitude(transportPackageRequest.getFromLatitude());
         }
-        if(existingTransportPackage.getFromLongitude() !=null){
+        if(transportPackageRequest.getFromLongitude() !=null){
             existingTransportPackage.setFromLongitude(transportPackageRequest.getFromLongitude());
         }
-        if(existingTransportPackage.getToLatitude() !=null){
+        if(transportPackageRequest.getToLatitude() !=null){
             existingTransportPackage.setToLatitude(transportPackageRequest.getToLatitude());
         }
-        if(existingTransportPackage.getToLongitude() !=null){
+        if(transportPackageRequest.getToLongitude() !=null){
             existingTransportPackage.setToLongitude(transportPackageRequest.getToLongitude());
         }
-        if(existingTransportPackage.getPackageDescription() !=null){
+        if(transportPackageRequest.getPackageDescription() !=null){
             existingTransportPackage.setPackageDescription(transportPackageRequest.getPackageDescription());
         }
-        if(existingTransportPackage.getPackageWeight() !=null){
+        if(transportPackageRequest.getPackageWeight() !=null){
             existingTransportPackage.setPackageWeight(transportPackageRequest.getPackageWeight());
         }
         existingTransportPackage = transportPackageRepository.save(existingTransportPackage);
@@ -71,13 +76,13 @@ public class TransportPackageServiceImpl implements TransportPackageService {
     }
 
     @Override
-    public TransportPackageResponse updateTransportPackageStatus(Long id, String status) {
+    public TransportServiceResponse updateTransportPackageStatus(Long id, String status) {
         TransportPackage transportPackage = transportPackageRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Transport package not found with id: " + id));
         TransportService transportService = transportPackage.getTransportService();
         transportService.setStatus(status);
-        transportPackage = transportPackageRepository.save(transportPackage);
-        return transportPackageMapper.toResponse(transportPackage);
+        transportServiceRepository.save(transportService);
+        return transportServiceMapper.toResponse(transportService);
     }
 
     @Override

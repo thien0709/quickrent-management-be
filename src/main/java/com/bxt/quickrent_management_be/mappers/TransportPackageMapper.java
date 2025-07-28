@@ -4,16 +4,22 @@ import com.bxt.quickrent_management_be.dto.reponse.TransportPackageResponse;
 import com.bxt.quickrent_management_be.dto.request.TransportPackageRequest;
 import com.bxt.quickrent_management_be.entities.TransportPackage;
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 
 import java.util.List;
 
 @Mapper(componentModel = "spring")
 public interface TransportPackageMapper {
+
+    @Mapping(target = "sender" ,ignore = true)
+    @Mapping(target = "receipt" ,ignore = true)
+    @Mapping(target = "transportService", ignore = true)
     TransportPackage toEntity(TransportPackageRequest transportPackageRequest);
 
+    @Mapping(target = "senderId", source = "sender.id")
+    @Mapping(target = "receiptId", source = "receipt.id")
+    @Mapping(target = "transportServiceId", source = "transportService.id")
     TransportPackageResponse toResponse(TransportPackage transportPackage);
-
-    void updateTransportPackageFromDto(TransportPackage existingTransportPackage, TransportPackageRequest transportPackageRequest);
 
     List<TransportPackageResponse> toResponseList(List<TransportPackage> transportPackages);
 }
