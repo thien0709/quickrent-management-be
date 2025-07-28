@@ -1,5 +1,6 @@
 package com.bxt.quickrent_management_be.services.impl;
 
+import com.bxt.quickrent_management_be.dto.reponse.RatingResponse;
 import com.bxt.quickrent_management_be.dto.request.RatingRequest;
 import com.bxt.quickrent_management_be.entities.Rating;
 import com.bxt.quickrent_management_be.entities.RentalTransaction;
@@ -27,14 +28,10 @@ public class RatingServiceImpl implements RatingService {
     private RatingMapper ratingMapper;
 
     @Autowired
-    private RentalTransactionRepository rentalTransactionRepository;
-    @Autowired
-    private TransportServiceRepository transportServiceRepository;
-    @Autowired
     private UserRepository userRepository;
 
     @Override
-    public Rating createRating(RatingRequest request) {
+    public RatingResponse createRating(RatingRequest request) {
 
         Rating rating = ratingMapper.toEntity(request);
         User rater = userRepository.findById(request.getRaterId())
@@ -43,8 +40,8 @@ public class RatingServiceImpl implements RatingService {
         rating.setRater(rater);
         rating.setRatedUser(ratedUser);
         rating.setCreatedAt(Instant.now());
-
-        return ratingRepository.save(rating);
+        ratingRepository.save(rating);
+        return ratingMapper.toResponse(rating);
     }
 
     @Override
@@ -76,13 +73,6 @@ public class RatingServiceImpl implements RatingService {
     }
 
     @Override
-    public List<Rating> getRatingsByTransportServiceId(Long transportServiceId) {
-        TransportService transportService = transportServiceRepository.findById(transportServiceId)
-                .orElseThrow(() -> new RuntimeException("Transport service not found with id: " + transportServiceId));
-        return ratingRepository.findByTransportService(transportService);
-    }
-
-    @Override
     public List<Rating> getRatingsByUserId(Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found with id: " + userId));
@@ -90,8 +80,8 @@ public class RatingServiceImpl implements RatingService {
     }
 
     @Override
-    public double calculateAverageRating(Long transportServiceId) {
-        List<Rating> ratings = getRatingsByTransportServiceId(transportServiceId);
+    public double calculateAverageRating(Long userId) {
+        List<Rating> ratings = getRatingsByUserId(userId);
         if (ratings.isEmpty()) {
             return 0.0;
         }
@@ -102,14 +92,5 @@ public class RatingServiceImpl implements RatingService {
     @Override
     public List<Rating> getAllRatings() {
         return ratingRepository.findAll();
-    }
-
-    @Override
-    public List<Rating> getRatingsByUserIdAndTransportServiceId(Long userId, Long transportServiceId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found with id: " + userId));
-        TransportService transportService = transportServiceRepository.findById(transportServiceId)
-                .orElseThrow(() -> new RuntimeException("Transport service not found with id: " + transportServiceId));
-        return ratingRepository.findByRatedUserAndTransportService(user, transportService);
     }
 }
