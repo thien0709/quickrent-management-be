@@ -142,4 +142,31 @@ public class ItemServiceImpl implements ItemService {
             return response;
         });
     }
+
+    @Override
+    public Page<ItemResponse> getAvailableItems(int page, int size){
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        Page<Item> itemPage = itemRepository.findByAvailabilityStatus("AVAILABLE", pageable);
+
+        return itemPage.map(item -> {
+            ItemResponse response = new ItemResponse();
+            response.setId(item.getId());
+            response.setTitle(item.getTitle());
+            response.setDescription(item.getDescription());
+            response.setDepositAmount(item.getDepositAmount());
+            response.setConditionStatus(item.getConditionStatus());
+            response.setAvailabilityStatus(item.getAvailabilityStatus());
+            response.setIsActive(item.getIsActive());
+
+            if (item.getOwner() != null) {
+                response.setOwnerId(item.getOwner().getId());
+            }
+
+            if (item.getCategory() != null) {
+                response.setCategoryId(item.getCategory().getId());
+            }
+
+            return response;
+        });
+    }
 }

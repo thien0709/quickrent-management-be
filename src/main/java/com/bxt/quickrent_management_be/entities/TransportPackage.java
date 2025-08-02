@@ -10,7 +10,7 @@ import java.math.BigDecimal;
 @Setter
 @Entity
 @Table(name = "transport_packages", indexes = {
-        @Index(name = "transport_offer_id", columnList = "transport_offer_id"),
+        @Index(name = "transport_service_id", columnList = "transport_service_id"),
         @Index(name = "sender_id", columnList = "sender_id"),
         @Index(name = "receipt_id", columnList = "receipt_id")
 })
@@ -21,8 +21,8 @@ public class TransportPackage {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "transport_offer_id", nullable = false)
-    private TransportService transportOffer;
+    @JoinColumn(name = "transport_service_id", nullable = false)
+    private TransportService transportService;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "sender_id", nullable = false)

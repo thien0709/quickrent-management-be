@@ -11,4 +11,6 @@ public interface ItemService {
     boolean editItem(Long id, ItemRequest item);
     boolean deleteItem(Long id);
     ItemResponse getItemById(Long id);
+    Page<ItemResponse> getAvailableItems(int page, int size);
+
 }

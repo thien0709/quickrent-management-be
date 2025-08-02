@@ -60,12 +60,14 @@ public class ApiUserController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@ModelAttribute LoginRequest request) {
+    public ResponseEntity<?> login(@RequestBody LoginRequest request) {
         try {
             LoginResponse user = authService.login(request);
-            String token = JwtUtils.generateToken(user.getUsername());
+            String token = JwtUtils.generateAccessToken(user.getUsername());
+            String refresh_token = JwtUtils.generateRefreshToken(user.getUsername());
             LoginResponse loginResponse = new LoginResponse();
-            loginResponse.setToken(token);
+            loginResponse.setAccess_token(token);
+            loginResponse.setRefresh_token(refresh_token);
             loginResponse.setUsername(user.getUsername());
             loginResponse.setRole(user.getRole());
             return ResponseEntity.ok(loginResponse);
@@ -76,6 +78,24 @@ public class ApiUserController {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", "Login failed"));
         }
     }
+
+    @PostMapping("/refresh-token")
+    public ResponseEntity<?> refresh(@RequestHeader("Authorization") String bearer) {
+        try {
+            String token = bearer.replace("Bearer ", "");
+            if (!JwtUtils.validateRefreshToken(token)) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Refresh token invalid");
+            }
+
+            String username = JwtUtils.validateTokenAndGetUsername(token);
+            String newAccessToken = JwtUtils.generateAccessToken(username);
+
+            return ResponseEntity.ok(Map.of("accessToken", newAccessToken));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Token error");
+        }
+    }
+
 
 
 

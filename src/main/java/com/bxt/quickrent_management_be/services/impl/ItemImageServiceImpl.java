@@ -55,4 +55,13 @@ public class ItemImageServiceImpl implements ItemImageService {
         return itemImageRepository.findById(imageId);
     }
 
+    @Override
+    public ItemImageResponse getFirstImageByItem(Long itemId) {
+        List<ItemImage> images = itemImageRepository.findAllByItemId(itemId);
+        return images.stream()
+                .findFirst()
+                .map(itemImageMapper::toResponse)
+                .orElse(null);
+    }
+
 }
