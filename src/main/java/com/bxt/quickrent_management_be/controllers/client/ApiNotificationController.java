@@ -6,6 +6,8 @@ import com.bxt.quickrent_management_be.services.NotificationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api")
 public class ApiNotificationController {
@@ -26,5 +28,10 @@ public class ApiNotificationController {
     @PutMapping("/notifications/{id}")
     public Notification updateNotificationStatus(@PathVariable Long id,@RequestParam Boolean isRead) {
         return notificationService.updateNotificationStatus(id, isRead);
+    }
+
+    @GetMapping("/notifications/{userId}")
+    public List<Notification> getNotificationsByUserId(@PathVariable Long userId) {
+        return notificationService.getNotificationsByUserId(userId);
     }
 }

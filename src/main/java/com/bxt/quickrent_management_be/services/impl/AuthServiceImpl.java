@@ -8,6 +8,7 @@ import com.bxt.quickrent_management_be.dto.request.LoginRequest;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
 import com.bxt.quickrent_management_be.utils.JwtUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.jpa.domain.AbstractAuditable_;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -31,10 +32,12 @@ public class AuthServiceImpl implements AuthService {
             throw new RuntimeException("Sai mật khẩu");
         }
 
-        String token = JwtUtils.generateToken(user.getUsername());
+        String access_token = JwtUtils.generateAccessToken(user.getUsername());
+        String refresh_token = JwtUtils.generateRefreshToken(user.getUsername());
 
         LoginResponse response = this.userMapper.toLoginResponse(user);
-        response.setToken(token);
+        response.setAccess_token(access_token);
+        response.setRefresh_token(refresh_token);
         return response;
     }
 }

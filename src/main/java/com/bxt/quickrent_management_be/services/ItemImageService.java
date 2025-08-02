@@ -13,4 +13,5 @@ public interface ItemImageService {
     void deleteImage(Long imageId);
     void uploadImages(List<MultipartFile> files, Item item);
     Optional<ItemImage> getImageById(Long imageId);
+    ItemImageResponse getFirstImageByItem(Long itemId);
 }

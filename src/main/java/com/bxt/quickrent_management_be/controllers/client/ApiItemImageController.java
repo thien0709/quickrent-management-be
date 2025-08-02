@@ -37,4 +37,14 @@ public class ApiItemImageController {
                     .body("Image not found or does not belong to the specified item");
         }
     }
+    @GetMapping("/items/{itemId}/primary-image")
+    public ResponseEntity<ItemImageResponse> getPrimaryImage(@PathVariable Long itemId) {
+        ItemImageResponse primaryImage = itemImageService.getFirstImageByItem(itemId);
+        if (primaryImage != null) {
+            return ResponseEntity.ok(primaryImage);
+        } else {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(null);
+        }
+    }
 }

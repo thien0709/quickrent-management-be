@@ -126,12 +126,14 @@ public class UserServiceImpl implements UserService {
         }
 
         // Sinh JWT token
-        String token = JwtUtils.generateToken(user.getUsername());
+        String token = JwtUtils.generateAccessToken(user.getUsername());
+        String refreshToken = JwtUtils.generateRefreshToken(user.getUsername());
 
         // Tạo DTO phản hồi
         LoginResponse response = new LoginResponse();
-        response.setToken(token);
+        response.setAccess_token(token);
         response.setUsername(user.getUsername());
+        response.setRefresh_token(refreshToken);
         response.setRole(user.getRole());
 
         return response;

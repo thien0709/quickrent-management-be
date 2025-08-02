@@ -45,4 +45,13 @@ public class ApiItemController {
         Page<ItemResponse> result = itemService.searchItems(request, page, size);
         return ResponseEntity.ok(result);
     }
+
+    @GetMapping("/items/available")
+    public ResponseEntity<Page<ItemResponse>> getActiveItems(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        Page<ItemResponse> result = itemService.getAvailableItems(page, size);
+        return ResponseEntity.ok(result);
+    }
 }

@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.List;
 
 @Service
 @Transactional
@@ -68,5 +69,12 @@ public class NotificationServiceImpl implements NotificationService {
     @Override
     public void markAsUnread(Long id) {
 
+    }
+
+    @Override
+    public List<Notification> getNotificationsByUserId(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found with id: " + userId));
+        return notificationRepository.findByUser(user);
     }
 }
