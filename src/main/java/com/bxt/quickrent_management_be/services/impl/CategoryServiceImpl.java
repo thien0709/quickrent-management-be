@@ -26,16 +26,16 @@ public class CategoryServiceImpl implements CategoryService {
 
 
     @Override
-    public boolean addCategory(CategoryRequest request) {
+    public Category addCategory(CategoryRequest request) {
         Category category = categoryMapper.toEntity(request);
         category.setImageUrl(this.cloudinaryService.uploadFile(request.getImageUrl()));
         categoryRepository.save(category);
-        return true;
+        return category;
 
     }
 
     @Override
-    public boolean updateCategory(Long id, CategoryRequest request) {
+    public Category updateCategory(Long id, CategoryRequest request) {
         Category category = categoryRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Category not found"));
 
@@ -48,7 +48,7 @@ public class CategoryServiceImpl implements CategoryService {
         }
 
         categoryRepository.save(category);
-        return true;
+        return category;
     }
 
     @Override

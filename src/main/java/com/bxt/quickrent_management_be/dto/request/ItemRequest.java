@@ -20,6 +20,4 @@ public class ItemRequest {
     private String availabilityStatus;
     private Boolean isActive;
     private MultipartFile[] images;
-
-
 }

@@ -5,6 +5,7 @@ import com.bxt.quickrent_management_be.dto.reponse.TransportServiceResponse;
 import com.bxt.quickrent_management_be.dto.request.TransportPackageRequest;
 import com.bxt.quickrent_management_be.services.TransportPackageService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -17,22 +18,22 @@ public class ApiTransportPackageController {
     @Autowired
     private TransportPackageService transportPackageService;
 
-//    @GetMapping("/transport-packages")
-//    public ResponseEntity<?> getAllTransportPackages() {
-//        List<TransportPackageResponse> transportPackages = transportPackageService.getAllTransportPackages();
-//        return ResponseEntity.ok(transportPackages);
-//    }
-//
-//    @GetMapping("/transport-packages/{id}")
-//    public ResponseEntity<TransportPackageResponse> getTransportPackageById(Long id) {
-//        TransportPackageResponse transportPackage = transportPackageService.getTransportPackageById(id);
-//        return ResponseEntity.ok(transportPackage);
-//    }
+    @GetMapping("/transport-packages")
+    public ResponseEntity<?> getAllTransportPackages() {
+        List<TransportPackageResponse> transportPackages = transportPackageService.getAllTransportPackages();
+        return ResponseEntity.ok(transportPackages);
+    }
+
+    @GetMapping("/transport-packages/{id}")
+    public ResponseEntity<TransportPackageResponse> getTransportPackageById(Long id) {
+        TransportPackageResponse transportPackage = transportPackageService.getTransportPackageById(id);
+        return ResponseEntity.ok(transportPackage);
+    }
 
     @PostMapping("/transport-packages")
     public ResponseEntity<TransportPackageResponse> createTransportPackage(TransportPackageRequest transportPackageRequest) {
         TransportPackageResponse createdTransportPackage = transportPackageService.createTransportPackage(transportPackageRequest);
-        return ResponseEntity.status(201).body(createdTransportPackage);
+        return ResponseEntity.status(HttpStatus.CREATED).body(createdTransportPackage);
     }
 
     @PatchMapping("/transport-packages/{id}")

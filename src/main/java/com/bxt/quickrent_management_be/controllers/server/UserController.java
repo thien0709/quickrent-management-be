@@ -1,5 +1,6 @@
 package com.bxt.quickrent_management_be.controllers.server;
 
+import com.bxt.quickrent_management_be.dto.reponse.RegisterResponse;
 import com.bxt.quickrent_management_be.dto.reponse.UserResponse;
 import com.bxt.quickrent_management_be.dto.request.RegisterRequest;
 import com.bxt.quickrent_management_be.services.CloudinaryService;
@@ -41,8 +42,8 @@ public class UserController {
             @ModelAttribute RegisterRequest registerRequest,
             HttpSession session
     ) {
-        boolean result = userService.addUser(registerRequest);
-        if (!result) {
+        RegisterResponse result = userService.addUser(registerRequest);
+        if (result == null) {
             session.setAttribute("error", "Đăng ký không thành công. Vui lòng thử lại.");
             return "redirect:/register";
         }

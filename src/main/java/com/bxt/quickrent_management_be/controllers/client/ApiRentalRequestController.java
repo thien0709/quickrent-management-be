@@ -19,11 +19,12 @@ public class ApiRentalRequestController {
     private RentalRequestService rentalRequestService;
 
     @PostMapping("/rental-requests")
-    public ResponseEntity<?> createRentalRequest(@ModelAttribute RentalRequestRequest rentalRequest) {
-        this.rentalRequestService.createRentalRequest(rentalRequest);
+    public ResponseEntity<?> createRentalRequest(@RequestBody RentalRequestRequest rentalRequest) {
+        RentalRequestResponse rental = this.rentalRequestService.createRentalRequest(rentalRequest);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(Map.of("message", "Đăng ký thành công"));
+                .body(rental);
     }
+
     @PatchMapping("/rental-requests/{id}")
     public ResponseEntity<?> updateRentalRequest(
             @ModelAttribute RentalRequestRequest rentalRequest,

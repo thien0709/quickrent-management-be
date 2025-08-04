@@ -16,8 +16,11 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+
+import java.awt.*;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.List;
 
 @Service
 public class ItemServiceImpl implements ItemService {
@@ -34,9 +37,9 @@ public class ItemServiceImpl implements ItemService {
     private ItemMapper itemMapper;
 
     @Override
-    public boolean addItem(ItemRequest itemRequest) {
+    public ItemResponse addItem(ItemRequest itemRequest) {
         if (itemRequest == null) {
-            return false;
+            return null;
         }
 
         User owner = userRepository.findById(itemRequest.getOwnerId())
@@ -45,26 +48,39 @@ public class ItemServiceImpl implements ItemService {
         Category category = categoryRepository.findById(itemRequest.getCategoryId())
                 .orElseThrow(() -> new RuntimeException("Category not found"));
 
+        // Map từ request → entity
         Item newItem = itemMapper.toEntity(itemRequest);
         newItem.setOwner(owner);
         newItem.setCategory(category);
         newItem.setIsActive(true);
         newItem.setCreatedAt(Instant.now());
 
-        Item item = itemRepository.save(newItem);
-        if (itemRequest.getImages() != null) {
-            itemImageService.uploadImages(Arrays.asList(itemRequest.getImages()), item);
+        // ✅ Lưu lần đầu để có ID cho quan hệ ảnh
+        itemRepository.save(newItem);
+
+        // ✅ Nếu có ảnh, upload và set ảnh chính
+        if (itemRequest.getImages() != null && itemRequest.getImages().length > 0) {
+            // Giả sử uploadImages trả về URL ảnh đầu tiên
+            String primaryImageUrl = itemImageService.uploadImages(
+                    Arrays.asList(itemRequest.getImages()), newItem
+            );
+
+            newItem.setImagePrimary(primaryImageUrl);
+
+
+            itemRepository.save(newItem);
         }
-        return true;
+
+        // ✅ Trả về DTO từ entity đã cập nhật
+        return itemMapper.toResponse(newItem);
     }
 
 
     @Override
-    public boolean editItem(Long id, ItemRequest item) {
+    public ItemResponse editItem(Long id, ItemRequest item) {
         Item existingItem = itemRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Item not found"));
 
-        // Cập nhật từng trường nếu có trong request
         if (item.getTitle() != null && !item.getTitle().isBlank()) {
             existingItem.setTitle(item.getTitle());
         }
@@ -87,7 +103,7 @@ public class ItemServiceImpl implements ItemService {
         existingItem.setUpdatedAt(Instant.now());
 
         itemRepository.save(existingItem);
-        return true;
+        return itemMapper.toResponse(existingItem);
     }
 
     @Override

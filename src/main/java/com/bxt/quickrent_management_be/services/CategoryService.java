@@ -8,9 +8,9 @@ import java.util.List;
 
 public interface CategoryService {
 
-    boolean addCategory(CategoryRequest request);
+    Category addCategory(CategoryRequest request);
 
-    boolean updateCategory(Long id, CategoryRequest request);
+    Category updateCategory(Long id, CategoryRequest request);
 
     boolean deleteCategory(Long id);
 

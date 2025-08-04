@@ -10,6 +10,7 @@ import com.bxt.quickrent_management_be.entities.TransactionsImage;
 import com.bxt.quickrent_management_be.services.RentalTransactionService;
 import com.bxt.quickrent_management_be.services.TransactionImageService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -28,7 +29,7 @@ public class ApiRentalTransactionController {
     @PostMapping("/rental-transactions")
     public ResponseEntity<?> createRentalTransaction(@ModelAttribute RentalTransactionRequest rentalTransactionRequest) {
         RentalTransactionResponse rentalTransaction = rentalTransactionService.createRentalTransaction(rentalTransactionRequest);
-        return ResponseEntity.ok(rentalTransaction);
+        return ResponseEntity.status(HttpStatus.CREATED).body(rentalTransaction);
     }
     @PatchMapping("/rental-transactions/{id}")
     public ResponseEntity<?> updateRentalTransaction(@PathVariable Long id, @ModelAttribute RentalTransactionRequest rentalTransactionRequest) {

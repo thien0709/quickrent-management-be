@@ -47,7 +47,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public boolean addUser(RegisterRequest u) {
+    public RegisterResponse addUser(RegisterRequest u) {
         if (userRepo.existsByUsername(u.getUsername())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Username đã tồn tại");
         }
@@ -72,7 +72,7 @@ public class UserServiceImpl implements UserService {
             user.setRole(u.getRole());
         }
         userRepo.save(user);
-        return true;
+        return userMapper.toRegisterResponse(user);
     }
 
     @Override
@@ -131,9 +131,9 @@ public class UserServiceImpl implements UserService {
 
         // Tạo DTO phản hồi
         LoginResponse response = new LoginResponse();
-        response.setAccess_token(token);
+        response.setAccessToken(token);
         response.setUsername(user.getUsername());
-        response.setRefresh_token(refreshToken);
+        response.setRefreshToken(refreshToken);
         response.setRole(user.getRole());
 
         return response;

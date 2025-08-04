@@ -36,8 +36,8 @@ public class AuthServiceImpl implements AuthService {
         String refresh_token = JwtUtils.generateRefreshToken(user.getUsername());
 
         LoginResponse response = this.userMapper.toLoginResponse(user);
-        response.setAccess_token(access_token);
-        response.setRefresh_token(refresh_token);
+        response.setAccessToken(access_token);
+        response.setRefreshToken(refresh_token);
         return response;
     }
 }

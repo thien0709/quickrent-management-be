@@ -37,6 +37,10 @@ public class Item {
     @Column(name = "description")
     private String description;
 
+    @Lob
+    @Column(name = "image_primary")
+    private String imagePrimary;
+
     @ColumnDefault("0.00")
     @Column(name = "deposit_amount", precision = 10, scale = 2)
     private BigDecimal depositAmount;

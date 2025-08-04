@@ -7,6 +7,7 @@ import com.bxt.quickrent_management_be.dto.reponse.TransportServiceResponse;
 import com.bxt.quickrent_management_be.dto.request.TransportPassengerRequest;
 import com.bxt.quickrent_management_be.services.TransportPassengerService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -22,7 +23,7 @@ public class ApiTransportPassengerController {
     @PostMapping("/transport-passengers")
     public ResponseEntity<?> createTransportPassenger(@ModelAttribute TransportPassengerRequest transportPassenger) {
         TransportPassengerResponse createdTransportPassenger = transportPassengerService.createTransportPassenger(transportPassenger);
-        return ResponseEntity.status(201).body(createdTransportPassenger);
+        return ResponseEntity.status(HttpStatus.CREATED).body(createdTransportPassenger);
     }
 
     @PostMapping("/transport-passengers/{id}")

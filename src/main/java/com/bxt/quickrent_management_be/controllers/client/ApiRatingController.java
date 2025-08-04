@@ -5,6 +5,7 @@ import com.bxt.quickrent_management_be.dto.request.RatingRequest;
 import com.bxt.quickrent_management_be.entities.Rating;
 import com.bxt.quickrent_management_be.services.RatingService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -18,7 +19,7 @@ public class ApiRatingController {
     @PostMapping("/ratings")
     public ResponseEntity<?> createRating(@ModelAttribute RatingRequest request) {
         RatingResponse rating= ratingService.createRating(request);
-        return ResponseEntity.status(201).body(rating);
+        return ResponseEntity.status(HttpStatus.CREATED).body(rating);
     }
     @PatchMapping("/ratings/{id}")
     public ResponseEntity<?> updateRating(@PathVariable Long id, @ModelAttribute RatingRequest request) {
