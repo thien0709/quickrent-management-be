@@ -38,16 +38,29 @@ public class ItemImageServiceImpl implements ItemImageService {
     }
 
     @Override
-    public void uploadImages(List<MultipartFile> files, Item item) {
+    public String uploadImages(List<MultipartFile> files, Item item) {
+        if (files == null || files.isEmpty()) {
+            return null;
+        }
+        String primaryImageUrl = null;
+        boolean isFirstImage = true;
+
         for (MultipartFile file : files) {
             if (file != null && !file.isEmpty()) {
                 String imageUrl = cloudinaryService.uploadFile(file);
+                if (isFirstImage) {
+                    primaryImageUrl = imageUrl;
+                    isFirstImage = false;
+                }
+
                 ItemImage itemImage = new ItemImage();
                 itemImage.setImageUrl(imageUrl);
                 itemImage.setItem(item);
                 itemImageRepository.save(itemImage);
             }
         }
+
+        return primaryImageUrl;
     }
 
     @Override

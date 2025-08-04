@@ -11,7 +11,7 @@ import java.util.Map;
 
 public interface UserService extends UserDetailsService {
     UserResponse getUserByUserName(String username);
-    boolean addUser(RegisterRequest user);
+    RegisterResponse addUser(RegisterRequest user);
     RegisterResponse editProfile(Long id, RegisterRequest req);
     LoginResponse authenticateForClient(String username, String password) throws Exception;
     List<UserResponse> getUsers(Map<String, String> params);

@@ -11,7 +11,7 @@ import java.util.Optional;
 public interface ItemImageService {
     List<ItemImageResponse> getImagesByItem(Long itemId);
     void deleteImage(Long imageId);
-    void uploadImages(List<MultipartFile> files, Item item);
+    String uploadImages(List<MultipartFile> files, Item item);
     Optional<ItemImage> getImageById(Long imageId);
     ItemImageResponse getFirstImageByItem(Long itemId);
 }

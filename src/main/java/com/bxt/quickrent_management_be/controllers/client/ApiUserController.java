@@ -2,6 +2,7 @@ package com.bxt.quickrent_management_be.controllers.client;
 
 import com.bxt.quickrent_management_be.dto.reponse.LoginResponse;
 import com.bxt.quickrent_management_be.dto.reponse.RegisterResponse;
+import com.bxt.quickrent_management_be.dto.reponse.UserResponse;
 import com.bxt.quickrent_management_be.dto.request.LoginRequest;
 import com.bxt.quickrent_management_be.dto.request.RegisterRequest;
 import com.bxt.quickrent_management_be.services.AuthService;
@@ -26,9 +27,9 @@ public class ApiUserController {
 
     @PostMapping("/register")
     public ResponseEntity<?> registerUser(@ModelAttribute RegisterRequest req) {
-        userService.addUser(req);
+        RegisterResponse u = userService.addUser(req);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(Map.of("message", "Đăng ký thành công"));
+                .body(u);
     }
 
     @PatchMapping("/users/{id}/profile")
@@ -66,8 +67,8 @@ public class ApiUserController {
             String token = JwtUtils.generateAccessToken(user.getUsername());
             String refresh_token = JwtUtils.generateRefreshToken(user.getUsername());
             LoginResponse loginResponse = new LoginResponse();
-            loginResponse.setAccess_token(token);
-            loginResponse.setRefresh_token(refresh_token);
+            loginResponse.setAccessToken(token);
+            loginResponse.setRefreshToken(refresh_token);
             loginResponse.setUsername(user.getUsername());
             loginResponse.setRole(user.getRole());
             return ResponseEntity.ok(loginResponse);

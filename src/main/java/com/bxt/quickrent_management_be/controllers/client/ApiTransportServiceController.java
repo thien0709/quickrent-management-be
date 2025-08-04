@@ -5,6 +5,7 @@ import com.bxt.quickrent_management_be.dto.request.TransportServiceRequest;
 import com.bxt.quickrent_management_be.entities.TransportService;
 import com.bxt.quickrent_management_be.services.TransportServiceService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -24,7 +25,7 @@ public class ApiTransportServiceController {
     @PostMapping("/transport-services")
     public ResponseEntity<?> createTransportService(@ModelAttribute TransportServiceRequest transportService) {
         TransportServiceResponse created = transportServiceService.createTransportService(transportService);
-        return ResponseEntity.status(201).body(created);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
     @PostMapping("/transport-services/{id}/status")
     public ResponseEntity<TransportServiceResponse> updateTransportServiceStatus(

@@ -13,6 +13,7 @@ public class ItemResponse {
     private Long id;
     private String title;
     private String description;
+    private String imagePrimary;
     private BigDecimal depositAmount;
     private BigDecimal rentalPricePerHour;
     private String conditionStatus;

@@ -7,8 +7,8 @@ import org.springframework.data.domain.Page;
 
 public interface ItemService {
     Page<ItemResponse> searchItems(ItemRequest request, int page, int size);
-    boolean addItem(ItemRequest item);
-    boolean editItem(Long id, ItemRequest item);
+    ItemResponse addItem(ItemRequest item);
+    ItemResponse editItem(Long id, ItemRequest item);
     boolean deleteItem(Long id);
     ItemResponse getItemById(Long id);
     Page<ItemResponse> getAvailableItems(int page, int size);
