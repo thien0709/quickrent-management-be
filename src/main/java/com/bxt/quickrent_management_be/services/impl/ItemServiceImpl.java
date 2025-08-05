@@ -48,30 +48,23 @@ public class ItemServiceImpl implements ItemService {
         Category category = categoryRepository.findById(itemRequest.getCategoryId())
                 .orElseThrow(() -> new RuntimeException("Category not found"));
 
-        // Map từ request → entity
         Item newItem = itemMapper.toEntity(itemRequest);
         newItem.setOwner(owner);
         newItem.setCategory(category);
         newItem.setIsActive(true);
         newItem.setCreatedAt(Instant.now());
 
-        // ✅ Lưu lần đầu để có ID cho quan hệ ảnh
         itemRepository.save(newItem);
 
-        // ✅ Nếu có ảnh, upload và set ảnh chính
         if (itemRequest.getImages() != null && itemRequest.getImages().length > 0) {
-            // Giả sử uploadImages trả về URL ảnh đầu tiên
             String primaryImageUrl = itemImageService.uploadImages(
                     Arrays.asList(itemRequest.getImages()), newItem
             );
 
             newItem.setImagePrimary(primaryImageUrl);
-
-
             itemRepository.save(newItem);
         }
 
-        // ✅ Trả về DTO từ entity đã cập nhật
         return itemMapper.toResponse(newItem);
     }
 
@@ -138,51 +131,18 @@ public class ItemServiceImpl implements ItemService {
         Page<Item> itemPage = itemRepository.findAll(ItemSpecification.filterByRequest(request), pageable);
 
         return itemPage.map(item -> {
-            ItemResponse response = new ItemResponse();
-            response.setId(item.getId());
-            response.setTitle(item.getTitle());
-            response.setDescription(item.getDescription());
-            response.setDepositAmount(item.getDepositAmount());
-            response.setConditionStatus(item.getConditionStatus());
-            response.setAvailabilityStatus(item.getAvailabilityStatus());
-            response.setIsActive(item.getIsActive());
-
-            if (item.getOwner() != null) {
-                response.setOwnerId(item.getOwner().getId());
-            }
-
-            if (item.getCategory() != null) {
-                response.setCategoryId(item.getCategory().getId());
-            }
-
+            ItemResponse response = itemMapper.toResponse(item);
+            response.setImagePrimary(item.getImagePrimary());
             return response;
         });
     }
 
+
     @Override
-    public Page<ItemResponse> getAvailableItems(int page, int size){
+    public Page<ItemResponse> getAvailableItems(int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
         Page<Item> itemPage = itemRepository.findByAvailabilityStatus("AVAILABLE", pageable);
 
-        return itemPage.map(item -> {
-            ItemResponse response = new ItemResponse();
-            response.setId(item.getId());
-            response.setTitle(item.getTitle());
-            response.setDescription(item.getDescription());
-            response.setDepositAmount(item.getDepositAmount());
-            response.setConditionStatus(item.getConditionStatus());
-            response.setAvailabilityStatus(item.getAvailabilityStatus());
-            response.setIsActive(item.getIsActive());
-
-            if (item.getOwner() != null) {
-                response.setOwnerId(item.getOwner().getId());
-            }
-
-            if (item.getCategory() != null) {
-                response.setCategoryId(item.getCategory().getId());
-            }
-
-            return response;
-        });
+        return itemPage.map(item -> itemMapper.toResponse(item));
     }
 }

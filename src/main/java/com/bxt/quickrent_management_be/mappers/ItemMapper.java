@@ -16,7 +16,7 @@ public interface ItemMapper {
     Item toEntity(ItemRequest itemRequest);
 
 
-    @Mapping(target ="ownerId", ignore = true)
-    @Mapping(target = "categoryId", ignore = true)
+    @Mapping(target = "ownerId", source = "owner.id")
+    @Mapping(target = "categoryId", source = "category.id")
     ItemResponse toResponse(Item item);
 }
