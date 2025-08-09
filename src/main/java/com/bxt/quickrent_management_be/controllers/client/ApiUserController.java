@@ -5,14 +5,20 @@ import com.bxt.quickrent_management_be.dto.reponse.RegisterResponse;
 import com.bxt.quickrent_management_be.dto.reponse.UserResponse;
 import com.bxt.quickrent_management_be.dto.request.LoginRequest;
 import com.bxt.quickrent_management_be.dto.request.RegisterRequest;
+import com.bxt.quickrent_management_be.exception.BusinessException;
+import com.bxt.quickrent_management_be.exception.ErrorCode;
 import com.bxt.quickrent_management_be.services.AuthService;
 import com.bxt.quickrent_management_be.services.UserService;
 import com.bxt.quickrent_management_be.utils.JwtUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.Principal;
 import java.util.Map;
 
 @RestController
@@ -61,23 +67,9 @@ public class ApiUserController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody LoginRequest request) {
-        try {
-            LoginResponse user = authService.login(request);
-            String token = JwtUtils.generateAccessToken(user.getUsername());
-            String refresh_token = JwtUtils.generateRefreshToken(user.getUsername());
-            LoginResponse loginResponse = new LoginResponse();
-            loginResponse.setAccessToken(token);
-            loginResponse.setRefreshToken(refresh_token);
-            loginResponse.setUsername(user.getUsername());
-            loginResponse.setRole(user.getRole());
-            return ResponseEntity.ok(loginResponse);
-
-        } catch (RuntimeException ex) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", ex.getMessage()));
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", "Login failed"));
-        }
+    public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest request) {
+        LoginResponse response = authService.login(request);
+        return ResponseEntity.ok(response);
     }
 
     @PostMapping("/refresh-token")
@@ -95,6 +87,13 @@ public class ApiUserController {
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Token error");
         }
+    }
+
+    @GetMapping("/users/profile")
+    public ResponseEntity<?> getProfile(@AuthenticationPrincipal UserDetails userDetails) {
+        String username = userDetails.getUsername();
+        UserResponse user = userService.getUserByUsername(username);
+        return ResponseEntity.ok(user);
     }
 
 

@@ -20,4 +20,5 @@ public interface UserService extends UserDetailsService {
     boolean blockUser(Long userId);
     boolean changePassword(Long userId, String oldPassword, String newPassword);
     List<UserResponse> findByRole(String role);
+    UserResponse getUserByUsername(String username);
 }
