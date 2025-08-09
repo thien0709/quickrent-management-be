@@ -5,6 +5,8 @@ import com.bxt.quickrent_management_be.dto.reponse.RegisterResponse;
 import com.bxt.quickrent_management_be.dto.reponse.UserResponse;
 import com.bxt.quickrent_management_be.dto.request.RegisterRequest;
 import com.bxt.quickrent_management_be.entities.User;
+import com.bxt.quickrent_management_be.exception.BusinessException;
+import com.bxt.quickrent_management_be.exception.ErrorCode;
 import com.bxt.quickrent_management_be.mappers.UserMapper;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
 import com.bxt.quickrent_management_be.services.CloudinaryService;
@@ -41,7 +43,7 @@ public class UserServiceImpl implements UserService {
     @Override
     public UserResponse getUserByUserName(String username) {
         User user = userRepo.findByUsername(username)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND,  "User not found"));
 
         return userMapper.toResponse(user);
     }
@@ -49,11 +51,11 @@ public class UserServiceImpl implements UserService {
     @Override
     public RegisterResponse addUser(RegisterRequest u) {
         if (userRepo.existsByUsername(u.getUsername())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Username đã tồn tại");
+            throw new BusinessException(ErrorCode.USERNAME_EXISTED, "Username đã tồn tại");
         }
 
         if (userRepo.existsByEmail(u.getEmail())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email đã tồn tại");
+            throw new BusinessException(ErrorCode.EMAIL_EXISTED, "Email đã tồn tại");
         }
         String avatarUrl = null;
         MultipartFile avatar = u.getAvatar();
@@ -77,17 +79,17 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public RegisterResponse editProfile(Long id, RegisterRequest req) {
-        User user = userRepo.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        // 1. Tìm user
+        User user = userRepo.findByUsername(req.getUsername())
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "Tài khoản không tồn tại"));
 
         if (userRepo.existsByUsernameAndIdNot(req.getUsername(), id)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Username đã tồn tại");
+            throw new BusinessException(ErrorCode.USERNAME_EXISTED, "Username đã tồn tại");
         }
 
         if (userRepo.existsByEmailAndIdNot(req.getEmail(), id)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email đã tồn tại");
+            throw new BusinessException(ErrorCode.EMAIL_EXISTED, "Email đã tồn tại");
         }
-
         if (req.getUsername() != null && !req.getUsername().isBlank()) {
             user.setUsername(req.getUsername());
         }
@@ -116,13 +118,12 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public LoginResponse authenticateForClient(String username, String password) throws Exception {
-        // Lấy user từ DB
-        User user = userRepo.findByUsername(username)
-                .orElseThrow(() -> new RuntimeException("User not found"));
 
-        // So sánh password
+        User user = userRepo.findByUsername(username)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found"));
+
         if (!passwordEncoder.matches(password, user.getPassword())) {
-            throw new RuntimeException("Invalid password");
+            throw new BusinessException(ErrorCode.INVALID_CREDENTIALS, "Invalid password");
         }
 
         // Sinh JWT token
@@ -172,10 +173,10 @@ public class UserServiceImpl implements UserService {
     @Override
     public boolean blockUser(Long userId) {
         User user = userRepo.findById(userId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found"));
 
         if (!user.getIsActive()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "User is already blocked");
+            throw new BusinessException(ErrorCode.ACCOUNT_BLOCKED,  "User is already blocked");
         }
 
         user.setIsActive(false);
@@ -186,10 +187,10 @@ public class UserServiceImpl implements UserService {
     @Override
     public boolean changePassword(Long userId, String oldPassword, String newPassword) {
         User user = userRepo.findById(userId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found"));
 
         if (!passwordEncoder.matches(oldPassword, user.getPassword())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu cũ không đúng");
+            throw new BusinessException(ErrorCode.PASS_NOT_TRUE, "Mật khẩu cũ không đúng");
         }
 
         user.setPassword(passwordEncoder.encode(newPassword));
@@ -206,7 +207,7 @@ public class UserServiceImpl implements UserService {
     @Override
     public UserResponse getUserByUsername(String username) {
         User user = userRepo.findByUsername(username)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found"));
 
         return userMapper.toResponse(user);
     }
@@ -214,7 +215,7 @@ public class UserServiceImpl implements UserService {
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         User user = userRepo.findByUsername(username)
-                .orElseThrow(() -> new UsernameNotFoundException("Invalid username"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "Invalid username"));
 
         Set<GrantedAuthority> authorities = new HashSet<>();
         authorities.add(new SimpleGrantedAuthority("ROLE_" + user.getRole()));
