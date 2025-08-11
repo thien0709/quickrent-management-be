@@ -18,6 +18,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.security.Principal;
 import java.util.Map;
 
@@ -96,6 +97,23 @@ public class ApiUserController {
         return ResponseEntity.ok(user);
     }
 
+    @PatchMapping("users/{id}/location")
+    public ResponseEntity<?> updateLocation(
+            @PathVariable Long id,
+            @RequestBody Map<String, BigDecimal> location) {
+        try {
+            boolean updated = userService.updateLocation(id, location);
+            if (updated) {
+                return ResponseEntity.ok(Map.of("message", "Cập nhật vị trí thành công"));
+            } else {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", "Cập nhật vị trí không thành công"));
+            }
+        } catch (BusinessException e) {
+            return ResponseEntity.status(e.getErrorCode().getStatus()).body(Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", "Đã xảy ra lỗi khi cập nhật vị trí"));
+        }
+    }
 
 
 

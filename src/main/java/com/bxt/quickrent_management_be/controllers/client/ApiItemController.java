@@ -1,6 +1,7 @@
 package com.bxt.quickrent_management_be.controllers.client;
 
 import com.bxt.quickrent_management_be.dto.reponse.ItemResponse;
+import com.bxt.quickrent_management_be.dto.reponse.PageResponse;
 import com.bxt.quickrent_management_be.dto.request.ItemRequest;
 import com.bxt.quickrent_management_be.services.ItemService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,13 +47,21 @@ public class ApiItemController {
         Page<ItemResponse> result = itemService.searchItems(request, page, size);
         return ResponseEntity.ok(result);
     }
-
     @GetMapping("/items/available")
-    public ResponseEntity<Page<ItemResponse>> getActiveItems(
+    public ResponseEntity<PageResponse<ItemResponse>> getActiveItems(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size
     ) {
         Page<ItemResponse> result = itemService.getAvailableItems(page, size);
-        return ResponseEntity.ok(result);
+        PageResponse<ItemResponse> response = new PageResponse<>(
+                result.getContent(),
+                result.getNumber(),
+                result.getSize(),
+                result.getTotalElements(),
+                result.getTotalPages(),
+                result.isLast()
+        );
+        return ResponseEntity.ok(response);
     }
+
 }

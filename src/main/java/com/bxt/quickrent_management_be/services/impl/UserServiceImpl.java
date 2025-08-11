@@ -23,6 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
@@ -210,6 +211,28 @@ public class UserServiceImpl implements UserService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found"));
 
         return userMapper.toResponse(user);
+    }
+
+    @Override
+    public boolean updateLocation(Long id, Map<String, BigDecimal> location) {
+        User user = userRepo.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found"));
+
+        if (location == null || location.isEmpty()) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST, "Invalid location data");
+        }
+
+        BigDecimal latitude = location.get("lat");
+        BigDecimal longitude = location.get("lng");
+
+        if (latitude == null || longitude == null) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST, "Latitude and longitude must be provided");
+        }
+        user.setLatitude(latitude);
+        user.setLongitude(longitude);
+        userRepo.save(user);
+
+        return true;
     }
 
     @Override
