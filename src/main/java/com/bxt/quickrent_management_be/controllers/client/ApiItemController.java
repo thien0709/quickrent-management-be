@@ -3,6 +3,7 @@ package com.bxt.quickrent_management_be.controllers.client;
 import com.bxt.quickrent_management_be.dto.reponse.ItemResponse;
 import com.bxt.quickrent_management_be.dto.reponse.PageResponse;
 import com.bxt.quickrent_management_be.dto.request.ItemRequest;
+import com.bxt.quickrent_management_be.mappers.ItemMapper;
 import com.bxt.quickrent_management_be.services.ItemService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -16,6 +17,8 @@ public class ApiItemController {
 
     @Autowired
     private ItemService itemService;
+    @Autowired
+    private ItemMapper itemMapper;
 
     @PostMapping("/items")
     public ResponseEntity<?> addItem(@ModelAttribute ItemRequest item) {
@@ -38,7 +41,7 @@ public class ApiItemController {
         return ResponseEntity.ok("Item deleted successfully");
     }
 
-    @PostMapping("/items/search")
+    @GetMapping("/items/search")
     public ResponseEntity<Page<ItemResponse>> searchItems(
             @RequestBody ItemRequest request,
             @RequestParam(defaultValue = "0") int page,
@@ -47,21 +50,24 @@ public class ApiItemController {
         Page<ItemResponse> result = itemService.searchItems(request, page, size);
         return ResponseEntity.ok(result);
     }
+
+    @GetMapping("/items/categories/{categoryId}")
+    public ResponseEntity<PageResponse<ItemResponse>> getItemsByCategory(
+            @PathVariable Long categoryId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        Page<ItemResponse> result = itemService.getItemsByCategory(categoryId, page, size);
+        return ResponseEntity.ok(itemMapper.toPageResponse(result));
+    }
+
     @GetMapping("/items/available")
     public ResponseEntity<PageResponse<ItemResponse>> getActiveItems(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size
     ) {
         Page<ItemResponse> result = itemService.getAvailableItems(page, size);
-        PageResponse<ItemResponse> response = new PageResponse<>(
-                result.getContent(),
-                result.getNumber(),
-                result.getSize(),
-                result.getTotalElements(),
-                result.getTotalPages(),
-                result.isLast()
-        );
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(itemMapper.toPageResponse(result));
     }
 
 }

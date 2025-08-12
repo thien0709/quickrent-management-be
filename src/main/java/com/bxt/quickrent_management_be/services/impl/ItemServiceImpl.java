@@ -7,7 +7,6 @@ import com.bxt.quickrent_management_be.entities.Item;
 import com.bxt.quickrent_management_be.entities.User;
 import com.bxt.quickrent_management_be.mappers.ItemMapper;
 import com.bxt.quickrent_management_be.repositories.*;
-import com.bxt.quickrent_management_be.services.CloudinaryService;
 import com.bxt.quickrent_management_be.services.ItemImageService;
 import com.bxt.quickrent_management_be.services.ItemService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,10 +16,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
-import java.awt.*;
 import java.time.Instant;
 import java.util.Arrays;
-import java.util.List;
 
 @Service
 public class ItemServiceImpl implements ItemService {
@@ -100,11 +97,10 @@ public class ItemServiceImpl implements ItemService {
     }
 
     @Override
-    public boolean deleteItem(Long id) {
+    public void deleteItem(Long id) {
         Item existingItem = itemRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Item not found"));
         itemRepository.delete(existingItem);
-        return true;
     }
 
     @Override
@@ -142,6 +138,17 @@ public class ItemServiceImpl implements ItemService {
     public Page<ItemResponse> getAvailableItems(int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
         Page<Item> itemPage = itemRepository.findByAvailabilityStatus("AVAILABLE", pageable);
+
+        return itemPage.map(item -> itemMapper.toResponse(item));
+    }
+
+    @Override
+    public Page<ItemResponse> getItemsByCategory(Long categoryId, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        Category category = categoryRepository.findById(categoryId)
+                .orElseThrow(() -> new RuntimeException("Category not found"));
+
+        Page<Item> itemPage = itemRepository.findByCategory(category, pageable);
 
         return itemPage.map(item -> itemMapper.toResponse(item));
     }

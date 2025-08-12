@@ -1,10 +1,12 @@
 package com.bxt.quickrent_management_be.mappers;
 
 import com.bxt.quickrent_management_be.dto.reponse.ItemResponse;
+import com.bxt.quickrent_management_be.dto.reponse.PageResponse;
 import com.bxt.quickrent_management_be.dto.request.ItemRequest;
 import com.bxt.quickrent_management_be.entities.Item;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+import org.springframework.data.domain.Page;
 
 @Mapper(componentModel =  "spring")
 public interface ItemMapper {
@@ -19,4 +21,7 @@ public interface ItemMapper {
     @Mapping(target = "ownerId", source = "owner.id")
     @Mapping(target = "categoryId", source = "category.id")
     ItemResponse toResponse(Item item);
+
+
+    PageResponse<ItemResponse> toPageResponse(Page<ItemResponse> page);
 }

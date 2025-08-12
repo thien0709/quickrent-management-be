@@ -9,8 +9,8 @@ public interface ItemService {
     Page<ItemResponse> searchItems(ItemRequest request, int page, int size);
     ItemResponse addItem(ItemRequest item);
     ItemResponse editItem(Long id, ItemRequest item);
-    boolean deleteItem(Long id);
+    void deleteItem(Long id);
     ItemResponse getItemById(Long id);
     Page<ItemResponse> getAvailableItems(int page, int size);
-
+    Page<ItemResponse> getItemsByCategory(Long categoryId, int page, int size);
 }
