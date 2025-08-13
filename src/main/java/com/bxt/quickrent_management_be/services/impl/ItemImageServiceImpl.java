@@ -27,10 +27,13 @@ public class ItemImageServiceImpl implements ItemImageService {
     private ItemImageMapper itemImageMapper;
 
     @Override
-    public List<ItemImageResponse> getImagesByItem(Long itemId) {
+    public List<String> getImagesByItem(Long itemId) {
         List<ItemImage> images = itemImageRepository.findAllByItemId(itemId);
-        return itemImageMapper.toResponseList(images);
+        return images.stream()
+                .map(ItemImage::getImageUrl)
+                .toList();
     }
+
 
     @Override
     public void deleteImage(Long imageId) {
@@ -68,13 +71,5 @@ public class ItemImageServiceImpl implements ItemImageService {
         return itemImageRepository.findById(imageId);
     }
 
-    @Override
-    public ItemImageResponse getFirstImageByItem(Long itemId) {
-        List<ItemImage> images = itemImageRepository.findAllByItemId(itemId);
-        return images.stream()
-                .findFirst()
-                .map(itemImageMapper::toResponse)
-                .orElse(null);
-    }
 
 }
