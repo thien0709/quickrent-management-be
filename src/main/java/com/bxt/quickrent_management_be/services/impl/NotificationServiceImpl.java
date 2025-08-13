@@ -3,6 +3,8 @@ package com.bxt.quickrent_management_be.services.impl;
 import com.bxt.quickrent_management_be.dto.request.NotificationRequest;
 import com.bxt.quickrent_management_be.entities.Notification;
 import com.bxt.quickrent_management_be.entities.User;
+import com.bxt.quickrent_management_be.exception.BusinessException;
+import com.bxt.quickrent_management_be.exception.ErrorCode;
 import com.bxt.quickrent_management_be.mappers.ItemMapper;
 import com.bxt.quickrent_management_be.mappers.NotificationMapper;
 import com.bxt.quickrent_management_be.repositories.NotificationRepository;
@@ -29,7 +31,7 @@ public class NotificationServiceImpl implements NotificationService {
     @Override
     public Notification createNotification(NotificationRequest notificationRequest) {
         User user = userRepository.findById(notificationRequest.getUserId())
-                .orElseThrow(() -> new RuntimeException("User not found with id: " + notificationRequest.getUserId()));
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found with id: " + notificationRequest.getUserId()));
         Notification notification = notificationMapper.toEntity(notificationRequest);
         notification.setUser(user);
         notification.setCreatedAt(Instant.now());

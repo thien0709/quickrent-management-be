@@ -26,6 +26,12 @@ public class ApiItemController {
         return ResponseEntity.status(HttpStatus.CREATED).body(newItem);
     }
 
+    @GetMapping("/items/{id}")
+    public ResponseEntity<ItemResponse> getItemById(@PathVariable("id") Long id) {
+        ItemResponse item = itemService.getItemById(id);
+        return ResponseEntity.ok(item);
+    }
+
     @PatchMapping("/items/{id}")
     public ResponseEntity<?> updateItem(
             @PathVariable("id") Long id,

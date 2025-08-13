@@ -5,6 +5,8 @@ import com.bxt.quickrent_management_be.dto.request.ItemRequest;
 import com.bxt.quickrent_management_be.entities.Category;
 import com.bxt.quickrent_management_be.entities.Item;
 import com.bxt.quickrent_management_be.entities.User;
+import com.bxt.quickrent_management_be.exception.BusinessException;
+import com.bxt.quickrent_management_be.exception.ErrorCode;
 import com.bxt.quickrent_management_be.mappers.ItemMapper;
 import com.bxt.quickrent_management_be.repositories.*;
 import com.bxt.quickrent_management_be.services.ItemImageService;
@@ -40,10 +42,10 @@ public class ItemServiceImpl implements ItemService {
         }
 
         User owner = userRepository.findById(itemRequest.getOwnerId())
-                .orElseThrow(() -> new RuntimeException("Owner not found"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "Owner not found"));
 
         Category category = categoryRepository.findById(itemRequest.getCategoryId())
-                .orElseThrow(() -> new RuntimeException("Category not found"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Category not found"));
 
         Item newItem = itemMapper.toEntity(itemRequest);
         newItem.setOwner(owner);
@@ -69,7 +71,7 @@ public class ItemServiceImpl implements ItemService {
     @Override
     public ItemResponse editItem(Long id, ItemRequest item) {
         Item existingItem = itemRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Item not found"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Item not found"));
 
         if (item.getTitle() != null && !item.getTitle().isBlank()) {
             existingItem.setTitle(item.getTitle());
@@ -99,14 +101,14 @@ public class ItemServiceImpl implements ItemService {
     @Override
     public void deleteItem(Long id) {
         Item existingItem = itemRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Item not found"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Item not found"));
         itemRepository.delete(existingItem);
     }
 
     @Override
     public ItemResponse getItemById(Long id) {
         Item item = itemRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Item not found"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Item not found"));
 
         ItemResponse response = itemMapper.toResponse(item);
 
@@ -146,7 +148,7 @@ public class ItemServiceImpl implements ItemService {
     public Page<ItemResponse> getItemsByCategory(Long categoryId, int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
         Category category = categoryRepository.findById(categoryId)
-                .orElseThrow(() -> new RuntimeException("Category not found"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Category not found"));
 
         Page<Item> itemPage = itemRepository.findByCategory(category, pageable);
 

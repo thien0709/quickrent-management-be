@@ -5,6 +5,8 @@ import com.bxt.quickrent_management_be.dto.request.RentalRequestRequest;
 import com.bxt.quickrent_management_be.entities.Item;
 import com.bxt.quickrent_management_be.entities.RentalRequest;
 import com.bxt.quickrent_management_be.entities.User;
+import com.bxt.quickrent_management_be.exception.BusinessException;
+import com.bxt.quickrent_management_be.exception.ErrorCode;
 import com.bxt.quickrent_management_be.mappers.RentalRequestMapper;
 import com.bxt.quickrent_management_be.repositories.ItemRepository;
 import com.bxt.quickrent_management_be.repositories.RentalRequestRepository;
@@ -38,10 +40,10 @@ public class RentalRequestServiceImpl implements RentalRequestService {
     @Override
     public RentalRequestResponse createRentalRequest(RentalRequestRequest requestDto) {
         Item item = itemRepository.findById(requestDto.getItemId())
-                .orElseThrow(() -> new RuntimeException("Item not found"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Item not found"));
 
         User renter = userRepository.findById(requestDto.getRenterId())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found"));
 
         RentalRequest rentalRequest = rentalRequestMapper.toEntity(requestDto);
         rentalRequest.setItem(item);
@@ -58,7 +60,7 @@ public class RentalRequestServiceImpl implements RentalRequestService {
     @Override
     public RentalRequestResponse getRentalRequestById(Long id) {
         RentalRequest rentalRequest = rentalRequestRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy RentalRequest với id: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "Không tìm thấy RentalRequest với id: " + id));
         return rentalRequestMapper.toResponse(rentalRequest);
     }
 
@@ -66,7 +68,7 @@ public class RentalRequestServiceImpl implements RentalRequestService {
     @Override
     public RentalRequestResponse updateRentalRequest(Long id, RentalRequestRequest requestDto) {
         RentalRequest existing = rentalRequestRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy RentalRequest với id: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "Không tìm thấy RentalRequest với id: " + id));
 
         rentalRequestMapper.updateRentalRequestFromDto(existing ,requestDto);
         existing.setUpdatedAt(Instant.now());
@@ -78,7 +80,7 @@ public class RentalRequestServiceImpl implements RentalRequestService {
     @Override
     public RentalRequestResponse updateRentalRequestStatus(Long id, String status) {
         RentalRequest existing = rentalRequestRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy RentalRequest với id: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "Không tìm thấy RentalRequest với id: " + id));
 
         existing.setStatus(status);
         existing.setUpdatedAt(Instant.now());
@@ -91,7 +93,7 @@ public class RentalRequestServiceImpl implements RentalRequestService {
     @Override
     public void deleteRentalRequest(Long id) {
         RentalRequest existing = rentalRequestRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy RentalRequest với id: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "Không tìm thấy RentalRequest với id: " + id));
 
         rentalRequestRepository.delete(existing);
     }

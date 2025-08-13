@@ -4,6 +4,8 @@ import com.bxt.quickrent_management_be.dto.reponse.TransportServiceResponse;
 import com.bxt.quickrent_management_be.dto.request.TransportServiceRequest;
 import com.bxt.quickrent_management_be.entities.TransportService;
 import com.bxt.quickrent_management_be.entities.User;
+import com.bxt.quickrent_management_be.exception.BusinessException;
+import com.bxt.quickrent_management_be.exception.ErrorCode;
 import com.bxt.quickrent_management_be.mappers.TransportServiceMapper;
 import com.bxt.quickrent_management_be.repositories.TransportServiceRepository;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
@@ -30,14 +32,14 @@ public class TransportServiceServiceImpl implements TransportServiceService {
     @Override
     public TransportServiceResponse getTransportServiceById(Long id) {
         TransportService transportService = transportServiceRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Transport service not found with id: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND,"Transport service not found with id: " + id));
         return transportServiceMapper.toResponse(transportService);
     }
 
     @Override
     public TransportServiceResponse createTransportService(TransportServiceRequest request) {
         User u = userRepository.findById(request.getDriverId())
-                .orElseThrow(() -> new RuntimeException("User not found with id: " + request.getDriverId()));
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND,"User not found with id: " + request.getDriverId()));
         TransportService transportService = transportServiceMapper.toEntity(request);
         transportService.setStatus("PENDING");
         transportService.setDriver(u);
@@ -49,7 +51,7 @@ public class TransportServiceServiceImpl implements TransportServiceService {
     @Override
     public TransportServiceResponse updateTransportServiceStatus(Long id, String status) {
         TransportService transportService = transportServiceRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Transport service not found with id: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "Transport service not found with id: " + id));
         transportService.setStatus(status);
         transportServiceRepository.save(transportService);
         return transportServiceMapper.toResponse(transportService);
@@ -58,7 +60,7 @@ public class TransportServiceServiceImpl implements TransportServiceService {
     @Override
     public TransportServiceResponse updateTransportService(Long id, TransportServiceRequest transportService) {
         TransportService existingTransportService = transportServiceRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Transport service not found with id: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "Transport service not found with id: " + id));
         if(transportService.getFromLatitude() != null) {
             existingTransportService.setFromLatitude(transportService.getFromLatitude());
         }
@@ -88,7 +90,7 @@ public class TransportServiceServiceImpl implements TransportServiceService {
     @Override
     public void deleteTransportService(Long id) {
         TransportService transportService = transportServiceRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Transport service not found with id: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "Transport service not found with id: " + id));
         transportServiceRepository.delete(transportService);
 
     }
