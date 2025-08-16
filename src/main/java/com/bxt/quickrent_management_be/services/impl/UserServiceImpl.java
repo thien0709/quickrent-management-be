@@ -50,7 +50,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public RegisterResponse addUser(RegisterRequest u) {
+    public RegisterResponse addUser(RegisterRequest u, MultipartFile avatar) {
         if (userRepo.existsByUsername(u.getUsername())) {
             throw new BusinessException(ErrorCode.USERNAME_EXISTED, "Username đã tồn tại");
         }
@@ -59,7 +59,6 @@ public class UserServiceImpl implements UserService {
             throw new BusinessException(ErrorCode.EMAIL_EXISTED, "Email đã tồn tại");
         }
         String avatarUrl = null;
-        MultipartFile avatar = u.getAvatar();
         if (avatar != null && !avatar.isEmpty()) {
             avatarUrl = cloudinaryService.uploadFile(avatar);
         }
@@ -105,11 +104,6 @@ public class UserServiceImpl implements UserService {
 
         if (req.getPhoneNumber() != null && !req.getPhoneNumber().isBlank()) {
             user.setPhoneNumber(req.getPhoneNumber());
-        }
-
-        if (req.getAvatar() != null && !req.getAvatar().isEmpty()) {
-            String avatarUrl = cloudinaryService.uploadFile(req.getAvatar());
-            user.setAvatarUrl(avatarUrl);
         }
 
         User savedUser = userRepo.save(user);

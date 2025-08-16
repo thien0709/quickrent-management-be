@@ -14,4 +14,5 @@ public class RentalRequestRequest {
     private Instant rentalStartTime;
     private Instant rentalEndTime;
     private BigDecimal totalPrice;
+    private String status;
 }

@@ -17,9 +17,11 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.List;
 
 @Service
 public class ItemServiceImpl implements ItemService {
@@ -35,38 +37,59 @@ public class ItemServiceImpl implements ItemService {
     @Autowired
     private ItemMapper itemMapper;
 
+//    @Override
+//    public ItemResponse addItem(ItemRequest itemRequest) {
+//        if (itemRequest == null) {
+//            return null;
+//        }
+//
+//        User owner = userRepository.findById(itemRequest.getOwnerId())
+//                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "Owner not found"));
+//
+//        Category category = categoryRepository.findById(itemRequest.getCategoryId())
+//                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Category not found"));
+//
+//        Item newItem = itemMapper.toEntity(itemRequest);
+//        newItem.setOwner(owner);
+//        newItem.setCategory(category);
+//        newItem.setIsActive(true);
+//        newItem.setCreatedAt(Instant.now());
+//
+//        itemRepository.save(newItem);
+//
+//        if (itemRequest.getImages() != null && itemRequest.getImages().length > 0) {
+//            String primaryImageUrl = itemImageService.uploadImages(
+//                    Arrays.asList(itemRequest.getImages()), newItem
+//            );
+//
+//            newItem.setImagePrimary(primaryImageUrl);
+//            itemRepository.save(newItem);
+//        }
+//
+//        return itemMapper.toResponse(newItem);
+//    }
+
     @Override
-    public ItemResponse addItem(ItemRequest itemRequest) {
-        if (itemRequest == null) {
-            return null;
-        }
-
-        User owner = userRepository.findById(itemRequest.getOwnerId())
+    public ItemResponse addItem(ItemRequest req, List<MultipartFile> images) {
+        User owner = userRepository.findById(req.getOwnerId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "Owner not found"));
-
-        Category category = categoryRepository.findById(itemRequest.getCategoryId())
+        Category category = categoryRepository.findById(req.getCategoryId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Category not found"));
 
-        Item newItem = itemMapper.toEntity(itemRequest);
+        Item newItem = itemMapper.toEntity(req);
         newItem.setOwner(owner);
         newItem.setCategory(category);
-        newItem.setIsActive(true);
+        newItem.setIsActive(Boolean.TRUE.equals(req.getIsActive()));
         newItem.setCreatedAt(Instant.now());
-
         itemRepository.save(newItem);
 
-        if (itemRequest.getImages() != null && itemRequest.getImages().length > 0) {
-            String primaryImageUrl = itemImageService.uploadImages(
-                    Arrays.asList(itemRequest.getImages()), newItem
-            );
-
+        if (images != null && !images.isEmpty()) {
+            String primaryImageUrl = itemImageService.uploadImages(images, newItem);
             newItem.setImagePrimary(primaryImageUrl);
             itemRepository.save(newItem);
         }
-
         return itemMapper.toResponse(newItem);
     }
-
 
     @Override
     public ItemResponse editItem(Long id, ItemRequest item) {

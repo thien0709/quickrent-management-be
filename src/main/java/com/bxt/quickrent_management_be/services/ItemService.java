@@ -3,11 +3,14 @@ package com.bxt.quickrent_management_be.services;
 import com.bxt.quickrent_management_be.dto.reponse.ItemResponse;
 import com.bxt.quickrent_management_be.dto.request.ItemRequest;
 import org.springframework.data.domain.Page;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
 
 
 public interface ItemService {
     Page<ItemResponse> searchItems(ItemRequest request, int page, int size);
-    ItemResponse addItem(ItemRequest item);
+    ItemResponse addItem(ItemRequest req, List<MultipartFile> images);
     ItemResponse editItem(Long id, ItemRequest item);
     void deleteItem(Long id);
     ItemResponse getItemById(Long id);

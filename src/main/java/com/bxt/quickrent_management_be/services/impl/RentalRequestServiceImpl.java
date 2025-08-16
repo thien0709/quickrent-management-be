@@ -13,10 +13,8 @@ import com.bxt.quickrent_management_be.repositories.RentalRequestRepository;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
 import com.bxt.quickrent_management_be.services.RentalRequestService;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 
@@ -49,6 +47,10 @@ public class RentalRequestServiceImpl implements RentalRequestService {
         rentalRequest.setItem(item);
         rentalRequest.setRenter(renter);
         rentalRequest.setStatus("PENDING");
+        rentalRequest.setLatFrom(item.getOwner().getLatitude());
+        rentalRequest.setLngFrom(item.getOwner().getLongitude());
+        rentalRequest.setLatTo(renter.getLatitude());
+        rentalRequest.setLngTo(renter.getLongitude());
         rentalRequest.setCreatedAt(Instant.now());
 
         RentalRequest savedRequest = rentalRequestRepository.save(rentalRequest);

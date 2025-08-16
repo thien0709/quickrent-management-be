@@ -10,6 +10,7 @@ import com.bxt.quickrent_management_be.exception.ErrorCode;
 import com.bxt.quickrent_management_be.services.AuthService;
 import com.bxt.quickrent_management_be.services.UserService;
 import com.bxt.quickrent_management_be.utils.JwtUtils;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -17,6 +18,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.security.Principal;
@@ -33,8 +35,8 @@ public class ApiUserController {
 
 
     @PostMapping("/register")
-    public ResponseEntity<?> registerUser(@ModelAttribute RegisterRequest req) {
-        RegisterResponse u = userService.addUser(req);
+    public ResponseEntity<?> registerUser(@RequestPart("request") RegisterRequest req, @RequestPart (value = "avatar") MultipartFile avatar) {
+        RegisterResponse u = userService.addUser(req, avatar);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(u);
     }

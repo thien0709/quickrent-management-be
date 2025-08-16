@@ -1,22 +1,17 @@
 package com.bxt.quickrent_management_be.services.impl;
 
 import com.bxt.quickrent_management_be.dto.reponse.ItemResponse;
-import com.bxt.quickrent_management_be.dto.reponse.RentalRequestResponse;
 import com.bxt.quickrent_management_be.dto.reponse.RentalTransactionResponse;
 import com.bxt.quickrent_management_be.dto.request.RentalTransactionRequest;
-import com.bxt.quickrent_management_be.entities.Item;
 import com.bxt.quickrent_management_be.entities.RentalRequest;
 import com.bxt.quickrent_management_be.entities.RentalTransaction;
 import com.bxt.quickrent_management_be.exception.BusinessException;
 import com.bxt.quickrent_management_be.exception.ErrorCode;
-import com.bxt.quickrent_management_be.mappers.RentalRequestMapper;
 import com.bxt.quickrent_management_be.mappers.RentalTransactionMapper;
 import com.bxt.quickrent_management_be.repositories.RentalRequestRepository;
 import com.bxt.quickrent_management_be.repositories.RentalTransactionRepository;
 import com.bxt.quickrent_management_be.services.ItemService;
-import com.bxt.quickrent_management_be.services.RentalRequestService;
 import com.bxt.quickrent_management_be.services.RentalTransactionService;
-import jakarta.persistence.EntityNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
