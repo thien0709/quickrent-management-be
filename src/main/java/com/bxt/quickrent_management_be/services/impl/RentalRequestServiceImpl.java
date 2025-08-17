@@ -49,8 +49,6 @@ public class RentalRequestServiceImpl implements RentalRequestService {
         rentalRequest.setStatus("PENDING");
         rentalRequest.setLatFrom(item.getOwner().getLatitude());
         rentalRequest.setLngFrom(item.getOwner().getLongitude());
-        rentalRequest.setLatTo(renter.getLatitude());
-        rentalRequest.setLngTo(renter.getLongitude());
         rentalRequest.setCreatedAt(Instant.now());
 
         RentalRequest savedRequest = rentalRequestRepository.save(rentalRequest);
