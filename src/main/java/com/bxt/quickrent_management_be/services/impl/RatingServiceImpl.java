@@ -49,7 +49,7 @@ public class RatingServiceImpl implements RatingService {
     @Override
     public Rating updateRating(Long ratingId, RatingRequest request) {
         Rating existingRating = ratingRepository.findById(ratingId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "Rating not found with id: " + ratingId));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Rating not found with id: " + ratingId));
 
         if (request.getReviewComment() != null) {
             existingRating.setReviewComment(request.getReviewComment());
@@ -64,20 +64,20 @@ public class RatingServiceImpl implements RatingService {
     @Override
     public Rating getRatingById(Long rating) {
         return ratingRepository.findById(rating)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "Rating not found with id: " + rating));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Rating not found with id: " + rating));
     }
 
     @Override
     public void deleteRating(Long ratingId) {
         Rating rating = ratingRepository.findById(ratingId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "Rating not found with id: " + ratingId));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Rating not found with id: " + ratingId));
         ratingRepository.delete(rating);
     }
 
     @Override
     public List<Rating> getRatingsByUserId(Long userId) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "User not found with id: " + userId));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "User not found with id: " + userId));
         return ratingRepository.findByRatedUser(user);
     }
 

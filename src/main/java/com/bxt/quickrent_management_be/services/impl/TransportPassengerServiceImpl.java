@@ -49,7 +49,7 @@ public class TransportPassengerServiceImpl implements TransportPassengerService 
     @Override
     public TransportPassengerResponse updateTransportPassenger(Long id, TransportPassengerRequest transportPassenger) {
         TransportPassenger existingPassenger = transportPassengerRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "Transport passenger not found with id: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Transport passenger not found with id: " + id));
         if (transportPassenger.getPickupLatitude() != null) {
             existingPassenger.setPickupLatitude(transportPassenger.getPickupLatitude());
         }
@@ -69,7 +69,7 @@ public class TransportPassengerServiceImpl implements TransportPassengerService 
     @Override
     public TransportServiceResponse updateTransportPassengerStatus(Long id, String status) {
         TransportPassenger transportPackage = transportPassengerRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "Transport package not found with id: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Transport package not found with id: " + id));
         TransportService transportService = transportPackage.getTransportService();
         transportService.setStatus(status);
         transportServiceRepository.save(transportService);
@@ -80,14 +80,14 @@ public class TransportPassengerServiceImpl implements TransportPassengerService 
     @Override
     public TransportPassengerResponse getTransportPassengerById(Long id) {
         TransportPassenger passenger = transportPassengerRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "Transport passenger not found with id: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Transport passenger not found with id: " + id));
         return transportPassengerMapper.toResponse(passenger);
     }
 
     @Override
     public void deleteTransportPassenger(Long id) {
         if (!transportPassengerRepository.existsById(id)) {
-            throw new BusinessException(ErrorCode.NOT_FOUND, "Transport passenger not found with id: " + id);
+            throw new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Transport passenger not found with id: " + id);
         }
         transportPassengerRepository.deleteById(id);
     }

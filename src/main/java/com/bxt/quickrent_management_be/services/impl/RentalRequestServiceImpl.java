@@ -60,7 +60,7 @@ public class RentalRequestServiceImpl implements RentalRequestService {
     @Override
     public RentalRequestResponse getRentalRequestById(Long id) {
         RentalRequest rentalRequest = rentalRequestRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "Không tìm thấy RentalRequest với id: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Không tìm thấy RentalRequest với id: " + id));
         return rentalRequestMapper.toResponse(rentalRequest);
     }
 
@@ -68,7 +68,7 @@ public class RentalRequestServiceImpl implements RentalRequestService {
     @Override
     public RentalRequestResponse updateRentalRequest(Long id, RentalRequestRequest requestDto) {
         RentalRequest existing = rentalRequestRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "Không tìm thấy RentalRequest với id: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Không tìm thấy RentalRequest với id: " + id));
 
         rentalRequestMapper.updateRentalRequestFromDto(existing ,requestDto);
         existing.setUpdatedAt(Instant.now());
@@ -80,7 +80,7 @@ public class RentalRequestServiceImpl implements RentalRequestService {
     @Override
     public RentalRequestResponse updateRentalRequestStatus(Long id, String status) {
         RentalRequest existing = rentalRequestRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "Không tìm thấy RentalRequest với id: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Không tìm thấy RentalRequest với id: " + id));
 
         existing.setStatus(status);
         existing.setUpdatedAt(Instant.now());
@@ -93,7 +93,7 @@ public class RentalRequestServiceImpl implements RentalRequestService {
     @Override
     public void deleteRentalRequest(Long id) {
         RentalRequest existing = rentalRequestRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "Không tìm thấy RentalRequest với id: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Không tìm thấy RentalRequest với id: " + id));
 
         rentalRequestRepository.delete(existing);
     }

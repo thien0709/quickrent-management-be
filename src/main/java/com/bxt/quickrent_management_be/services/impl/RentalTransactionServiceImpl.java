@@ -39,7 +39,7 @@ public class RentalTransactionServiceImpl implements RentalTransactionService {
     public RentalTransactionResponse createRentalTransaction(RentalTransactionRequest rentalTransactionRequest) {
         RentalTransaction rentalTransaction = rentalTransactionMapper.toEntity(rentalTransactionRequest);
         RentalRequest rentalRequest = rentalRequestRepository.findById(rentalTransactionRequest.getRentalRequestId())
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "RentalRequest not found with id: " + rentalTransactionRequest.getRentalRequestId()));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "RentalRequest not found with id: " + rentalTransactionRequest.getRentalRequestId()));
         ItemResponse item = itemService.getItemById(rentalRequest.getItem().getId());
 
         rentalTransaction.setCreatedAt(Instant.now());
@@ -55,14 +55,14 @@ public class RentalTransactionServiceImpl implements RentalTransactionService {
     @Override
     public RentalTransactionResponse getRentalTransactionById(Long id) {
         RentalTransaction rentalTransaction = rentalTransactionRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND , "RentalTransaction not found with id: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND , "RentalTransaction not found with id: " + id));
         return rentalTransactionMapper.toResponse(rentalTransaction);
     }
 
     @Override
     public RentalTransactionResponse updateRentalTransaction(Long id, RentalTransactionRequest rentalTransactionRequest) {
         RentalTransaction existingTransaction = rentalTransactionRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "RentalTransaction not found with id: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "RentalTransaction not found with id: " + id));
         rentalTransactionMapper.updateRentalTransactionFromDto( existingTransaction, rentalTransactionRequest);
 
         RentalTransaction saved  = rentalTransactionRepository.save(existingTransaction);
@@ -72,7 +72,7 @@ public class RentalTransactionServiceImpl implements RentalTransactionService {
     @Override
     public RentalTransactionResponse updateRentalTransactionStatus(Long id, String status) {
         RentalTransaction existingTransaction = rentalTransactionRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "RentalTransaction not found with id: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "RentalTransaction not found with id: " + id));
 
         existingTransaction.setPaymentStatus(status);
         RentalTransaction saved = rentalTransactionRepository.save(existingTransaction);
@@ -82,7 +82,7 @@ public class RentalTransactionServiceImpl implements RentalTransactionService {
     @Override
     public void deleteRentalTransaction(Long id) {
         RentalTransaction rentalTransaction = rentalTransactionRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND,"Không tìm thấy RentalTransaction với id: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND,"Không tìm thấy RentalTransaction với id: " + id));
 
         rentalTransactionRepository.delete(rentalTransaction);
     }
@@ -91,7 +91,7 @@ public class RentalTransactionServiceImpl implements RentalTransactionService {
     public RentalTransactionResponse getRentalTransactionByCode(String transactionCode) {
         return rentalTransactionRepository.findByTransactionCode(transactionCode)
                 .map(rentalTransactionMapper::toResponse)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "RentalTransaction not found with code: " + transactionCode));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "RentalTransaction not found with code: " + transactionCode));
     }
 
 

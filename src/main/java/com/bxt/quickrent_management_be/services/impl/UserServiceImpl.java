@@ -185,7 +185,7 @@ public class UserServiceImpl implements UserService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found"));
 
         if (!passwordEncoder.matches(oldPassword, user.getPassword())) {
-            throw new BusinessException(ErrorCode.PASS_NOT_TRUE, "Mật khẩu cũ không đúng");
+            throw new BusinessException(ErrorCode.INVALID_CREDENTIALS, "Mật khẩu cũ không đúng");
         }
 
         user.setPassword(passwordEncoder.encode(newPassword));

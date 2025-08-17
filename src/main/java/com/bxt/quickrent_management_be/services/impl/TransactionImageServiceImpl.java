@@ -37,7 +37,7 @@ public class TransactionImageServiceImpl implements TransactionImageService {
     @Override
     public List<TransactionImageResponse> uploadImage(TransactionImageRequest request, Long transactionId) {
         RentalTransaction rentalTransaction = rentalTransactionRepository.findById(transactionId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "Transaction not found with id: " + transactionId));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Transaction not found with id: " + transactionId));
 
         List<TransactionsImage> imageList = new ArrayList<>();
 
@@ -60,14 +60,14 @@ public class TransactionImageServiceImpl implements TransactionImageService {
     @Override
     public List<TransactionsImage> getImageByTransactionId(Long transactionId) {
         RentalTransaction rentalTransaction = rentalTransactionRepository.findById(transactionId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "Transaction not found with id: " + transactionId));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Transaction not found with id: " + transactionId));
         return transactionImageRepository.findByTransaction(rentalTransaction);
     }
 
     @Override
     public void deleteImageByTransactionId(Long transactionId) {
         RentalTransaction rentalTransaction = rentalTransactionRepository.findById(transactionId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "Transaction not found with id: " + transactionId));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Transaction not found with id: " + transactionId));
         List<TransactionsImage> images = transactionImageRepository.findByTransaction(rentalTransaction);
         if (images.isEmpty()) {
             throw new RuntimeException("No images found for transaction with id: " + transactionId);
