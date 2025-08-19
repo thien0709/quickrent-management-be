@@ -20,8 +20,8 @@ public class ApiItemImageController {
 
 
     @GetMapping("/items/{itemId}/images")
-    public ResponseEntity<List<ItemImageResponse>> findAllByItemId(@PathVariable Long itemId) {
-        List<ItemImageResponse> images = itemImageService.getImagesByItem(itemId);
+    public ResponseEntity<List<String>> findAllByItemId(@PathVariable Long itemId) {
+        List<String> images = itemImageService.getImagesByItem(itemId);
         return ResponseEntity.ok(images);
     }
 
@@ -35,16 +35,6 @@ public class ApiItemImageController {
         } else {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body("Image not found or does not belong to the specified item");
-        }
-    }
-    @GetMapping("/items/{itemId}/primary-image")
-    public ResponseEntity<ItemImageResponse> getPrimaryImage(@PathVariable Long itemId) {
-        ItemImageResponse primaryImage = itemImageService.getFirstImageByItem(itemId);
-        if (primaryImage != null) {
-            return ResponseEntity.ok(primaryImage);
-        } else {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(null);
         }
     }
 }

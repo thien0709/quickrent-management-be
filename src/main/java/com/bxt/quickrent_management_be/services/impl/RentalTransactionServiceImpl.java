@@ -1,20 +1,17 @@
 package com.bxt.quickrent_management_be.services.impl;
 
 import com.bxt.quickrent_management_be.dto.reponse.ItemResponse;
-import com.bxt.quickrent_management_be.dto.reponse.RentalRequestResponse;
 import com.bxt.quickrent_management_be.dto.reponse.RentalTransactionResponse;
 import com.bxt.quickrent_management_be.dto.request.RentalTransactionRequest;
-import com.bxt.quickrent_management_be.entities.Item;
 import com.bxt.quickrent_management_be.entities.RentalRequest;
 import com.bxt.quickrent_management_be.entities.RentalTransaction;
-import com.bxt.quickrent_management_be.mappers.RentalRequestMapper;
+import com.bxt.quickrent_management_be.exception.BusinessException;
+import com.bxt.quickrent_management_be.exception.ErrorCode;
 import com.bxt.quickrent_management_be.mappers.RentalTransactionMapper;
 import com.bxt.quickrent_management_be.repositories.RentalRequestRepository;
 import com.bxt.quickrent_management_be.repositories.RentalTransactionRepository;
 import com.bxt.quickrent_management_be.services.ItemService;
-import com.bxt.quickrent_management_be.services.RentalRequestService;
 import com.bxt.quickrent_management_be.services.RentalTransactionService;
-import jakarta.persistence.EntityNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,7 +39,7 @@ public class RentalTransactionServiceImpl implements RentalTransactionService {
     public RentalTransactionResponse createRentalTransaction(RentalTransactionRequest rentalTransactionRequest) {
         RentalTransaction rentalTransaction = rentalTransactionMapper.toEntity(rentalTransactionRequest);
         RentalRequest rentalRequest = rentalRequestRepository.findById(rentalTransactionRequest.getRentalRequestId())
-                .orElseThrow(() -> new EntityNotFoundException("RentalRequest not found with id: " + rentalTransactionRequest.getRentalRequestId()));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "RentalRequest not found with id: " + rentalTransactionRequest.getRentalRequestId()));
         ItemResponse item = itemService.getItemById(rentalRequest.getItem().getId());
 
         rentalTransaction.setCreatedAt(Instant.now());
@@ -58,14 +55,14 @@ public class RentalTransactionServiceImpl implements RentalTransactionService {
     @Override
     public RentalTransactionResponse getRentalTransactionById(Long id) {
         RentalTransaction rentalTransaction = rentalTransactionRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("RentalTransaction not found with id: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND , "RentalTransaction not found with id: " + id));
         return rentalTransactionMapper.toResponse(rentalTransaction);
     }
 
     @Override
     public RentalTransactionResponse updateRentalTransaction(Long id, RentalTransactionRequest rentalTransactionRequest) {
         RentalTransaction existingTransaction = rentalTransactionRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("RentalTransaction not found with id: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "RentalTransaction not found with id: " + id));
         rentalTransactionMapper.updateRentalTransactionFromDto( existingTransaction, rentalTransactionRequest);
 
         RentalTransaction saved  = rentalTransactionRepository.save(existingTransaction);
@@ -75,7 +72,7 @@ public class RentalTransactionServiceImpl implements RentalTransactionService {
     @Override
     public RentalTransactionResponse updateRentalTransactionStatus(Long id, String status) {
         RentalTransaction existingTransaction = rentalTransactionRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("RentalTransaction not found with id: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "RentalTransaction not found with id: " + id));
 
         existingTransaction.setPaymentStatus(status);
         RentalTransaction saved = rentalTransactionRepository.save(existingTransaction);
@@ -85,7 +82,7 @@ public class RentalTransactionServiceImpl implements RentalTransactionService {
     @Override
     public void deleteRentalTransaction(Long id) {
         RentalTransaction rentalTransaction = rentalTransactionRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Không tìm thấy RentalTransaction với id: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND,"Không tìm thấy RentalTransaction với id: " + id));
 
         rentalTransactionRepository.delete(rentalTransaction);
     }
@@ -94,7 +91,7 @@ public class RentalTransactionServiceImpl implements RentalTransactionService {
     public RentalTransactionResponse getRentalTransactionByCode(String transactionCode) {
         return rentalTransactionRepository.findByTransactionCode(transactionCode)
                 .map(rentalTransactionMapper::toResponse)
-                .orElseThrow(() -> new EntityNotFoundException("RentalTransaction not found with code: " + transactionCode));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "RentalTransaction not found with code: " + transactionCode));
     }
 
 

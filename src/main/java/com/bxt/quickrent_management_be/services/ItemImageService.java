@@ -9,9 +9,8 @@ import java.util.List;
 import java.util.Optional;
 
 public interface ItemImageService {
-    List<ItemImageResponse> getImagesByItem(Long itemId);
+    List<String> getImagesByItem(Long itemId);
     void deleteImage(Long imageId);
     String uploadImages(List<MultipartFile> files, Item item);
     Optional<ItemImage> getImageById(Long imageId);
-    ItemImageResponse getFirstImageByItem(Long itemId);
 }

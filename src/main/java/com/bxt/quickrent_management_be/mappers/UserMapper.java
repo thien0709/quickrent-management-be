@@ -24,5 +24,6 @@ public interface UserMapper {
 
     List<UserResponse> toResponseList(List<User> users);
 
+    @Mapping(target = "userId", source = "id")
     LoginResponse toLoginResponse(User user);
 }

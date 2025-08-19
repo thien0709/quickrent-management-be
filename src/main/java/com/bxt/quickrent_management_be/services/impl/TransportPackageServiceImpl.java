@@ -6,6 +6,8 @@ import com.bxt.quickrent_management_be.dto.request.TransportPackageRequest;
 import com.bxt.quickrent_management_be.entities.TransportPackage;
 import com.bxt.quickrent_management_be.entities.TransportService;
 import com.bxt.quickrent_management_be.entities.User;
+import com.bxt.quickrent_management_be.exception.BusinessException;
+import com.bxt.quickrent_management_be.exception.ErrorCode;
 import com.bxt.quickrent_management_be.mappers.TransportPackageMapper;
 import com.bxt.quickrent_management_be.mappers.TransportServiceMapper;
 import com.bxt.quickrent_management_be.repositories.TransportPackageRepository;
@@ -36,11 +38,11 @@ public class TransportPackageServiceImpl implements TransportPackageService {
     @Override
     public TransportPackageResponse createTransportPackage(TransportPackageRequest transportPackageRequest) {
         User sender = userRepository.findById(transportPackageRequest.getSenderId())
-                .orElseThrow(() -> new RuntimeException("User not found with id: " + transportPackageRequest.getSenderId()));
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found with id: " + transportPackageRequest.getSenderId()));
         User receiver = userRepository.findById(transportPackageRequest.getReceiptId())
-                .orElseThrow(() -> new RuntimeException("User not found with id: " + transportPackageRequest.getReceiptId()));
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found with id: " + transportPackageRequest.getReceiptId()));
         TransportService service = transportServiceRepository.findById(transportPackageRequest.getTransportServiceId())
-                .orElseThrow(() -> new RuntimeException("Transport service not found with id: " + transportPackageRequest.getTransportServiceId()));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Transport service not found with id: " + transportPackageRequest.getTransportServiceId()));
         TransportPackage response = transportPackageMapper.toEntity(transportPackageRequest);
         response.setSender(sender);
         response.setReceipt(receiver);
@@ -52,7 +54,7 @@ public class TransportPackageServiceImpl implements TransportPackageService {
     @Override
     public TransportPackageResponse updateTransportPackage(Long id , TransportPackageRequest transportPackageRequest) {
         TransportPackage existingTransportPackage = transportPackageRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Transport package not found with id: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND , "Transport package not found with id: " + id));
         if(transportPackageRequest.getFromLatitude() !=null){
             existingTransportPackage.setFromLatitude(transportPackageRequest.getFromLatitude());
         }
@@ -78,7 +80,7 @@ public class TransportPackageServiceImpl implements TransportPackageService {
     @Override
     public TransportServiceResponse updateTransportPackageStatus(Long id, String status) {
         TransportPackage transportPackage = transportPackageRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Transport package not found with id: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Transport package not found with id: " + id));
         TransportService transportService = transportPackage.getTransportService();
         transportService.setStatus(status);
         transportServiceRepository.save(transportService);
@@ -88,7 +90,7 @@ public class TransportPackageServiceImpl implements TransportPackageService {
     @Override
     public void deleteTransportPackage(Long id) {
         TransportPackage transportPackage = transportPackageRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Transport package not found with id: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Transport package not found with id: " + id));
         transportPackageRepository.delete(transportPackage);
 
     }
@@ -102,7 +104,7 @@ public class TransportPackageServiceImpl implements TransportPackageService {
     @Override
     public TransportPackageResponse getTransportPackageById(Long id) {
         TransportPackage transportPackage = transportPackageRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Transport package not found with id: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Transport package not found with id: " + id));
         return transportPackageMapper.toResponse(transportPackage);
     }
 }

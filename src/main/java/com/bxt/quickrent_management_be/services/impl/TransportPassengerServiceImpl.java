@@ -7,6 +7,8 @@ import com.bxt.quickrent_management_be.entities.TransportPackage;
 import com.bxt.quickrent_management_be.entities.TransportPassenger;
 import com.bxt.quickrent_management_be.entities.TransportService;
 import com.bxt.quickrent_management_be.entities.User;
+import com.bxt.quickrent_management_be.exception.BusinessException;
+import com.bxt.quickrent_management_be.exception.ErrorCode;
 import com.bxt.quickrent_management_be.mappers.TransportPackageMapper;
 import com.bxt.quickrent_management_be.mappers.TransportPassengerMapper;
 import com.bxt.quickrent_management_be.mappers.TransportServiceMapper;
@@ -47,7 +49,7 @@ public class TransportPassengerServiceImpl implements TransportPassengerService 
     @Override
     public TransportPassengerResponse updateTransportPassenger(Long id, TransportPassengerRequest transportPassenger) {
         TransportPassenger existingPassenger = transportPassengerRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Transport passenger not found with id: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Transport passenger not found with id: " + id));
         if (transportPassenger.getPickupLatitude() != null) {
             existingPassenger.setPickupLatitude(transportPassenger.getPickupLatitude());
         }
@@ -67,7 +69,7 @@ public class TransportPassengerServiceImpl implements TransportPassengerService 
     @Override
     public TransportServiceResponse updateTransportPassengerStatus(Long id, String status) {
         TransportPassenger transportPackage = transportPassengerRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Transport package not found with id: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Transport package not found with id: " + id));
         TransportService transportService = transportPackage.getTransportService();
         transportService.setStatus(status);
         transportServiceRepository.save(transportService);
@@ -78,14 +80,14 @@ public class TransportPassengerServiceImpl implements TransportPassengerService 
     @Override
     public TransportPassengerResponse getTransportPassengerById(Long id) {
         TransportPassenger passenger = transportPassengerRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Transport passenger not found with id: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Transport passenger not found with id: " + id));
         return transportPassengerMapper.toResponse(passenger);
     }
 
     @Override
     public void deleteTransportPassenger(Long id) {
         if (!transportPassengerRepository.existsById(id)) {
-            throw new RuntimeException("Transport passenger not found with id: " + id);
+            throw new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Transport passenger not found with id: " + id);
         }
         transportPassengerRepository.deleteById(id);
     }

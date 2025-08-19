@@ -10,8 +10,11 @@ import java.time.Instant;
 @Setter
 public class RentalRequestRequest {
     private Long itemId;
-    private Long renterId;
     private Instant rentalStartTime;
     private Instant rentalEndTime;
     private BigDecimal totalPrice;
+    private BigDecimal latTo;
+    private BigDecimal lngTo;
+    private String status;
+
 }

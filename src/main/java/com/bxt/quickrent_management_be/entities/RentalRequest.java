@@ -1,6 +1,8 @@
 package com.bxt.quickrent_management_be.entities;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
@@ -21,26 +23,44 @@ public class RentalRequest {
     @Column(name = "id", nullable = false)
     private Long id;
 
+    @NotNull
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "item_id", nullable = false)
     private Item item;
 
+    @NotNull
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "renter_id", nullable = false)
     private User renter;
 
+    @NotNull
     @Column(name = "rental_start_time", nullable = false)
     private Instant rentalStartTime;
 
+    @NotNull
     @Column(name = "rental_end_time", nullable = false)
     private Instant rentalEndTime;
 
+    @NotNull
     @Column(name = "total_price", nullable = false, precision = 10, scale = 2)
     private BigDecimal totalPrice;
 
+    @Size(max = 255)
     @ColumnDefault("'PENDING'")
     @Column(name = "status")
     private String status;
+
+    @Column(name = "lat_from", precision = 10, scale = 8)
+    private BigDecimal latFrom;
+
+    @Column(name = "lng_from", precision = 11, scale = 8)
+    private BigDecimal lngFrom;
+
+    @Column(name = "lat_to", precision = 10, scale = 8)
+    private BigDecimal latTo;
+
+    @Column(name = "lng_to", precision = 11, scale = 8)
+    private BigDecimal lngTo;
 
     @ColumnDefault("CURRENT_TIMESTAMP")
     @Column(name = "created_at")

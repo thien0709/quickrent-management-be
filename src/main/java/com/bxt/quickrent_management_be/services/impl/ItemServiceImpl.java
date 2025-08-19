@@ -5,9 +5,10 @@ import com.bxt.quickrent_management_be.dto.request.ItemRequest;
 import com.bxt.quickrent_management_be.entities.Category;
 import com.bxt.quickrent_management_be.entities.Item;
 import com.bxt.quickrent_management_be.entities.User;
+import com.bxt.quickrent_management_be.exception.BusinessException;
+import com.bxt.quickrent_management_be.exception.ErrorCode;
 import com.bxt.quickrent_management_be.mappers.ItemMapper;
 import com.bxt.quickrent_management_be.repositories.*;
-import com.bxt.quickrent_management_be.services.CloudinaryService;
 import com.bxt.quickrent_management_be.services.ItemImageService;
 import com.bxt.quickrent_management_be.services.ItemService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,8 +17,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
-import java.awt.*;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
@@ -36,43 +37,64 @@ public class ItemServiceImpl implements ItemService {
     @Autowired
     private ItemMapper itemMapper;
 
+//    @Override
+//    public ItemResponse addItem(ItemRequest itemRequest) {
+//        if (itemRequest == null) {
+//            return null;
+//        }
+//
+//        User owner = userRepository.findById(itemRequest.getOwnerId())
+//                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "Owner not found"));
+//
+//        Category category = categoryRepository.findById(itemRequest.getCategoryId())
+//                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Category not found"));
+//
+//        Item newItem = itemMapper.toEntity(itemRequest);
+//        newItem.setOwner(owner);
+//        newItem.setCategory(category);
+//        newItem.setIsActive(true);
+//        newItem.setCreatedAt(Instant.now());
+//
+//        itemRepository.save(newItem);
+//
+//        if (itemRequest.getImages() != null && itemRequest.getImages().length > 0) {
+//            String primaryImageUrl = itemImageService.uploadImages(
+//                    Arrays.asList(itemRequest.getImages()), newItem
+//            );
+//
+//            newItem.setImagePrimary(primaryImageUrl);
+//            itemRepository.save(newItem);
+//        }
+//
+//        return itemMapper.toResponse(newItem);
+//    }
+
     @Override
-    public ItemResponse addItem(ItemRequest itemRequest) {
-        if (itemRequest == null) {
-            return null;
-        }
+    public ItemResponse addItem(ItemRequest req, List<MultipartFile> images) {
+        User owner = userRepository.findById(req.getOwnerId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "Owner not found"));
+        Category category = categoryRepository.findById(req.getCategoryId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Category not found"));
 
-        User owner = userRepository.findById(itemRequest.getOwnerId())
-                .orElseThrow(() -> new RuntimeException("Owner not found"));
-
-        Category category = categoryRepository.findById(itemRequest.getCategoryId())
-                .orElseThrow(() -> new RuntimeException("Category not found"));
-
-        Item newItem = itemMapper.toEntity(itemRequest);
+        Item newItem = itemMapper.toEntity(req);
         newItem.setOwner(owner);
         newItem.setCategory(category);
-        newItem.setIsActive(true);
+        newItem.setIsActive(Boolean.TRUE.equals(req.getIsActive()));
         newItem.setCreatedAt(Instant.now());
-
         itemRepository.save(newItem);
 
-        if (itemRequest.getImages() != null && itemRequest.getImages().length > 0) {
-            String primaryImageUrl = itemImageService.uploadImages(
-                    Arrays.asList(itemRequest.getImages()), newItem
-            );
-
+        if (images != null && !images.isEmpty()) {
+            String primaryImageUrl = itemImageService.uploadImages(images, newItem);
             newItem.setImagePrimary(primaryImageUrl);
             itemRepository.save(newItem);
         }
-
         return itemMapper.toResponse(newItem);
     }
-
 
     @Override
     public ItemResponse editItem(Long id, ItemRequest item) {
         Item existingItem = itemRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Item not found"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Item not found"));
 
         if (item.getTitle() != null && !item.getTitle().isBlank()) {
             existingItem.setTitle(item.getTitle());
@@ -100,17 +122,16 @@ public class ItemServiceImpl implements ItemService {
     }
 
     @Override
-    public boolean deleteItem(Long id) {
+    public void deleteItem(Long id) {
         Item existingItem = itemRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Item not found"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Item not found"));
         itemRepository.delete(existingItem);
-        return true;
     }
 
     @Override
     public ItemResponse getItemById(Long id) {
         Item item = itemRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Item not found"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Item not found"));
 
         ItemResponse response = itemMapper.toResponse(item);
 
@@ -142,6 +163,17 @@ public class ItemServiceImpl implements ItemService {
     public Page<ItemResponse> getAvailableItems(int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
         Page<Item> itemPage = itemRepository.findByAvailabilityStatus("AVAILABLE", pageable);
+
+        return itemPage.map(item -> itemMapper.toResponse(item));
+    }
+
+    @Override
+    public Page<ItemResponse> getItemsByCategory(Long categoryId, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        Category category = categoryRepository.findById(categoryId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Category not found"));
+
+        Page<Item> itemPage = itemRepository.findByCategory(category, pageable);
 
         return itemPage.map(item -> itemMapper.toResponse(item));
     }

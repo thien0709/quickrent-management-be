@@ -8,6 +8,8 @@ import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 import org.mapstruct.NullValuePropertyMappingStrategy;
 
+import java.util.List;
+
 @Mapper(componentModel = "spring", nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
 public interface RentalRequestMapper {
 
@@ -15,6 +17,8 @@ public interface RentalRequestMapper {
     @Mapping(target = "updatedAt", ignore = true)
     @Mapping(target = "renter" ,ignore = true)
     @Mapping(target = "item", ignore = true)
+    @Mapping(target = "latFrom", ignore = true)
+    @Mapping(target = "lngFrom", ignore = true)
     RentalRequest toEntity(RentalRequestRequest requestDto);
 
     @Mapping(source = "item.id", target = "itemId")
@@ -27,4 +31,5 @@ public interface RentalRequestMapper {
     @Mapping(target = "item", ignore = true)
     void updateRentalRequestFromDto(@MappingTarget  RentalRequest existing, RentalRequestRequest requestDto);
 
+    List<RentalRequestResponse> toResponseList(List<RentalRequest> rentalRequests);
 }

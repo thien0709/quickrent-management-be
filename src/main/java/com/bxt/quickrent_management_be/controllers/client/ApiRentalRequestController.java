@@ -2,10 +2,12 @@ package com.bxt.quickrent_management_be.controllers.client;
 
 import com.bxt.quickrent_management_be.dto.reponse.RentalRequestResponse;
 import com.bxt.quickrent_management_be.dto.request.RentalRequestRequest;
+import com.bxt.quickrent_management_be.security.JwtPrincipal;
 import com.bxt.quickrent_management_be.services.RentalRequestService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
@@ -19,10 +21,16 @@ public class ApiRentalRequestController {
     private RentalRequestService rentalRequestService;
 
     @PostMapping("/rental-requests")
-    public ResponseEntity<?> createRentalRequest(@RequestBody RentalRequestRequest rentalRequest) {
-        RentalRequestResponse rental = this.rentalRequestService.createRentalRequest(rentalRequest);
+    public ResponseEntity<?> createRentalRequest(@RequestBody RentalRequestRequest rentalRequest,
+                                                 @AuthenticationPrincipal JwtPrincipal principal) {
+        RentalRequestResponse rental = this.rentalRequestService.createRentalRequest(rentalRequest, principal.userId());
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(rental);
+    }
+
+    @GetMapping("/rental-requests")
+    public ResponseEntity<?> getRentalRequestByUser(@AuthenticationPrincipal JwtPrincipal principal) {
+        return ResponseEntity.ok(this.rentalRequestService.getRentalRequestByUser(principal.userId()));
     }
 
     @PatchMapping("/rental-requests/{id}")

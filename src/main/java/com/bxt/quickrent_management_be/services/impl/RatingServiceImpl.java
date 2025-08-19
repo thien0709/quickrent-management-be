@@ -6,6 +6,8 @@ import com.bxt.quickrent_management_be.entities.Rating;
 import com.bxt.quickrent_management_be.entities.RentalTransaction;
 import com.bxt.quickrent_management_be.entities.TransportService;
 import com.bxt.quickrent_management_be.entities.User;
+import com.bxt.quickrent_management_be.exception.BusinessException;
+import com.bxt.quickrent_management_be.exception.ErrorCode;
 import com.bxt.quickrent_management_be.mappers.RatingMapper;
 import com.bxt.quickrent_management_be.repositories.RatingRepository;
 import com.bxt.quickrent_management_be.repositories.RentalTransactionRepository;
@@ -35,7 +37,7 @@ public class RatingServiceImpl implements RatingService {
 
         Rating rating = ratingMapper.toEntity(request);
         User rater = userRepository.findById(request.getRaterId())
-                .orElseThrow(() -> new RuntimeException("User not found with id: " + request.getRaterId()));
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found with id: " + request.getRaterId()));
         User ratedUser = userRepository.findById(request.getRatedUserId()).orElseThrow(() -> new RuntimeException("User not found with id: " + request.getRatedUserId()));
         rating.setRater(rater);
         rating.setRatedUser(ratedUser);
@@ -47,7 +49,7 @@ public class RatingServiceImpl implements RatingService {
     @Override
     public Rating updateRating(Long ratingId, RatingRequest request) {
         Rating existingRating = ratingRepository.findById(ratingId)
-                .orElseThrow(() -> new RuntimeException("Rating not found with id: " + ratingId));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Rating not found with id: " + ratingId));
 
         if (request.getReviewComment() != null) {
             existingRating.setReviewComment(request.getReviewComment());
@@ -62,20 +64,20 @@ public class RatingServiceImpl implements RatingService {
     @Override
     public Rating getRatingById(Long rating) {
         return ratingRepository.findById(rating)
-                .orElseThrow(() -> new RuntimeException("Rating not found with id: " + rating));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Rating not found with id: " + rating));
     }
 
     @Override
     public void deleteRating(Long ratingId) {
         Rating rating = ratingRepository.findById(ratingId)
-                .orElseThrow(() -> new RuntimeException("Rating not found with id: " + ratingId));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Rating not found with id: " + ratingId));
         ratingRepository.delete(rating);
     }
 
     @Override
     public List<Rating> getRatingsByUserId(Long userId) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found with id: " + userId));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "User not found with id: " + userId));
         return ratingRepository.findByRatedUser(user);
     }
 

@@ -8,9 +8,8 @@ import com.bxt.quickrent_management_be.services.AuthService;
 import com.bxt.quickrent_management_be.dto.reponse.LoginResponse;
 import com.bxt.quickrent_management_be.dto.request.LoginRequest;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
-import com.bxt.quickrent_management_be.utils.JwtUtils;
+import com.bxt.quickrent_management_be.security.utils.JwtUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.jpa.domain.AbstractAuditable_;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -39,12 +38,12 @@ public class AuthServiceImpl implements AuthService {
         }
 
         try {
-            String access_token = JwtUtils.generateAccessToken(user.getUsername());
-            String refresh_token = JwtUtils.generateRefreshToken(user.getUsername());
+            String accessToken = JwtUtils.generateAccessToken(user.getUsername(), user.getId());
+            String refreshToken = JwtUtils.generateRefreshToken(user.getUsername(), user.getId());
 
             LoginResponse response = this.userMapper.toLoginResponse(user);
-            response.setAccessToken(access_token);
-            response.setRefreshToken(refresh_token);
+            response.setAccessToken(accessToken);
+            response.setRefreshToken(refreshToken);
             return response;
         } catch (Exception e) {
             throw new BusinessException(ErrorCode.TOKEN_GENERATION_ERROR, "Lỗi tạo token đăng nhập");

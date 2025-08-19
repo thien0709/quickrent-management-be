@@ -1,13 +1,20 @@
 package com.bxt.quickrent_management_be.controllers.client;
 
 import com.bxt.quickrent_management_be.dto.reponse.ItemResponse;
+import com.bxt.quickrent_management_be.dto.reponse.PageResponse;
 import com.bxt.quickrent_management_be.dto.request.ItemRequest;
+import com.bxt.quickrent_management_be.mappers.ItemMapper;
 import com.bxt.quickrent_management_be.services.ItemService;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api")
@@ -15,11 +22,23 @@ public class ApiItemController {
 
     @Autowired
     private ItemService itemService;
+    @Autowired
+    private ItemMapper itemMapper;
 
-    @PostMapping("/items")
-    public ResponseEntity<?> addItem(@ModelAttribute ItemRequest item) {
-        ItemResponse newItem  = itemService.addItem(item);
+    @PostMapping(value = "/items", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ItemResponse> addItem(
+            @RequestPart("req") @Valid ItemRequest req,
+            @RequestPart(value = "images", required = false) List<MultipartFile> images
+    ) {
+        ItemResponse newItem = itemService.addItem(req, images);
         return ResponseEntity.status(HttpStatus.CREATED).body(newItem);
+    }
+
+
+    @GetMapping("/items/{id}")
+    public ResponseEntity<ItemResponse> getItemById(@PathVariable("id") Long id) {
+        ItemResponse item = itemService.getItemById(id);
+        return ResponseEntity.ok(item);
     }
 
     @PatchMapping("/items/{id}")
@@ -37,7 +56,7 @@ public class ApiItemController {
         return ResponseEntity.ok("Item deleted successfully");
     }
 
-    @PostMapping("/items/search")
+    @GetMapping("/items/search")
     public ResponseEntity<Page<ItemResponse>> searchItems(
             @RequestBody ItemRequest request,
             @RequestParam(defaultValue = "0") int page,
@@ -47,12 +66,23 @@ public class ApiItemController {
         return ResponseEntity.ok(result);
     }
 
+    @GetMapping("/items/categories/{categoryId}")
+    public ResponseEntity<PageResponse<ItemResponse>> getItemsByCategory(
+            @PathVariable Long categoryId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        Page<ItemResponse> result = itemService.getItemsByCategory(categoryId, page, size);
+        return ResponseEntity.ok(itemMapper.toPageResponse(result));
+    }
+
     @GetMapping("/items/available")
-    public ResponseEntity<Page<ItemResponse>> getActiveItems(
+    public ResponseEntity<PageResponse<ItemResponse>> getActiveItems(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size
     ) {
         Page<ItemResponse> result = itemService.getAvailableItems(page, size);
-        return ResponseEntity.ok(result);
+        return ResponseEntity.ok(itemMapper.toPageResponse(result));
     }
+
 }

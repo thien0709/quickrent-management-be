@@ -11,9 +11,8 @@ import com.bxt.quickrent_management_be.mappers.UserMapper;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
 import com.bxt.quickrent_management_be.services.CloudinaryService;
 import com.bxt.quickrent_management_be.services.UserService;
-import com.bxt.quickrent_management_be.utils.JwtUtils;
+import com.bxt.quickrent_management_be.security.utils.JwtUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -21,8 +20,8 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
@@ -49,7 +48,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public RegisterResponse addUser(RegisterRequest u) {
+    public RegisterResponse addUser(RegisterRequest u, MultipartFile avatar) {
         if (userRepo.existsByUsername(u.getUsername())) {
             throw new BusinessException(ErrorCode.USERNAME_EXISTED, "Username đã tồn tại");
         }
@@ -58,7 +57,6 @@ public class UserServiceImpl implements UserService {
             throw new BusinessException(ErrorCode.EMAIL_EXISTED, "Email đã tồn tại");
         }
         String avatarUrl = null;
-        MultipartFile avatar = u.getAvatar();
         if (avatar != null && !avatar.isEmpty()) {
             avatarUrl = cloudinaryService.uploadFile(avatar);
         }
@@ -106,15 +104,9 @@ public class UserServiceImpl implements UserService {
             user.setPhoneNumber(req.getPhoneNumber());
         }
 
-        if (req.getAvatar() != null && !req.getAvatar().isEmpty()) {
-            String avatarUrl = cloudinaryService.uploadFile(req.getAvatar());
-            user.setAvatarUrl(avatarUrl);
-        }
-
         User savedUser = userRepo.save(user);
         return userMapper.toRegisterResponse(savedUser);
     }
-
 
     @Override
     public LoginResponse authenticateForClient(String username, String password) throws Exception {
@@ -126,9 +118,8 @@ public class UserServiceImpl implements UserService {
             throw new BusinessException(ErrorCode.INVALID_CREDENTIALS, "Invalid password");
         }
 
-        // Sinh JWT token
-        String token = JwtUtils.generateAccessToken(user.getUsername());
-        String refreshToken = JwtUtils.generateRefreshToken(user.getUsername());
+        String token = JwtUtils.generateAccessToken(user.getUsername(), user.getId());
+        String refreshToken = JwtUtils.generateRefreshToken(user.getUsername(), user.getId());
 
         // Tạo DTO phản hồi
         LoginResponse response = new LoginResponse();
@@ -139,7 +130,6 @@ public class UserServiceImpl implements UserService {
 
         return response;
     }
-
 
     @Override
     public List<UserResponse> getUsers(Map<String, String> params) {
@@ -167,7 +157,10 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public UserResponse getUserById(Long id) {
-        return null;
+        User user = userRepo.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found"));
+
+        return userMapper.toResponse(user);
     }
 
     @Override
@@ -190,7 +183,7 @@ public class UserServiceImpl implements UserService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found"));
 
         if (!passwordEncoder.matches(oldPassword, user.getPassword())) {
-            throw new BusinessException(ErrorCode.PASS_NOT_TRUE, "Mật khẩu cũ không đúng");
+            throw new BusinessException(ErrorCode.INVALID_CREDENTIALS, "Mật khẩu cũ không đúng");
         }
 
         user.setPassword(passwordEncoder.encode(newPassword));
@@ -210,6 +203,28 @@ public class UserServiceImpl implements UserService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found"));
 
         return userMapper.toResponse(user);
+    }
+
+    @Override
+    public boolean updateLocation(Long id, Map<String, BigDecimal> location) {
+        User user = userRepo.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found"));
+
+        if (location == null || location.isEmpty()) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST, "Invalid location data");
+        }
+
+        BigDecimal latitude = location.get("lat");
+        BigDecimal longitude = location.get("lng");
+
+        if (latitude == null || longitude == null) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST, "Latitude and longitude must be provided");
+        }
+        user.setLatitude(latitude);
+        user.setLongitude(longitude);
+        userRepo.save(user);
+
+        return true;
     }
 
     @Override
