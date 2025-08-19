@@ -28,9 +28,14 @@ public class ApiRentalRequestController {
                 .body(rental);
     }
 
-    @GetMapping("/rental-requests")
+    @GetMapping("/rental-requests/owner")
     public ResponseEntity<?> getRentalRequestByUser(@AuthenticationPrincipal JwtPrincipal principal) {
         return ResponseEntity.ok(this.rentalRequestService.getRentalRequestByUser(principal.userId()));
+    }
+
+    @GetMapping("/rental-requests/renter")
+    public ResponseEntity<?> getRentalRequestByRenterUser(@AuthenticationPrincipal JwtPrincipal principal) {
+        return ResponseEntity.ok(this.rentalRequestService.getRentalRequestByRenterUser(principal.userId()));
     }
 
     @PatchMapping("/rental-requests/{id}")
@@ -45,8 +50,9 @@ public class ApiRentalRequestController {
     @PatchMapping("/rental-requests/{id}/status")
     public ResponseEntity<RentalRequestResponse> updateRentalRequestStatus(
             @PathVariable Long id,
-            @RequestParam String status) {
-        RentalRequestResponse updated = this.rentalRequestService.updateRentalRequestStatus(id, status);
+            @RequestParam String status,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        RentalRequestResponse updated = this.rentalRequestService.updateRentalRequestStatus(id, status, principal);
         return ResponseEntity.ok(updated);
     }
 

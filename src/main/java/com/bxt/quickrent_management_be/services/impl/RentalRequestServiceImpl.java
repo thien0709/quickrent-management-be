@@ -11,6 +11,7 @@ import com.bxt.quickrent_management_be.mappers.RentalRequestMapper;
 import com.bxt.quickrent_management_be.repositories.ItemRepository;
 import com.bxt.quickrent_management_be.repositories.RentalRequestRepository;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
+import com.bxt.quickrent_management_be.security.JwtPrincipal;
 import com.bxt.quickrent_management_be.services.RentalRequestService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -83,17 +84,73 @@ public class RentalRequestServiceImpl implements RentalRequestService {
     }
 
     @Override
-    public RentalRequestResponse updateRentalRequestStatus(Long id, String status) {
-        RentalRequest existing = rentalRequestRepository.findById(id)
+    public RentalRequestResponse updateRentalRequestStatus(Long id, String newStatus, JwtPrincipal principal) {
+        RentalRequest request = rentalRequestRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Không tìm thấy RentalRequest với id: " + id));
 
-        existing.setStatus(status);
-        existing.setUpdatedAt(Instant.now());
+        User currentUser = userRepository.findById(principal.userId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found"));
 
-        RentalRequest saved = rentalRequestRepository.save(existing);
+        switch (newStatus.toUpperCase()) {
+            case "CONFIRMED":
+                if (!request.getItem().getOwner().getId().equals(currentUser.getId())) {
+                    throw new BusinessException(ErrorCode.INSUFFICIENT_PERMISSIONS, "Chỉ chủ sở hữu mới có quyền xác nhận yêu cầu.");
+                }
+                if (!"PENDING".equals(request.getStatus())) {
+                    throw new BusinessException(ErrorCode.INVALID_REQUEST, "Chỉ có thể xác nhận các yêu cầu đang chờ.");
+                }
+                request.setStatus("CONFIRMED");
+                Item item = request.getItem();
+                item.setAvailabilityStatus("RENTED");
+                itemRepository.save(item);
+                List<RentalRequest> conflictingRequests = rentalRequestRepository.findConflictingRequests(
+                        item.getId(),
+                        request.getId(),
+                        request.getRentalStartTime(),
+                        request.getRentalEndTime()
+                );
+                conflictingRequests.forEach(req -> req.setStatus("REJECTED"));
+                rentalRequestRepository.saveAll(conflictingRequests);
+                // TODO: Gửi notification cho các user bị từ chối
+                break;
+
+            case "CANCELLED":
+                // Logic hủy đơn, người thuê có thể hủy khi PENDING
+                if (!request.getRenter().getId().equals(currentUser.getId())) {
+                    throw new BusinessException(ErrorCode.INSUFFICIENT_PERMISSIONS, "Bạn không có quyền hủy yêu cầu này.");
+                }
+                if (!"PENDING".equals(request.getStatus()) && !"CONFIRMED".equals(request.getStatus())) {
+                    throw new BusinessException(ErrorCode.INVALID_REQUEST, "Không thể hủy yêu cầu ở trạng thái này.");
+                }
+                request.setStatus("CANCELLED");
+                // Nếu hủy khi đã CONFIRMED, cần cập nhật lại item thành AVAILABLE
+                if ("CONFIRMED".equals(request.getStatus())) {
+                    request.getItem().setAvailabilityStatus("AVAILABLE");
+                }
+                break;
+
+            case "COMPLETED":
+                // Logic hoàn thành đơn, chỉ chủ sở hữu
+                if (!request.getItem().getOwner().getId().equals(currentUser.getId())) {
+                    throw new BusinessException(ErrorCode.INSUFFICIENT_PERMISSIONS, "Chỉ chủ sở hữu mới có quyền hoàn thành yêu cầu.");
+                }
+                if (!"CONFIRMED".equals(request.getStatus())) {
+                    throw new BusinessException(ErrorCode.INVALID_REQUEST, "Yêu cầu phải được xác nhận trước khi hoàn thành.");
+                }
+                request.setStatus("COMPLETED");
+                request.getItem().setAvailabilityStatus("AVAILABLE");
+                break;
+
+            // Thêm các case khác như REJECTED...
+
+            default:
+                throw new BusinessException(ErrorCode.INVALID_REQUEST, "Trạng thái cập nhật không hợp lệ: " + newStatus);
+        }
+
+        request.setUpdatedAt(Instant.now());
+        RentalRequest saved = rentalRequestRepository.save(request);
         return rentalRequestMapper.toResponse(saved);
     }
-
 
     @Override
     public void deleteRentalRequest(Long id) {
@@ -108,7 +165,16 @@ public class RentalRequestServiceImpl implements RentalRequestService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "Không tìm thấy người dùng với id: " + id));
 
-        List<RentalRequest> rentalRequests = rentalRequestRepository.findByRenter(user);
+        List<RentalRequest> rentalRequests = rentalRequestRepository.findByItemOwner(user);
+        return rentalRequestMapper.toResponseList(rentalRequests);
+    }
+
+    @Override
+    public List<RentalRequestResponse> getRentalRequestByRenterUser(Long renterId) {
+        User renter = userRepository.findById(renterId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "Không tìm thấy người dùng với id: " + renterId));
+
+        List<RentalRequest> rentalRequests = rentalRequestRepository.findByRenter(renter);
         return rentalRequestMapper.toResponseList(rentalRequests);
     }
 
