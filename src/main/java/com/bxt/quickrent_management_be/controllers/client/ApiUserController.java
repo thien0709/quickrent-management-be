@@ -6,22 +6,20 @@ import com.bxt.quickrent_management_be.dto.reponse.UserResponse;
 import com.bxt.quickrent_management_be.dto.request.LoginRequest;
 import com.bxt.quickrent_management_be.dto.request.RegisterRequest;
 import com.bxt.quickrent_management_be.exception.BusinessException;
-import com.bxt.quickrent_management_be.exception.ErrorCode;
+import com.bxt.quickrent_management_be.security.JwtPrincipal;
 import com.bxt.quickrent_management_be.services.AuthService;
 import com.bxt.quickrent_management_be.services.UserService;
-import com.bxt.quickrent_management_be.utils.JwtUtils;
-import jakarta.validation.Valid;
+import com.bxt.quickrent_management_be.security.utils.JwtUtils;
+import com.nimbusds.jwt.JWTClaimsSet;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
-import java.security.Principal;
 import java.util.Map;
 
 @RestController
@@ -76,35 +74,55 @@ public class ApiUserController {
     }
 
     @PostMapping("/refresh-token")
-    public ResponseEntity<?> refresh(@RequestHeader("Authorization") String bearer) {
+    public ResponseEntity<?> refreshToken(@RequestHeader("Authorization") String authorizationHeader) {
+        // 1. Kiểm tra header có đúng định dạng "Bearer <token>" không
+        if (authorizationHeader == null || !authorizationHeader.startsWith("Bearer ")) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid Authorization header.");
+        }
+
         try {
-            String token = bearer.replace("Bearer ", "");
-            if (!JwtUtils.validateRefreshToken(token)) {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Refresh token invalid");
+            String refreshToken = authorizationHeader.substring(7); // Lấy phần token
+
+            // 2. Lấy toàn bộ claims từ token. Phương thức này đã bao gồm cả việc xác thực (validate)
+            JWTClaimsSet claims = JwtUtils.getClaimsFromToken(refreshToken);
+
+            // Nếu claims là null, nghĩa là token không hợp lệ hoặc đã hết hạn
+            if (claims == null) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Refresh token is invalid or expired.");
+            }
+            String username = claims.getSubject();
+            Long userId = claims.getLongClaim("userId"); // Quan trọng: Lấy userId từ claim
+
+            // Kiểm tra xem userId có tồn tại không
+            if (userId == null) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid token: Missing userId claim.");
             }
 
-            String username = JwtUtils.validateTokenAndGetUsername(token);
-            String newAccessToken = JwtUtils.generateAccessToken(username);
+            // 4. Tạo access token MỚI với đầy đủ thông tin username và userId
+            String newAccessToken = JwtUtils.generateAccessToken(username, userId);
 
             return ResponseEntity.ok(Map.of("accessToken", newAccessToken));
+
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Token error");
+            // Ghi lại lỗi (log the error) ở đây để debug sẽ tốt hơn
+            // log.error("Error during token refresh: {}", e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("An error occurred while processing the token.");
         }
     }
 
     @GetMapping("/users/profile")
-    public ResponseEntity<?> getProfile(@AuthenticationPrincipal UserDetails userDetails) {
-        String username = userDetails.getUsername();
-        UserResponse user = userService.getUserByUsername(username);
+    public ResponseEntity<?> getProfile(@AuthenticationPrincipal JwtPrincipal principal) {
+        Long userId = principal.userId();
+        UserResponse user = userService.getUserById(userId);
         return ResponseEntity.ok(user);
     }
 
-    @PatchMapping("users/{id}/location")
+    @PatchMapping("users/location")
     public ResponseEntity<?> updateLocation(
-            @PathVariable Long id,
+            @AuthenticationPrincipal JwtPrincipal principal,
             @RequestBody Map<String, BigDecimal> location) {
         try {
-            boolean updated = userService.updateLocation(id, location);
+            boolean updated = userService.updateLocation(principal.userId(), location);
             if (updated) {
                 return ResponseEntity.ok(Map.of("message", "Cập nhật vị trí thành công"));
             } else {

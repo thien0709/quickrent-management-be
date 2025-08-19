@@ -1,6 +1,8 @@
-package com.bxt.quickrent_management_be.filters;
+package com.bxt.quickrent_management_be.security.filters;
 
-import com.bxt.quickrent_management_be.utils.JwtUtils;
+import com.bxt.quickrent_management_be.security.JwtPrincipal;
+import com.bxt.quickrent_management_be.security.utils.JwtUtils;
+import com.nimbusds.jwt.JWTClaimsSet;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -37,24 +39,34 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String token = authHeader.substring(7);
         try {
-            String username = JwtUtils.validateTokenAndGetUsername(token);
+            // SỬA ĐỔI TỪ ĐÂY
+            JWTClaimsSet claims = JwtUtils.getClaimsFromToken(token); // Lấy toàn bộ claims
 
-            if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+            if (claims != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+                String username = claims.getSubject();
+                Long userId = claims.getLongClaim("userId"); // Lấy userId từ claims
+
+                // Tạo đối tượng JwtPrincipal
+                JwtPrincipal principal = new JwtPrincipal(userId, username);
+
+                // Tạo đối tượng Authentication với principal ĐÚNG
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(
-                                new User(username, "", Collections.emptyList()),
+                                principal, // Sử dụng principal tùy chỉnh
                                 null,
-                                Collections.emptyList()
+                                Collections.emptyList() // Hoặc authorities nếu có
                         );
                 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             }
         } catch (Exception e) {
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            // Ghi log lỗi ở đây sẽ tốt hơn
+            // logger.error("Cannot set user authentication: {}", e);
+            SecurityContextHolder.clearContext(); // Dọn dẹp context khi có lỗi
+            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, e.getMessage());
             return;
         }
 
         filterChain.doFilter(request, response);
     }
-
 }

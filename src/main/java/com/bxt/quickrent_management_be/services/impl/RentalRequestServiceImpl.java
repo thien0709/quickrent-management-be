@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.List;
 
 
 @Service
@@ -36,12 +37,16 @@ public class RentalRequestServiceImpl implements RentalRequestService {
     private RentalRequestMapper rentalRequestMapper;
 
     @Override
-    public RentalRequestResponse createRentalRequest(RentalRequestRequest requestDto) {
+    public RentalRequestResponse createRentalRequest(RentalRequestRequest requestDto,Long userId) {
         Item item = itemRepository.findById(requestDto.getItemId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Item not found"));
 
-        User renter = userRepository.findById(requestDto.getRenterId())
+        User renter = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found"));
+
+        if (item.getOwner().getId().equals(renter.getId())) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST, "Bạn không thể thuê sản phẩm của chính mình.");
+        }
 
         RentalRequest rentalRequest = rentalRequestMapper.toEntity(requestDto);
         rentalRequest.setItem(item);
@@ -96,6 +101,15 @@ public class RentalRequestServiceImpl implements RentalRequestService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Không tìm thấy RentalRequest với id: " + id));
 
         rentalRequestRepository.delete(existing);
+    }
+
+    @Override
+    public List<RentalRequestResponse> getRentalRequestByUser(Long id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "Không tìm thấy người dùng với id: " + id));
+
+        List<RentalRequest> rentalRequests = rentalRequestRepository.findByRenter(user);
+        return rentalRequestMapper.toResponseList(rentalRequests);
     }
 
 

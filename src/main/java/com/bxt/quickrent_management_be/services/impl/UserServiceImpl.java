@@ -11,9 +11,8 @@ import com.bxt.quickrent_management_be.mappers.UserMapper;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
 import com.bxt.quickrent_management_be.services.CloudinaryService;
 import com.bxt.quickrent_management_be.services.UserService;
-import com.bxt.quickrent_management_be.utils.JwtUtils;
+import com.bxt.quickrent_management_be.security.utils.JwtUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -21,7 +20,6 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -110,7 +108,6 @@ public class UserServiceImpl implements UserService {
         return userMapper.toRegisterResponse(savedUser);
     }
 
-
     @Override
     public LoginResponse authenticateForClient(String username, String password) throws Exception {
 
@@ -121,9 +118,8 @@ public class UserServiceImpl implements UserService {
             throw new BusinessException(ErrorCode.INVALID_CREDENTIALS, "Invalid password");
         }
 
-        // Sinh JWT token
-        String token = JwtUtils.generateAccessToken(user.getUsername());
-        String refreshToken = JwtUtils.generateRefreshToken(user.getUsername());
+        String token = JwtUtils.generateAccessToken(user.getUsername(), user.getId());
+        String refreshToken = JwtUtils.generateRefreshToken(user.getUsername(), user.getId());
 
         // Tạo DTO phản hồi
         LoginResponse response = new LoginResponse();
@@ -134,7 +130,6 @@ public class UserServiceImpl implements UserService {
 
         return response;
     }
-
 
     @Override
     public List<UserResponse> getUsers(Map<String, String> params) {
@@ -162,7 +157,10 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public UserResponse getUserById(Long id) {
-        return null;
+        User user = userRepo.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found"));
+
+        return userMapper.toResponse(user);
     }
 
     @Override
