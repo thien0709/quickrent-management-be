@@ -22,6 +22,12 @@ public class ApiTransportServiceController {
         TransportServiceResponse transportService = transportServiceService.getTransportServiceById(id);
         return ResponseEntity.ok(transportService);
     }
+
+    @GetMapping("/transport-services")
+    public ResponseEntity<?> getAllTransportServices() {
+        return ResponseEntity.ok(transportServiceService.getAllTransportServices());
+    }
+
     @PostMapping("/transport-services")
     public ResponseEntity<?> createTransportService(@ModelAttribute TransportServiceRequest transportService) {
         TransportServiceResponse created = transportServiceService.createTransportService(transportService);

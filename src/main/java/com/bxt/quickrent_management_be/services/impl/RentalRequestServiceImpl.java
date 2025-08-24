@@ -14,6 +14,10 @@ import com.bxt.quickrent_management_be.repositories.UserRepository;
 import com.bxt.quickrent_management_be.security.JwtPrincipal;
 import com.bxt.quickrent_management_be.services.RentalRequestService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -115,7 +119,6 @@ public class RentalRequestServiceImpl implements RentalRequestService {
                 break;
 
             case "CANCELLED":
-                // Logic hủy đơn, người thuê có thể hủy khi PENDING
                 if (!request.getRenter().getId().equals(currentUser.getId())) {
                     throw new BusinessException(ErrorCode.INSUFFICIENT_PERMISSIONS, "Bạn không có quyền hủy yêu cầu này.");
                 }
@@ -130,7 +133,6 @@ public class RentalRequestServiceImpl implements RentalRequestService {
                 break;
 
             case "COMPLETED":
-                // Logic hoàn thành đơn, chỉ chủ sở hữu
                 if (!request.getItem().getOwner().getId().equals(currentUser.getId())) {
                     throw new BusinessException(ErrorCode.INSUFFICIENT_PERMISSIONS, "Chỉ chủ sở hữu mới có quyền hoàn thành yêu cầu.");
                 }
@@ -141,7 +143,6 @@ public class RentalRequestServiceImpl implements RentalRequestService {
                 request.getItem().setAvailabilityStatus("AVAILABLE");
                 break;
 
-            // Thêm các case khác như REJECTED...
 
             default:
                 throw new BusinessException(ErrorCode.INVALID_REQUEST, "Trạng thái cập nhật không hợp lệ: " + newStatus);
@@ -161,22 +162,30 @@ public class RentalRequestServiceImpl implements RentalRequestService {
     }
 
     @Override
-    public List<RentalRequestResponse> getRentalRequestByUser(Long id) {
+    public Page<RentalRequestResponse> getRentalRequestByUser(Long id, int page, int size) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "Không tìm thấy người dùng với id: " + id));
 
-        List<RentalRequest> rentalRequests = rentalRequestRepository.findByItemOwner(user);
-        return rentalRequestMapper.toResponseList(rentalRequests);
+        // Tạo đối tượng Pageable để phân trang và sắp xếp
+        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+
+        Page<RentalRequest> rentalRequestPage = rentalRequestRepository.findByItemOwner(user, pageable);
+
+        // Dùng map để chuyển đổi Page<Entity> sang Page<DTO>
+        return rentalRequestPage.map(rentalRequestMapper::toResponse);
     }
 
     @Override
-    public List<RentalRequestResponse> getRentalRequestByRenterUser(Long renterId) {
+    public Page<RentalRequestResponse> getRentalRequestByRenterUser(Long renterId, int page, int size) {
         User renter = userRepository.findById(renterId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "Không tìm thấy người dùng với id: " + renterId));
 
-        List<RentalRequest> rentalRequests = rentalRequestRepository.findByRenter(renter);
-        return rentalRequestMapper.toResponseList(rentalRequests);
-    }
+        // Tạo đối tượng Pageable
+        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
 
+        Page<RentalRequest> rentalRequestPage = rentalRequestRepository.findByRenter(renter, pageable);
+
+        return rentalRequestPage.map(rentalRequestMapper::toResponse);
+    }
 
 }

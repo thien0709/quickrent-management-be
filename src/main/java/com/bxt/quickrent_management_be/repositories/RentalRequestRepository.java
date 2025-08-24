@@ -3,6 +3,8 @@ package com.bxt.quickrent_management_be.repositories;
 import com.bxt.quickrent_management_be.entities.RentalRequest;
 import com.bxt.quickrent_management_be.entities.User;
 import jakarta.validation.constraints.NotNull;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -11,8 +13,8 @@ import java.time.Instant;
 import java.util.List;
 
 public interface RentalRequestRepository extends JpaRepository<RentalRequest, Long> {
-    List<RentalRequest> findByRenter(User user);
-    List<RentalRequest> findByItemOwner(User user);
+    Page<RentalRequest> findByRenter(User user, Pageable pageable);
+    Page<RentalRequest> findByItemOwner(User user, Pageable pageable);
 
     @Query("SELECT r FROM RentalRequest r WHERE r.item.id = :itemId " +
             "AND r.id <> :confirmedRequestId " +

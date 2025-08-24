@@ -1,5 +1,6 @@
 package com.bxt.quickrent_management_be.controllers.client;
 
+import com.bxt.quickrent_management_be.configs.AppConstants;
 import com.bxt.quickrent_management_be.dto.reponse.ItemResponse;
 import com.bxt.quickrent_management_be.dto.reponse.PageResponse;
 import com.bxt.quickrent_management_be.dto.request.ItemRequest;
@@ -34,7 +35,6 @@ public class ApiItemController {
         return ResponseEntity.status(HttpStatus.CREATED).body(newItem);
     }
 
-
     @GetMapping("/items/{id}")
     public ResponseEntity<ItemResponse> getItemById(@PathVariable("id") Long id) {
         ItemResponse item = itemService.getItemById(id);
@@ -56,33 +56,29 @@ public class ApiItemController {
         return ResponseEntity.ok("Item deleted successfully");
     }
 
-    @GetMapping("/items/search")
+    @PostMapping("/items/search")
     public ResponseEntity<Page<ItemResponse>> searchItems(
             @RequestBody ItemRequest request,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size
+            @RequestParam(defaultValue = AppConstants.DEFAULT_PAGE_NUMBER) int page
     ) {
-        Page<ItemResponse> result = itemService.searchItems(request, page, size);
+        Page<ItemResponse> result = itemService.searchItems(request, page, AppConstants.DEFAULT_PAGE_SIZE);
         return ResponseEntity.ok(result);
     }
 
     @GetMapping("/items/categories/{categoryId}")
     public ResponseEntity<PageResponse<ItemResponse>> getItemsByCategory(
             @PathVariable Long categoryId,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size
+            @RequestParam(defaultValue = AppConstants.DEFAULT_PAGE_NUMBER) int page
     ) {
-        Page<ItemResponse> result = itemService.getItemsByCategory(categoryId, page, size);
+        Page<ItemResponse> result = itemService.getItemsByCategory(categoryId, page, AppConstants.DEFAULT_PAGE_SIZE);
         return ResponseEntity.ok(itemMapper.toPageResponse(result));
     }
 
     @GetMapping("/items/available")
     public ResponseEntity<PageResponse<ItemResponse>> getActiveItems(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size
+            @RequestParam(defaultValue = AppConstants.DEFAULT_PAGE_NUMBER) int page
     ) {
-        Page<ItemResponse> result = itemService.getAvailableItems(page, size);
+        Page<ItemResponse> result = itemService.getAvailableItems(page, AppConstants.DEFAULT_PAGE_SIZE);
         return ResponseEntity.ok(itemMapper.toPageResponse(result));
     }
-
 }
