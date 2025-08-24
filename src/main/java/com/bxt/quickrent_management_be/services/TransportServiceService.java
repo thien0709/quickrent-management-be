@@ -4,11 +4,13 @@ package com.bxt.quickrent_management_be.services;
 import com.bxt.quickrent_management_be.dto.reponse.TransportServiceResponse;
 import com.bxt.quickrent_management_be.dto.request.TransportServiceRequest;
 
+import java.util.List;
+
 public interface TransportServiceService {
     TransportServiceResponse getTransportServiceById(Long id);
     TransportServiceResponse createTransportService(TransportServiceRequest transportService);
     TransportServiceResponse updateTransportServiceStatus(Long id, String status);
     TransportServiceResponse updateTransportService(Long id, TransportServiceRequest transportService);
     void deleteTransportService(Long id);
-
+    List<TransportServiceResponse> getAllTransportServices();
 }

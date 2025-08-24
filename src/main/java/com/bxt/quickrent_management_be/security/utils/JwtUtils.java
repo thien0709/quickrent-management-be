@@ -24,7 +24,6 @@ public class JwtUtils {
         return generateToken(username, userId, REFRESH_TOKEN_EXPIRATION_MS);
     }
 
-    // Thêm userId vào claims của token
     private static String generateToken(String username, Long userId, long expirationMillis) throws Exception {
         JWSSigner signer = new MACSigner(SECRET);
 

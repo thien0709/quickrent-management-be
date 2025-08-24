@@ -11,8 +11,13 @@ import com.bxt.quickrent_management_be.mappers.RentalRequestMapper;
 import com.bxt.quickrent_management_be.repositories.ItemRepository;
 import com.bxt.quickrent_management_be.repositories.RentalRequestRepository;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
+import com.bxt.quickrent_management_be.security.JwtPrincipal;
 import com.bxt.quickrent_management_be.services.RentalRequestService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -83,17 +88,70 @@ public class RentalRequestServiceImpl implements RentalRequestService {
     }
 
     @Override
-    public RentalRequestResponse updateRentalRequestStatus(Long id, String status) {
-        RentalRequest existing = rentalRequestRepository.findById(id)
+    public RentalRequestResponse updateRentalRequestStatus(Long id, String newStatus, JwtPrincipal principal) {
+        RentalRequest request = rentalRequestRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Không tìm thấy RentalRequest với id: " + id));
 
-        existing.setStatus(status);
-        existing.setUpdatedAt(Instant.now());
+        User currentUser = userRepository.findById(principal.userId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found"));
 
-        RentalRequest saved = rentalRequestRepository.save(existing);
+        switch (newStatus.toUpperCase()) {
+            case "CONFIRMED":
+                if (!request.getItem().getOwner().getId().equals(currentUser.getId())) {
+                    throw new BusinessException(ErrorCode.INSUFFICIENT_PERMISSIONS, "Chỉ chủ sở hữu mới có quyền xác nhận yêu cầu.");
+                }
+                if (!"PENDING".equals(request.getStatus())) {
+                    throw new BusinessException(ErrorCode.INVALID_REQUEST, "Chỉ có thể xác nhận các yêu cầu đang chờ.");
+                }
+                request.setStatus("CONFIRMED");
+                Item item = request.getItem();
+                item.setAvailabilityStatus("RENTED");
+                itemRepository.save(item);
+                List<RentalRequest> conflictingRequests = rentalRequestRepository.findConflictingRequests(
+                        item.getId(),
+                        request.getId(),
+                        request.getRentalStartTime(),
+                        request.getRentalEndTime()
+                );
+                conflictingRequests.forEach(req -> req.setStatus("REJECTED"));
+                rentalRequestRepository.saveAll(conflictingRequests);
+                // TODO: Gửi notification cho các user bị từ chối
+                break;
+
+            case "CANCELLED":
+                if (!request.getRenter().getId().equals(currentUser.getId())) {
+                    throw new BusinessException(ErrorCode.INSUFFICIENT_PERMISSIONS, "Bạn không có quyền hủy yêu cầu này.");
+                }
+                if (!"PENDING".equals(request.getStatus()) && !"CONFIRMED".equals(request.getStatus())) {
+                    throw new BusinessException(ErrorCode.INVALID_REQUEST, "Không thể hủy yêu cầu ở trạng thái này.");
+                }
+                request.setStatus("CANCELLED");
+                // Nếu hủy khi đã CONFIRMED, cần cập nhật lại item thành AVAILABLE
+                if ("CONFIRMED".equals(request.getStatus())) {
+                    request.getItem().setAvailabilityStatus("AVAILABLE");
+                }
+                break;
+
+            case "COMPLETED":
+                if (!request.getItem().getOwner().getId().equals(currentUser.getId())) {
+                    throw new BusinessException(ErrorCode.INSUFFICIENT_PERMISSIONS, "Chỉ chủ sở hữu mới có quyền hoàn thành yêu cầu.");
+                }
+                if (!"CONFIRMED".equals(request.getStatus())) {
+                    throw new BusinessException(ErrorCode.INVALID_REQUEST, "Yêu cầu phải được xác nhận trước khi hoàn thành.");
+                }
+                request.setStatus("COMPLETED");
+                request.getItem().setAvailabilityStatus("AVAILABLE");
+                break;
+
+
+            default:
+                throw new BusinessException(ErrorCode.INVALID_REQUEST, "Trạng thái cập nhật không hợp lệ: " + newStatus);
+        }
+
+        request.setUpdatedAt(Instant.now());
+        RentalRequest saved = rentalRequestRepository.save(request);
         return rentalRequestMapper.toResponse(saved);
     }
-
 
     @Override
     public void deleteRentalRequest(Long id) {
@@ -104,13 +162,30 @@ public class RentalRequestServiceImpl implements RentalRequestService {
     }
 
     @Override
-    public List<RentalRequestResponse> getRentalRequestByUser(Long id) {
+    public Page<RentalRequestResponse> getRentalRequestByUser(Long id, int page, int size) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "Không tìm thấy người dùng với id: " + id));
 
-        List<RentalRequest> rentalRequests = rentalRequestRepository.findByRenter(user);
-        return rentalRequestMapper.toResponseList(rentalRequests);
+        // Tạo đối tượng Pageable để phân trang và sắp xếp
+        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+
+        Page<RentalRequest> rentalRequestPage = rentalRequestRepository.findByItemOwner(user, pageable);
+
+        // Dùng map để chuyển đổi Page<Entity> sang Page<DTO>
+        return rentalRequestPage.map(rentalRequestMapper::toResponse);
     }
 
+    @Override
+    public Page<RentalRequestResponse> getRentalRequestByRenterUser(Long renterId, int page, int size) {
+        User renter = userRepository.findById(renterId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "Không tìm thấy người dùng với id: " + renterId));
+
+        // Tạo đối tượng Pageable
+        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+
+        Page<RentalRequest> rentalRequestPage = rentalRequestRepository.findByRenter(renter, pageable);
+
+        return rentalRequestPage.map(rentalRequestMapper::toResponse);
+    }
 
 }

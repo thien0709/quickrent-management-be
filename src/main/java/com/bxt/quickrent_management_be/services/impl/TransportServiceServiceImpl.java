@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.List;
 
 @Service
 @Transactional
@@ -93,5 +94,11 @@ public class TransportServiceServiceImpl implements TransportServiceService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Transport service not found with id: " + id));
         transportServiceRepository.delete(transportService);
 
+    }
+
+    @Override
+    public List<TransportServiceResponse> getAllTransportServices() {
+        List<TransportService> services = transportServiceRepository.findAll();
+        return transportServiceMapper.toResponseList(services);
     }
 }

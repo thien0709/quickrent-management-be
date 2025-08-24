@@ -6,6 +6,8 @@ import com.bxt.quickrent_management_be.entities.TransportService;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
+import java.util.List;
+
 @Mapper(componentModel = "spring")
 public interface TransportServiceMapper {
 
@@ -16,4 +18,6 @@ public interface TransportServiceMapper {
 
     @Mapping(target = "driverId" , source = "driver.id")
     TransportServiceResponse toResponse(TransportService transportService);
+
+    List<TransportServiceResponse> toResponseList(List<TransportService> services);
 }
