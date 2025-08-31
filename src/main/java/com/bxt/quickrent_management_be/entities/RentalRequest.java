@@ -2,7 +2,6 @@ package com.bxt.quickrent_management_be.entities;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
@@ -45,10 +44,13 @@ public class RentalRequest {
     @Column(name = "total_price", nullable = false, precision = 10, scale = 2)
     private BigDecimal totalPrice;
 
-    @Size(max = 255)
     @ColumnDefault("'PENDING'")
     @Column(name = "status")
     private String status;
+
+    @ColumnDefault("'CASH'")
+    @Column(name = "payment_method")
+    private String paymentMethod;
 
     @Column(name = "lat_from", precision = 10, scale = 8)
     private BigDecimal latFrom;

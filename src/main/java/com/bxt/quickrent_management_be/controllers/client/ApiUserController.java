@@ -81,19 +81,13 @@ public class ApiUserController {
         }
 
         try {
-            String refreshToken = authorizationHeader.substring(7); // Lấy phần token
-
-            // 2. Lấy toàn bộ claims từ token. Phương thức này đã bao gồm cả việc xác thực (validate)
+            String refreshToken = authorizationHeader.substring(7);
             JWTClaimsSet claims = JwtUtils.getClaimsFromToken(refreshToken);
-
-            // Nếu claims là null, nghĩa là token không hợp lệ hoặc đã hết hạn
             if (claims == null) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Refresh token is invalid or expired.");
             }
             String username = claims.getSubject();
-            Long userId = claims.getLongClaim("userId"); // Quan trọng: Lấy userId từ claim
-
-            // Kiểm tra xem userId có tồn tại không
+            Long userId = claims.getLongClaim("userId");
             if (userId == null) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid token: Missing userId claim.");
             }
@@ -104,8 +98,6 @@ public class ApiUserController {
             return ResponseEntity.ok(Map.of("accessToken", newAccessToken));
 
         } catch (Exception e) {
-            // Ghi lại lỗi (log the error) ở đây để debug sẽ tốt hơn
-            // log.error("Error during token refresh: {}", e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("An error occurred while processing the token.");
         }
     }
@@ -133,6 +125,12 @@ public class ApiUserController {
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", "Đã xảy ra lỗi khi cập nhật vị trí"));
         }
+    }
+
+    @GetMapping("/users/{id}")
+    public ResponseEntity<?> getUserNameById(@PathVariable Long id) {
+        UserResponse userName = userService.getUserNameById(id);
+        return ResponseEntity.ok(userName);
     }
 
 

@@ -10,6 +10,7 @@ import com.bxt.quickrent_management_be.exception.ErrorCode;
 import com.bxt.quickrent_management_be.mappers.RentalTransactionMapper;
 import com.bxt.quickrent_management_be.repositories.RentalRequestRepository;
 import com.bxt.quickrent_management_be.repositories.RentalTransactionRepository;
+import com.bxt.quickrent_management_be.security.JwtPrincipal;
 import com.bxt.quickrent_management_be.services.ItemService;
 import com.bxt.quickrent_management_be.services.RentalTransactionService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -103,6 +104,43 @@ public class RentalTransactionServiceImpl implements RentalTransactionService {
         } while (rentalTransactionRepository.existsByTransactionCode(code));
 
         return code;
+    }
+
+
+    @Override
+    public RentalTransactionResponse getRentalTransactionByRequestId(Long requestId) {
+        RentalRequest rentalRequest = rentalRequestRepository.findById(requestId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "RentalRequest not found with id: " + requestId));
+
+        return rentalTransactionRepository.findByRentalRequest(rentalRequest)
+                .map(rentalTransactionMapper::toResponse)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Transaction not found for request id: " + requestId));
+    }
+
+    @Override
+    public RentalTransactionResponse confirmPickupAndUpdateStatus(Long transactionId, String newStatus, JwtPrincipal principal) {
+        RentalTransaction transaction = rentalTransactionRepository.findById(transactionId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Giao dịch không tồn tại: " + transactionId));
+
+        Long currentUserId = principal.userId();
+        Long renterId = transaction.getRentalRequest().getRenter().getId();
+        Long ownerId = transaction.getRentalRequest().getItem().getOwner().getId();
+
+        if (!currentUserId.equals(renterId) && !currentUserId.equals(ownerId)) {
+            throw new BusinessException(ErrorCode.INSUFFICIENT_PERMISSIONS, "Bạn không có quyền xác nhận giao dịch này.");
+        }
+
+        if (currentUserId.equals(ownerId) && !"PAID".equalsIgnoreCase(newStatus)) {
+            throw new BusinessException(ErrorCode.INSUFFICIENT_PERMISSIONS, "Chủ cho thuê chỉ được xác nhận thanh toán thành công.");
+        }
+
+        if (currentUserId.equals(renterId) && "PAID".equalsIgnoreCase(newStatus)) {
+            throw new BusinessException(ErrorCode.INSUFFICIENT_PERMISSIONS, "Người thuê không được xác nhận thanh toán.");
+        }
+
+        transaction.setPaymentStatus(newStatus.toUpperCase());
+        RentalTransaction saved = rentalTransactionRepository.save(transaction);
+        return rentalTransactionMapper.toResponse(saved);
     }
 
 }
