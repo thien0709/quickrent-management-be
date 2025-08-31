@@ -16,5 +16,7 @@ public class RentalRequestRequest {
     private BigDecimal latTo;
     private BigDecimal lngTo;
     private String status;
+    private String paymentMethod;
+
 
 }

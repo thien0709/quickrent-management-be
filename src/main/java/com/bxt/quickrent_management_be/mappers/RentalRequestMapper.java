@@ -17,6 +17,7 @@ public interface RentalRequestMapper {
     @Mapping(target = "updatedAt", ignore = true)
     @Mapping(target = "renter" ,ignore = true)
     @Mapping(target = "item", ignore = true)
+    @Mapping(target = "paymentMethod", ignore = true)
     @Mapping(target = "latFrom", ignore = true)
     @Mapping(target = "lngFrom", ignore = true)
     RentalRequest toEntity(RentalRequestRequest requestDto);

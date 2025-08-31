@@ -12,10 +12,9 @@ import java.util.Date;
 
 public class JwtUtils {
     private static final String SECRET = "12345678901234567890123456789012"; // 32 ký tự
-    private static final long ACCESS_TOKEN_EXPIRATION_MS = 15 * 60 * 1000; // 15 phút
+    private static final long ACCESS_TOKEN_EXPIRATION_MS = 60 * 60 * 1000; // 15 phút
     private static final long REFRESH_TOKEN_EXPIRATION_MS = 7 * 24 * 60 * 60 * 1000; // 7 ngày
 
-    // Sửa đổi phương thức generate để nhận thêm userId
     public static String generateAccessToken(String username, Long userId) throws Exception {
         return generateToken(username, userId, ACCESS_TOKEN_EXPIRATION_MS);
     }

@@ -39,30 +39,31 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String token = authHeader.substring(7);
         try {
-            // SỬA ĐỔI TỪ ĐÂY
-            JWTClaimsSet claims = JwtUtils.getClaimsFromToken(token); // Lấy toàn bộ claims
+            JWTClaimsSet claims = JwtUtils.getClaimsFromToken(token);
 
-            if (claims != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+            if (claims == null) {
+                 SecurityContextHolder.clearContext();
+                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Token is invalid or expired");
+                return;
+            }
+
+            if (SecurityContextHolder.getContext().getAuthentication() == null) {
                 String username = claims.getSubject();
-                Long userId = claims.getLongClaim("userId"); // Lấy userId từ claims
+                Long userId = claims.getLongClaim("userId");
 
-                // Tạo đối tượng JwtPrincipal
                 JwtPrincipal principal = new JwtPrincipal(userId, username);
 
-                // Tạo đối tượng Authentication với principal ĐÚNG
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(
-                                principal, // Sử dụng principal tùy chỉnh
+                                principal,
                                 null,
-                                Collections.emptyList() // Hoặc authorities nếu có
+                                Collections.emptyList()
                         );
                 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             }
         } catch (Exception e) {
-            // Ghi log lỗi ở đây sẽ tốt hơn
-            // logger.error("Cannot set user authentication: {}", e);
-            SecurityContextHolder.clearContext(); // Dọn dẹp context khi có lỗi
+            SecurityContextHolder.clearContext();
             response.sendError(HttpServletResponse.SC_UNAUTHORIZED, e.getMessage());
             return;
         }

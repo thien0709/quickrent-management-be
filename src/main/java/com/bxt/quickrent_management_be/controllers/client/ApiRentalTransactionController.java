@@ -7,11 +7,13 @@ import com.bxt.quickrent_management_be.dto.request.RentalTransactionRequest;
 import com.bxt.quickrent_management_be.dto.request.TransactionImageRequest;
 import com.bxt.quickrent_management_be.entities.RentalTransaction;
 import com.bxt.quickrent_management_be.entities.TransactionsImage;
+import com.bxt.quickrent_management_be.security.JwtPrincipal;
 import com.bxt.quickrent_management_be.services.RentalTransactionService;
 import com.bxt.quickrent_management_be.services.TransactionImageService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -49,6 +51,7 @@ public class ApiRentalTransactionController {
         RentalTransactionResponse rentalTransaction = rentalTransactionService.getRentalTransactionById(id);
         return ResponseEntity.ok(rentalTransaction);
     }
+
     @DeleteMapping("/rental-transactions/{id}")
     public ResponseEntity<?> deleteRentalTransaction(@PathVariable Long id) {
         rentalTransactionService.deleteRentalTransaction(id);
@@ -80,4 +83,17 @@ public class ApiRentalTransactionController {
         return ResponseEntity.ok(Map.of("message", "Xóa hình ảnh giao dịch thành công"));
     }
 
+    @GetMapping("/rental-transactions/by-request/{requestId}")
+    public ResponseEntity<RentalTransactionResponse> getRentalTransactionByRequestId(@PathVariable Long requestId) {
+        RentalTransactionResponse rentalTransaction = rentalTransactionService.getRentalTransactionByRequestId(requestId);
+        return ResponseEntity.ok(rentalTransaction);
+    }
+    @PatchMapping("/rental-transactions/{id}/confirm-pickup")
+    public ResponseEntity<RentalTransactionResponse> confirmPickup(
+            @PathVariable Long id,
+            @RequestParam String status,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        RentalTransactionResponse updated = rentalTransactionService.confirmPickupAndUpdateStatus(id, status, principal);
+        return ResponseEntity.ok(updated);
+    }
 }

@@ -2,17 +2,21 @@ package com.bxt.quickrent_management_be.services.impl;
 
 import com.bxt.quickrent_management_be.dto.reponse.RentalRequestResponse;
 import com.bxt.quickrent_management_be.dto.request.RentalRequestRequest;
+import com.bxt.quickrent_management_be.dto.request.RentalTransactionRequest;
 import com.bxt.quickrent_management_be.entities.Item;
 import com.bxt.quickrent_management_be.entities.RentalRequest;
+import com.bxt.quickrent_management_be.entities.RentalTransaction;
 import com.bxt.quickrent_management_be.entities.User;
 import com.bxt.quickrent_management_be.exception.BusinessException;
 import com.bxt.quickrent_management_be.exception.ErrorCode;
 import com.bxt.quickrent_management_be.mappers.RentalRequestMapper;
 import com.bxt.quickrent_management_be.repositories.ItemRepository;
 import com.bxt.quickrent_management_be.repositories.RentalRequestRepository;
+import com.bxt.quickrent_management_be.repositories.RentalTransactionRepository;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
 import com.bxt.quickrent_management_be.security.JwtPrincipal;
 import com.bxt.quickrent_management_be.services.RentalRequestService;
+import com.bxt.quickrent_management_be.services.RentalTransactionService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -35,11 +39,17 @@ public class RentalRequestServiceImpl implements RentalRequestService {
 
     @Autowired
     private UserRepository userRepository;
+
     @Autowired
     private ItemRepository itemRepository;
 
     @Autowired
     private RentalRequestMapper rentalRequestMapper;
+
+    @Autowired
+    private RentalTransactionService rentalTransactionService;
+    @Autowired
+    private RentalTransactionRepository rentalTransactionRepository;
 
     @Override
     public RentalRequestResponse createRentalRequest(RentalRequestRequest requestDto,Long userId) {
@@ -60,6 +70,7 @@ public class RentalRequestServiceImpl implements RentalRequestService {
         rentalRequest.setLatFrom(item.getOwner().getLatitude());
         rentalRequest.setLngFrom(item.getOwner().getLongitude());
         rentalRequest.setCreatedAt(Instant.now());
+        rentalRequest.setPaymentMethod(requestDto.getPaymentMethod());
 
         RentalRequest savedRequest = rentalRequestRepository.save(rentalRequest);
         return rentalRequestMapper.toResponse(savedRequest);
@@ -103,10 +114,20 @@ public class RentalRequestServiceImpl implements RentalRequestService {
                 if (!"PENDING".equals(request.getStatus())) {
                     throw new BusinessException(ErrorCode.INVALID_REQUEST, "Chỉ có thể xác nhận các yêu cầu đang chờ.");
                 }
+
                 request.setStatus("CONFIRMED");
                 Item item = request.getItem();
                 item.setAvailabilityStatus("RENTED");
-                itemRepository.save(item);
+
+                RentalTransaction newTransaction = new RentalTransaction();
+                newTransaction.setRentalRequest(request);
+                newTransaction.setTransactionCode(rentalTransactionService.generateTransactionCode());
+                newTransaction.setPaymentMethod(request.getPaymentMethod());
+                newTransaction.setPaymentStatus("PENDING");
+                newTransaction.setAmount(request.getTotalPrice());
+                newTransaction.setDepositAmount(item.getDepositAmount());
+                newTransaction.setCreatedAt(Instant.now());
+                rentalTransactionRepository.save(newTransaction);
                 List<RentalRequest> conflictingRequests = rentalRequestRepository.findConflictingRequests(
                         item.getId(),
                         request.getId(),
@@ -114,21 +135,23 @@ public class RentalRequestServiceImpl implements RentalRequestService {
                         request.getRentalEndTime()
                 );
                 conflictingRequests.forEach(req -> req.setStatus("REJECTED"));
+
+                itemRepository.save(item);
                 rentalRequestRepository.saveAll(conflictingRequests);
-                // TODO: Gửi notification cho các user bị từ chối
                 break;
 
             case "CANCELLED":
-                if (!request.getRenter().getId().equals(currentUser.getId())) {
+                String oldStatus = request.getStatus();
+                if (!request.getRenter().getId().equals(currentUser.getId()) && !request.getItem().getOwner().getId().equals(currentUser.getId())) {
                     throw new BusinessException(ErrorCode.INSUFFICIENT_PERMISSIONS, "Bạn không có quyền hủy yêu cầu này.");
                 }
-                if (!"PENDING".equals(request.getStatus()) && !"CONFIRMED".equals(request.getStatus())) {
+                if (!"PENDING".equals(oldStatus) && !"CONFIRMED".equals(oldStatus)) {
                     throw new BusinessException(ErrorCode.INVALID_REQUEST, "Không thể hủy yêu cầu ở trạng thái này.");
                 }
                 request.setStatus("CANCELLED");
-                // Nếu hủy khi đã CONFIRMED, cần cập nhật lại item thành AVAILABLE
-                if ("CONFIRMED".equals(request.getStatus())) {
+                if ("CONFIRMED".equals(oldStatus)) {
                     request.getItem().setAvailabilityStatus("AVAILABLE");
+                    itemRepository.save(request.getItem());
                 }
                 break;
 
@@ -141,8 +164,18 @@ public class RentalRequestServiceImpl implements RentalRequestService {
                 }
                 request.setStatus("COMPLETED");
                 request.getItem().setAvailabilityStatus("AVAILABLE");
+                itemRepository.save(request.getItem());
                 break;
 
+            case "REJECTED":
+                if (!request.getItem().getOwner().getId().equals(currentUser.getId())) {
+                    throw new BusinessException(ErrorCode.INSUFFICIENT_PERMISSIONS, "Chỉ chủ sở hữu mới có quyền từ chối yêu cầu.");
+                }
+                if (!"PENDING".equals(request.getStatus())) {
+                    throw new BusinessException(ErrorCode.INVALID_REQUEST, "Chỉ có thể từ chối các yêu cầu đang chờ.");
+                }
+                request.setStatus("REJECTED");
+                break;
 
             default:
                 throw new BusinessException(ErrorCode.INVALID_REQUEST, "Trạng thái cập nhật không hợp lệ: " + newStatus);
@@ -165,13 +198,9 @@ public class RentalRequestServiceImpl implements RentalRequestService {
     public Page<RentalRequestResponse> getRentalRequestByUser(Long id, int page, int size) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "Không tìm thấy người dùng với id: " + id));
-
-        // Tạo đối tượng Pageable để phân trang và sắp xếp
         Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
 
         Page<RentalRequest> rentalRequestPage = rentalRequestRepository.findByItemOwner(user, pageable);
-
-        // Dùng map để chuyển đổi Page<Entity> sang Page<DTO>
         return rentalRequestPage.map(rentalRequestMapper::toResponse);
     }
 
@@ -179,8 +208,6 @@ public class RentalRequestServiceImpl implements RentalRequestService {
     public Page<RentalRequestResponse> getRentalRequestByRenterUser(Long renterId, int page, int size) {
         User renter = userRepository.findById(renterId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "Không tìm thấy người dùng với id: " + renterId));
-
-        // Tạo đối tượng Pageable
         Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
 
         Page<RentalRequest> rentalRequestPage = rentalRequestRepository.findByRenter(renter, pageable);

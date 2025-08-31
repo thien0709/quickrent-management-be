@@ -29,7 +29,7 @@ public class ApiTransportServiceController {
     }
 
     @PostMapping("/transport-services")
-    public ResponseEntity<?> createTransportService(@ModelAttribute TransportServiceRequest transportService) {
+    public ResponseEntity<?> createTransportService(@RequestBody TransportServiceRequest transportService) {
         TransportServiceResponse created = transportServiceService.createTransportService(transportService);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
