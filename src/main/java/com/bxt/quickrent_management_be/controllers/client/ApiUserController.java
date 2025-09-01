@@ -127,6 +127,12 @@ public class ApiUserController {
         }
     }
 
+    @GetMapping("/users/{id}/location")
+    public ResponseEntity<?> getUserLocation(@PathVariable Long id) {
+        Map<String, BigDecimal> location = userService.getUserLocation(id);
+        return ResponseEntity.ok(location);
+    }
+
     @GetMapping("/users/{id}")
     public ResponseEntity<?> getUserNameById(@PathVariable Long id) {
         UserResponse userName = userService.getUserNameById(id);

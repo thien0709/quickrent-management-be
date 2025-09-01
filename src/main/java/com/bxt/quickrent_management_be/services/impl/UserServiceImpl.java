@@ -235,6 +235,21 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    public Map<String, BigDecimal> getUserLocation(Long id) {
+        User user = userRepo.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found"));
+
+        if (user.getLatitude() == null || user.getLongitude() == null) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST, "Location data not available for this user");
+        }
+
+        return Map.of(
+                "lat", user.getLatitude(),
+                "lng", user.getLongitude()
+        );
+    }
+
+    @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         User user = userRepo.findByUsername(username)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "Invalid username"));

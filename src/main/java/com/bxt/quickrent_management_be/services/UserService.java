@@ -25,4 +25,5 @@ public interface UserService extends UserDetailsService {
     UserResponse getUserByUsername(String username);
     boolean updateLocation(Long id, Map<String, BigDecimal> location);
     UserResponse getUserNameById(Long id);
+    Map<String, BigDecimal> getUserLocation(Long id);
 }
