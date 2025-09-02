@@ -1,0 +1,85 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Manage Users</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col">
+<!-- Header -->
+<div th:replace="~{base :: header}"></div>
+
+<main class="flex-1 container mx-auto px-4 py-8">
+    <!-- Flash messages -->
+    <div th:if="${success}" class="mb-4 rounded bg-green-50 border border-green-200 text-green-800 px-4 py-3"
+         th:text="${success}"></div>
+    <div th:if="${error}" class="mb-4 rounded bg-red-50 border border-red-200 text-red-800 px-4 py-3"
+         th:text="${error}"></div>
+
+    <div class="flex items-center justify-between mb-4">
+        <h1 class="text-2xl font-semibold text-gray-800">Manage Users</h1>
+        <a th:href="@{/admin/register}"
+           class="inline-flex items-center px-4 py-2 rounded bg-blue-600 text-white hover:bg-blue-700">
+            + Create Admin/User
+        </a>
+    </div>
+
+    <div class="bg-white rounded shadow overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-50">
+            <tr>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">ID</th>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Email</th>
+                <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
+            </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-100">
+            <!-- Hàng dữ liệu -->
+            <tr th:each="u : ${users}">
+                <td class="px-4 py-3 text-sm text-gray-700" th:text="${u.id}">1</td>
+
+                <!-- Dùng fullName nếu có, fallback về email để tránh lỗi thuộc tính -->
+                <td class="px-4 py-3 text-sm text-gray-700"
+                    th:text="${u.fullName} != null ? ${u.fullName} : (${u.email} != null ? ${u.email} : '—')">
+                    John Doe
+                </td>
+
+                <td class="px-4 py-3 text-sm text-gray-700" th:text="${u.email} ?: '—'">john@demo.com</td>
+
+                <td class="px-4 py-3 text-sm">
+                    <div class="flex items-center justify-end gap-2">
+                        <a th:href="@{'/admin/manage-user/edit/' + ${u.id}}"
+                           class="px-3 py-1 rounded border text-gray-700 hover:bg-gray-50">Edit</a>
+
+                        <form th:action="@{'/admin/manage-user/block-user/' + ${u.id}}" method="post">
+                            <button type="submit"
+                                    class="px-3 py-1 rounded bg-yellow-50 text-yellow-800 border border-yellow-200 hover:bg-yellow-100">
+                                Toggle Active
+                            </button>
+                        </form>
+
+                        <form th:action="@{'/admin/manage-user/delete/' + ${u.id}}" method="post"
+                              onsubmit="return confirm('Delete this user?');">
+                            <button type="submit"
+                                    class="px-3 py-1 rounded bg-red-600 text-white hover:bg-red-700">
+                                Delete
+                            </button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+
+            <!-- Khi không có user -->
+            <tr th:if="${#lists.isEmpty(users)}">
+                <td colspan="4" class="px-4 py-6 text-center text-gray-500">No users found.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+
+<!-- Footer -->
+<div th:replace="~{base :: footer}"></div>
+</body>
+</html>

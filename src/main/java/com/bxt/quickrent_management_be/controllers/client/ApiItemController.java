@@ -62,9 +62,19 @@ public class ApiItemController {
     @PostMapping("/items/search")
     public ResponseEntity<Page<ItemResponse>> searchItems(
             @RequestBody ItemRequest request,
-            @RequestParam(defaultValue = AppConstants.DEFAULT_PAGE_NUMBER) int page
+            @RequestParam(defaultValue = AppConstants.DEFAULT_PAGE_NUMBER) int page,
+            @RequestParam(required = false) Double centerLat,
+            @RequestParam(required = false) Double centerLng,
+            @RequestParam(required = false) Double radiusKm
     ) {
-        Page<ItemResponse> result = itemService.searchItems(request, page, AppConstants.DEFAULT_PAGE_SIZE);
+        Page<ItemResponse> result = itemService.searchItems(
+                request,
+                page,
+                AppConstants.DEFAULT_PAGE_SIZE,
+                centerLat,
+                centerLng,
+                radiusKm
+        );
         return ResponseEntity.ok(result);
     }
 

@@ -3,15 +3,16 @@ package com.bxt.quickrent_management_be.controllers.server;
 import com.bxt.quickrent_management_be.dto.reponse.RegisterResponse;
 import com.bxt.quickrent_management_be.dto.reponse.UserResponse;
 import com.bxt.quickrent_management_be.dto.request.RegisterRequest;
-import com.bxt.quickrent_management_be.services.CloudinaryService;
 import com.bxt.quickrent_management_be.services.UserService;
-import jakarta.servlet.http.HttpSession;
-import org.springframework.beans.factory.annotation.Autowired;
+import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.security.Principal;
 import java.util.List;
 import java.util.Map;
 
@@ -19,65 +20,91 @@ import java.util.Map;
 @RequestMapping("/admin")
 public class UserController {
 
-    @Autowired
-    private UserService userService;
+    private final UserService userService;
+    public UserController(UserService userService) {
+        this.userService = userService;
+    }
 
-    @Autowired
-    private CloudinaryService cloudinaryService;
+
+    @GetMapping({"", "/"})
+    public String root() {
+        return "redirect:/admin/dashboard";
+    }
+
+    @GetMapping("/dashboard")
+    public String dashboard(Model model, Principal principal) {
+        model.addAttribute("pageTitle", "Admin Dashboard");
+        model.addAttribute("displayName", principal != null ? principal.getName() : "Admin");
+        model.addAttribute("totalUsers", 0);
+        model.addAttribute("totalItems", 0);
+        model.addAttribute("totalOrders", 0);
+        model.addAttribute("totalTransports", 0);
+        return "pages/dashboard";
+    }
 
     @GetMapping("/login")
     public String loginView() {
         return "pages/login";
     }
 
-
     @GetMapping("/register")
     public String registerForm(Model model) {
-        model.addAttribute("registerRequest", new RegisterRequest());
+        if (!model.containsAttribute("registerRequest")) {
+            model.addAttribute("registerRequest", new RegisterRequest());
+        }
         return "pages/register";
     }
 
-
     @PostMapping("/register")
     public String registerSubmit(
-            @ModelAttribute RegisterRequest registerRequest,
+            @Valid @ModelAttribute("registerRequest") RegisterRequest registerRequest,
+            BindingResult bindingResult,
             @RequestParam(value = "avatar", required = false) MultipartFile avatar,
-            HttpSession session
+            RedirectAttributes redirect
     ) {
+        if (bindingResult.hasErrors()) {
+            redirect.addFlashAttribute("org.springframework.validation.BindingResult.registerRequest", bindingResult);
+            redirect.addFlashAttribute("registerRequest", registerRequest);
+            return "redirect:/admin/register";
+        }
+
         RegisterResponse result = userService.addUser(registerRequest, avatar);
         if (result == null) {
-            session.setAttribute("error", "Đăng ký không thành công. Vui lòng thử lại.");
-            return "redirect:/register";
+            redirect.addFlashAttribute("error", "Đăng ký không thành công. Vui lòng thử lại.");
+            return "redirect:/admin/register";
         }
-        return "redirect:/manage-user";
+
+        redirect.addFlashAttribute("success", "Tạo tài khoản thành công.");
+        return "redirect:/admin/manage-user";
     }
 
-    // Trang quản lý user
     @GetMapping("/manage-user")
     public String manageUserView(@RequestParam Map<String, String> params, Model model) {
         List<UserResponse> users = userService.getUsers(params);
-        model.addAttribute("users", users);
-        model.addAttribute("params", params);
-        return "manage_user";
+        model.addAttribute("users", users != null ? users : List.of());
+         model.addAttribute("params", params);
+        return "pages/manage_user";
     }
 
-    // Xóa user
     @PostMapping("/manage-user/delete/{id}")
-    public String deleteUser(@PathVariable("id") Long id) {
+    public String deleteUser(@PathVariable("id") Long id, RedirectAttributes redirect) {
         boolean success = userService.deleteUser(id);
         if (success) {
-            return "redirect:/manage-user";
+            redirect.addFlashAttribute("success", "Đã xóa người dùng #" + id);
+        } else {
+            redirect.addFlashAttribute("error", "Không thể xóa người dùng #" + id);
         }
-        return "error"; // trả về trang lỗi nếu xóa thất bại
+        return "redirect:/admin/manage-user";
     }
 
-    // Khóa user
     @PostMapping("/manage-user/block-user/{id}")
-    public String blockUser(@PathVariable("id") Long id) {
+    public String blockUser(@PathVariable("id") Long id, RedirectAttributes redirect) {
         boolean blockedUser = userService.blockUser(id);
         if (blockedUser) {
-            return "redirect:/manage-user";
+            redirect.addFlashAttribute("success", "Đã khóa người dùng #" + id);
+        } else {
+            redirect.addFlashAttribute("error", "Không thể khóa người dùng #" + id);
         }
-        return "error"; // trả về trang lỗi nếu không khóa được
+        return "redirect:/admin/manage-user";
     }
 }

@@ -9,7 +9,14 @@ import java.util.List;
 
 
 public interface ItemService {
-    Page<ItemResponse> searchItems(ItemRequest request, int page, int size);
+    Page<ItemResponse> searchItems(
+            ItemRequest request,
+            int page,
+            int size,
+            Double centerLat,
+            Double centerLng,
+            Double radiusKm
+    );
     ItemResponse addItem(ItemRequest req, List<MultipartFile> images, Long userId);
     ItemResponse editItem(Long id, ItemRequest item);
     void deleteItem(Long id);

@@ -1,0 +1,62 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Edit User</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col">
+<div th:replace="~{base :: header}"></div>
+
+<main class="flex-1 container mx-auto px-4 py-8">
+    <a th:href="@{/admin/manage-user}" class="text-sm text-blue-600 hover:underline">&larr; Back</a>
+
+    <div class="bg-white rounded shadow p-6 mt-4 max-w-2xl">
+        <h1 class="text-xl font-semibold mb-4">Edit User</h1>
+
+        <div th:if="${error}" class="mb-4 bg-red-50 text-red-700 border border-red-200 px-4 py-3 rounded"
+             th:text="${error}"></div>
+        <div th:if="${success}" class="mb-4 bg-green-50 text-green-700 border border-green-200 px-4 py-3 rounded"
+             th:text="${success}"></div>
+
+        <form th:action="@{|/admin/manage-user/${user.id}/update|}" method="post" class="space-y-4">
+            <div>
+                <label class="block text-sm text-gray-600 mb-1">Full name</label>
+                <input type="text" name="fullName" th:value="${user.fullName}" required
+                       class="border rounded w-full px-3 py-2"/>
+            </div>
+
+            <div>
+                <label class="block text-sm text-gray-600 mb-1">Email</label>
+                <input type="email" name="email" th:value="${user.email}" required
+                       class="border rounded w-full px-3 py-2"/>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm text-gray-600 mb-1">Role</label>
+                    <select name="role" class="border rounded w-full px-3 py-2" th:value="${user.role}">
+                        <option value="USER"   th:selected="${user.role == 'USER'}">USER</option>
+                        <option value="ADMIN"  th:selected="${user.role == 'ADMIN'}">ADMIN</option>
+                        <option value="MOD"    th:selected="${user.role == 'MOD'}">MOD</option>
+                    </select>
+                </div>
+                <div class="flex items-end">
+                    <label class="inline-flex items-center gap-2">
+                        <input type="checkbox" name="active" th:checked="${user.active}"/>
+                        <span>Active</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="pt-2 flex gap-3">
+                <button type="submit" class="px-4 py-2 rounded bg-blue-600 text-white hover:bg-blue-700">Save</button>
+                <a th:href="@{/admin/manage-user}" class="px-4 py-2 rounded bg-gray-200 hover:bg-gray-300">Cancel</a>
+            </div>
+        </form>
+    </div>
+</main>
+
+<div th:replace="~{base :: footer}"></div>
+</body>
+</html>

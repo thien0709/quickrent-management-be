@@ -1,41 +1,29 @@
 <!doctype html>
 <html xmlns:th="http://www.thymeleaf.org"
-      xmlns:sec="http://www.thymeleaf.org/thymeleaf-extras-springsecurity6">
+      xmlns:sec="http://www.thymeleaf.org/thymeleaf-extras-springsecurity6" lang="vi">
 <head>
   <meta charset="UTF-8">
-  <title>Admin Panel | Apartment Management</title>
+  <title th:text="${pageTitle} ?: 'Admin Panel'">Admin Panel</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            primary: '#3B82F6',
-            secondary: '#64748B',
-            accent: '#F59E0B'
-          }
-        }
-      }
+      theme: { extend: { colors: { primary:'#3B82F6', secondary:'#64748B', accent:'#F59E0B' } } }
     };
   </script>
 </head>
 <body class="bg-gray-100 min-h-screen flex flex-col font-sans">
 
-<!-- 🔷 HEADER -->
+<!-- 🔷 HEADER FRAGMENT -->
 <header th:fragment="header" class="bg-white shadow-md">
   <nav class="container mx-auto px-4 py-4 flex justify-between items-center">
-    <!-- Logo -->
-    <a href="/" class="flex items-center space-x-2 text-primary font-bold text-lg">
+    <a th:href="@{/admin}" class="flex items-center space-x-2 text-primary font-bold text-lg">
       <div class="bg-gradient-to-r from-blue-500 to-purple-600 w-8 h-8 flex items-center justify-center rounded-md text-white text-sm font-bold">AM</div>
       <span>Apartment Management</span>
     </a>
 
-    <!-- Desktop Nav -->
     <div class="hidden md:flex items-center space-x-6">
-      <a th:href="@{/}" class="text-gray-700 hover:text-primary text-sm font-medium">Home</a>
-      <a th:href="@{/statistics}" class="text-gray-700 hover:text-primary text-sm font-medium">Statistics</a>
-
-      <!-- Features Dropdown -->
+      <a th:href="@{/admin/dashboard}" class="text-gray-700 hover:text-primary text-sm font-medium">Dashboard</a>
       <div class="relative group">
         <button class="flex items-center text-gray-700 hover:text-primary text-sm font-medium space-x-1">
           <span>Features</span>
@@ -44,12 +32,11 @@
           </svg>
         </button>
         <div class="absolute left-0 mt-2 w-56 bg-white rounded shadow-md opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50">
-          <a th:href="@{/manage-user}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Manage User</a>
+          <a th:href="@{/admin/manage-user}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Manage User</a>
         </div>
       </div>
     </div>
 
-    <!-- Auth Buttons -->
     <div class="flex items-center space-x-4">
       <div sec:authorize="!isAuthenticated()">
         <a th:href="@{/admin/login}" class="bg-primary text-white px-4 py-2 rounded hover:bg-blue-700 text-sm">Login</a>
@@ -59,7 +46,6 @@
       </div>
     </div>
 
-    <!-- Mobile toggle -->
     <button id="menuToggle" class="md:hidden text-gray-700 focus:outline-none">
       <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
@@ -67,25 +53,23 @@
     </button>
   </nav>
 
-  <!-- Mobile Nav -->
   <div id="mobileMenu" class="hidden md:hidden bg-white border-t px-4 py-4">
-    <a th:href="@{/}" class="block py-2 text-gray-700 hover:text-primary">Home</a>
-    <a th:href="@{/statistics}" class="block py-2 text-gray-700 hover:text-primary">Statistics</a>
-    <a th:href="@{/manage-user}" class="block py-2 text-gray-700 hover:text-primary">Manage User</a>
+    <a th:href="@{/admin/dashboard}" class="block py-2 text-gray-700 hover:text-primary">Dashboard</a>
+    <a th:href="@{/admin/manage-user}" class="block py-2 text-gray-700 hover:text-primary">Manage User</a>
   </div>
 </header>
 
-<!-- 🔶 MAIN CONTENT -->
-<main class="flex-1 container mx-auto px-4 py-8" th:fragment="content">
-  <h1 class="text-2xl font-semibold text-gray-800">Welcome to Admin Dashboard</h1>
-</main>
-
-<!-- 🔻 FOOTER -->
-<footer th:fragment="footer" class="bg-white shadow-inner border-t py-4">
+<!-- 🔻 FOOTER FRAGMENT -->
+<footer th:fragment="footer" class="bg-white shadow-inner border-t py-4 mt-auto">
   <div class="container mx-auto text-center text-sm text-gray-500">
     © <span th:text="${#dates.format(#dates.createNow(), 'yyyy')}">2025</span> Apartment Management. All rights reserved.
   </div>
 </footer>
 
+<script>
+  const btn = document.getElementById('menuToggle');
+  const menu = document.getElementById('mobileMenu');
+  if (btn && menu) btn.addEventListener('click', () => menu.classList.toggle('hidden'));
+</script>
 </body>
 </html>

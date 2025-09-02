@@ -19,6 +19,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -121,15 +122,23 @@ public class ItemServiceImpl implements ItemService {
     }
 
     @Override
-    public Page<ItemResponse> searchItems(ItemRequest request, int page, int size) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
-        Page<Item> itemPage = itemRepository.findAll(ItemSpecification.filterByRequest(request), pageable);
+    public Page<ItemResponse> searchItems(
+            ItemRequest request,
+            int page,
+            int size,
+            Double centerLat,
+            Double centerLng,
+            Double radiusKm
+    ) {
+        Pageable pageable = PageRequest.of(page, size);
 
-        return itemPage.map(item -> {
-            ItemResponse response = itemMapper.toResponse(item);
-            response.setImagePrimary(item.getImagePrimary());
-            return response;
-        });
+        Specification<Item> spec = Specification.allOf(
+                ItemSpecification.filterByRequest(request),
+                ItemSpecification.withinBoundingBox(centerLat, centerLng, radiusKm)
+        );
+
+        Page<Item> items = itemRepository.findAll(spec, pageable);
+        return items.map(itemMapper::toResponse);
     }
 
 
