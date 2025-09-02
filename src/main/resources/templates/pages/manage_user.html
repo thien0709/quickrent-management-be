@@ -1,3 +1,4 @@
+<!-- File: src/main/resources/templates/pages/manage_user.html -->
 <!doctype html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
@@ -5,81 +6,203 @@
     <title>Manage Users</title>
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-gray-100 min-h-screen flex flex-col">
+<body class="bg-gray-100 min-h-screen">
 <!-- Header -->
 <div th:replace="~{base :: header}"></div>
 
-<main class="flex-1 container mx-auto px-4 py-8">
-    <!-- Flash messages -->
-    <div th:if="${success}" class="mb-4 rounded bg-green-50 border border-green-200 text-green-800 px-4 py-3"
-         th:text="${success}"></div>
-    <div th:if="${error}" class="mb-4 rounded bg-red-50 border border-red-200 text-red-800 px-4 py-3"
-         th:text="${error}"></div>
+<main class="container mx-auto px-4 py-6">
 
-    <div class="flex items-center justify-between mb-4">
-        <h1 class="text-2xl font-semibold text-gray-800">Manage Users</h1>
-        <a th:href="@{/admin/register}"
-           class="inline-flex items-center px-4 py-2 rounded bg-blue-600 text-white hover:bg-blue-700">
-            + Create Admin/User
-        </a>
-    </div>
+    <!-- Flash -->
+    <div th:if="${success}" class="mb-4 p-3 rounded bg-green-50 text-green-700" th:text="${success}"></div>
+    <div th:if="${error}" class="mb-4 p-3 rounded bg-red-50 text-red-700" th:text="${error}"></div>
 
-    <div class="bg-white rounded shadow overflow-x-auto">
-        <table class="min-w-full divide-y divide-gray-200">
-            <thead class="bg-gray-50">
-            <tr>
-                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">ID</th>
-                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
-                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Email</th>
-                <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
-            </tr>
-            </thead>
-            <tbody class="bg-white divide-y divide-gray-100">
-            <!-- Hàng dữ liệu -->
-            <tr th:each="u : ${users}">
-                <td class="px-4 py-3 text-sm text-gray-700" th:text="${u.id}">1</td>
+    <div class="bg-white rounded shadow p-4">
+        <div class="flex items-center justify-between mb-4">
+            <h1 class="text-lg font-semibold">Quản lý người dùng</h1>
+            <a th:href="@{/admin/register}" class="px-3 py-2 bg-blue-600 text-white rounded text-sm">+ Tạo tài khoản</a>
+        </div>
 
-                <!-- Dùng fullName nếu có, fallback về email để tránh lỗi thuộc tính -->
-                <td class="px-4 py-3 text-sm text-gray-700"
-                    th:text="${u.fullName} != null ? ${u.fullName} : (${u.email} != null ? ${u.email} : '—')">
-                    John Doe
-                </td>
+        <!-- Bộ lọc (GET) -->
+        <form id="filterForm" method="get" th:action="@{/admin/manage-user}" class="flex flex-wrap items-end gap-3 mb-4">
+            <div>
+                <label class="block text-xs text-gray-600 mb-1">Role</label>
+                <select id="roleSelect" name="role" class="border rounded px-2 py-1 text-sm">
+                    <option value="" th:selected="${param.role == null}">All</option>
+                    <option value="ADMIN" th:selected="${param.role != null and param.role[0] == 'ADMIN'}">ADMIN</option>
+                    <option value="USER"  th:selected="${param.role != null and param.role[0] == 'USER'}">USER</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs text-gray-600 mb-1">Trạng thái</label>
+                <select id="activeSelect" name="isActive" class="border rounded px-2 py-1 text-sm">
+                    <option value=""     th:selected="${param.isActive == null}">All</option>
+                    <option value="true" th:selected="${param.isActive != null and param.isActive[0] == 'true'}">Active</option>
+                    <option value="false" th:selected="${param.isActive != null and param.isActive[0] == 'false'}">Blocked</option>
+                </select>
+            </div>
+            <button type="submit" class="px-3 py-2 bg-gray-800 text-white rounded text-sm">Lọc</button>
+            <a th:href="@{/admin/manage-user}" class="px-3 py-2 bg-gray-200 rounded text-sm">Reset</a>
+        </form>
 
-                <td class="px-4 py-3 text-sm text-gray-700" th:text="${u.email} ?: '—'">john@demo.com</td>
+        <!-- Bảng -->
+        <div class="overflow-x-auto">
+            <table class="min-w-full text-sm">
+                <thead>
+                <tr class="bg-gray-50 text-left">
+                    <th class="px-3 py-2">ID</th>
+                    <th class="px-3 py-2">Username</th>
+                    <th class="px-3 py-2">Họ tên</th>
+                    <th class="px-3 py-2">Email</th>
+                    <th class="px-3 py-2">Phone</th>
+                    <th class="px-3 py-2">Role</th>
+                    <th class="px-3 py-2">Active</th>
+                    <th class="px-3 py-2">Tạo lúc</th>
+                    <th class="px-3 py-2 text-right">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="u : ${users}" class="border-t">
+                    <td class="px-3 py-2" th:text="${u.id}">1</td>
+                    <td class="px-3 py-2" th:text="${u.username}">jdoe</td>
+                    <td class="px-3 py-2" th:text="${u.fullName} ?: ''">John Doe</td>
+                    <td class="px-3 py-2" th:text="${u.email}">john@ex.com</td>
+                    <td class="px-3 py-2" th:text="${u.phoneNumber} ?: ''">0909...</td>
+                    <td class="px-3 py-2" th:text="${u.role}">USER</td>
+                    <td class="px-3 py-2">
+            <span th:text="${u.isActive} ? 'Active' : 'Blocked'"
+                  th:classappend="${u.isActive} ? 'text-green-600' : 'text-red-600'">Active</span>
+                    </td>
+                    <td class="px-3 py-2" th:text="${u.createdAt} ?: ''">...</td>
+                    <td class="px-3 py-2 text-right space-x-2">
+                        <!-- Nút Sửa -> mở modal và nạp dữ liệu -->
+                        <button
+                                type="button"
+                                class="px-2 py-1 rounded bg-amber-500 text-white hover:bg-amber-600"
+                                th:attr="
+                  data-id=${u.id},
+                  data-username=${u.username},
+                  data-fullname=${u.fullName},
+                  data-email=${u.email},
+                  data-phone=${u.phoneNumber}
+                "
+                                onclick="openEditModal(this)">
+                            Sửa
+                        </button>
 
-                <td class="px-4 py-3 text-sm">
-                    <div class="flex items-center justify-end gap-2">
-                        <a th:href="@{'/admin/manage-user/edit/' + ${u.id}}"
-                           class="px-3 py-1 rounded border text-gray-700 hover:bg-gray-50">Edit</a>
-
-                        <form th:action="@{'/admin/manage-user/block-user/' + ${u.id}}" method="post">
-                            <button type="submit"
-                                    class="px-3 py-1 rounded bg-yellow-50 text-yellow-800 border border-yellow-200 hover:bg-yellow-100">
-                                Toggle Active
-                            </button>
+                        <!-- Block nếu đang active -->
+                        <form th:if="${u.isActive}" th:action="@{/admin/manage-user/block-user/{id}(id=${u.id})}" method="post" class="inline">
+                            <button type="submit" class="px-2 py-1 rounded bg-red-600 text-white hover:bg-red-700"
+                                    onclick="return confirm('Khóa user này?')">Khóa</button>
                         </form>
 
-                        <form th:action="@{'/admin/manage-user/delete/' + ${u.id}}" method="post"
-                              onsubmit="return confirm('Delete this user?');">
-                            <button type="submit"
-                                    class="px-3 py-1 rounded bg-red-600 text-white hover:bg-red-700">
-                                Delete
-                            </button>
+                        <!-- Unblock nếu đang blocked (cần endpoint /unblock-user/{id}) -->
+                        <form th:if="${!u.isActive}" th:action="@{/admin/manage-user/unblock-user/{id}(id=${u.id})}" method="post" class="inline">
+                            <button type="submit" class="px-2 py-1 rounded bg-green-600 text-white hover:bg-green-700"
+                                    onclick="return confirm('Mở khóa user này?')">Mở khóa</button>
                         </form>
-                    </div>
-                </td>
-            </tr>
 
-            <!-- Khi không có user -->
-            <tr th:if="${#lists.isEmpty(users)}">
-                <td colspan="4" class="px-4 py-6 text-center text-gray-500">No users found.</td>
-            </tr>
-            </tbody>
-        </table>
+                        <!-- Xóa -->
+                        <form th:action="@{/admin/manage-user/delete/{id}(id=${u.id})}" method="post" class="inline">
+                            <button type="submit" class="px-2 py-1 rounded bg-gray-700 text-white hover:bg-black"
+                                    onclick="return confirm('Xóa user này?')">Xóa</button>
+                        </form>
+                    </td>
+                </tr>
+
+                <tr th:if="${users == null or #lists.isEmpty(users)}">
+                    <td colspan="9" class="px-3 py-6 text-center text-gray-500">Không có người dùng.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
     </div>
 </main>
 
 <!-- Footer -->
 <div th:replace="~{base :: footer}"></div>
+
+<!-- Edit Modal -->
+<div id="editModal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/40" onclick="closeEditModal()"></div>
+
+    <div class="relative mx-auto mt-24 max-w-lg w-[92%] bg-white rounded-lg shadow-lg p-5">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-base font-semibold">Sửa người dùng</h2>
+            <button class="text-gray-500 hover:text-black" onclick="closeEditModal()">✕</button>
+        </div>
+
+        <form id="editForm" method="post" th:action="@{/admin/manage-user/edit/__id__}">
+            <!-- action sẽ bị JS thay __id__ bằng id thực tế -->
+
+            <!-- Username (read-only) -->
+            <div class="mb-3">
+                <label class="block text-sm text-gray-700 mb-1">Username</label>
+                <input id="fUsername" name="username" class="w-full border rounded px-3 py-2 bg-gray-100" readonly/>
+            </div>
+
+            <div class="mb-3">
+                <label class="block text-sm text-gray-700 mb-1">Họ tên</label>
+                <input id="fFullName" name="fullName" class="w-full border rounded px-3 py-2" />
+            </div>
+
+            <div class="mb-3">
+                <label class="block text-sm text-gray-700 mb-1">Email</label>
+                <input id="fEmail" name="email" type="email" class="w-full border rounded px-3 py-2" />
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-sm text-gray-700 mb-1">Số điện thoại</label>
+                <input id="fPhone" name="phoneNumber" class="w-full border rounded px-3 py-2" />
+            </div>
+
+            <div class="flex items-center justify-end gap-2">
+                <button type="button" class="px-3 py-2 rounded bg-gray-200" onclick="closeEditModal()">Hủy</button>
+                <button type="submit" class="px-3 py-2 rounded bg-blue-600 text-white">Lưu</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    (function() {
+        const form = document.getElementById('filterForm');
+        const role = document.getElementById('roleSelect');
+        const active = document.getElementById('activeSelect');
+        form.addEventListener('submit', function () {
+            if (role && role.value === '') role.name = '';
+            if (active && active.value === '') active.name = '';
+        });
+    })();
+
+    function openEditModal(btn) {
+        const id        = btn.getAttribute('data-id');
+        const username  = btn.getAttribute('data-username') || '';
+        const fullName  = btn.getAttribute('data-fullname') || '';
+        const email     = btn.getAttribute('data-email') || '';
+        const phone     = btn.getAttribute('data-phone') || '';
+
+        document.getElementById('fUsername').value = username;
+        document.getElementById('fFullName').value = fullName;
+        document.getElementById('fEmail').value = email;
+        document.getElementById('fPhone').value = phone;
+
+        const form = document.getElementById('editForm');
+        const tmpl = form.getAttribute('th:action') || form.getAttribute('action');
+        const rendered = (tmpl || '/admin/manage-user/edit/__id__').replace('__id__', id);
+        form.setAttribute('action', rendered);
+        form.removeAttribute('th:action');
+
+        document.getElementById('editModal').classList.remove('hidden');
+    }
+
+    function closeEditModal() {
+        document.getElementById('editModal').classList.add('hidden');
+    }
+
+    // ESC để đóng
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeEditModal();
+    });
+</script>
 </body>
 </html>

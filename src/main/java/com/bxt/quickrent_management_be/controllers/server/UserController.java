@@ -1,3 +1,4 @@
+// File: src/main/java/com/bxt/quickrent_management_be/controllers/server/UserController.java
 package com.bxt.quickrent_management_be.controllers.server;
 
 import com.bxt.quickrent_management_be.dto.reponse.RegisterResponse;
@@ -9,7 +10,6 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.security.Principal;
@@ -21,9 +21,7 @@ import java.util.Map;
 public class UserController {
 
     private final UserService userService;
-    public UserController(UserService userService) {
-        this.userService = userService;
-    }
+    public UserController(UserService userService) { this.userService = userService; }
 
 
     @GetMapping({"", "/"})
@@ -43,9 +41,8 @@ public class UserController {
     }
 
     @GetMapping("/login")
-    public String loginView() {
-        return "pages/login";
-    }
+    public String loginView() { return "pages/login"; }
+
 
     @GetMapping("/register")
     public String registerForm(Model model) {
@@ -59,7 +56,6 @@ public class UserController {
     public String registerSubmit(
             @Valid @ModelAttribute("registerRequest") RegisterRequest registerRequest,
             BindingResult bindingResult,
-            @RequestParam(value = "avatar", required = false) MultipartFile avatar,
             RedirectAttributes redirect
     ) {
         if (bindingResult.hasErrors()) {
@@ -68,7 +64,7 @@ public class UserController {
             return "redirect:/admin/register";
         }
 
-        RegisterResponse result = userService.addUser(registerRequest, avatar);
+        RegisterResponse result = userService.addUser(registerRequest, null);
         if (result == null) {
             redirect.addFlashAttribute("error", "Đăng ký không thành công. Vui lòng thử lại.");
             return "redirect:/admin/register";
@@ -82,28 +78,81 @@ public class UserController {
     public String manageUserView(@RequestParam Map<String, String> params, Model model) {
         List<UserResponse> users = userService.getUsers(params);
         model.addAttribute("users", users != null ? users : List.of());
-         model.addAttribute("params", params);
+        model.addAttribute("params", params);
         return "pages/manage_user";
     }
 
-    @PostMapping("/manage-user/delete/{id}")
-    public String deleteUser(@PathVariable("id") Long id, RedirectAttributes redirect) {
-        boolean success = userService.deleteUser(id);
-        if (success) {
-            redirect.addFlashAttribute("success", "Đã xóa người dùng #" + id);
-        } else {
-            redirect.addFlashAttribute("error", "Không thể xóa người dùng #" + id);
+     @GetMapping("/manage-user/edit/{id}")
+    public String editUserForm(@PathVariable Long id, Model model, RedirectAttributes redirect) {
+        try {
+            UserResponse u = userService.getUserById(id);
+
+             RegisterRequest form = new RegisterRequest();
+            form.setUsername(u.getUsername());
+            form.setEmail(u.getEmail());
+            form.setFullName(u.getFullName());
+            form.setPhoneNumber(u.getPhoneNumber());
+
+            model.addAttribute("user", u);
+            model.addAttribute("form", form);
+            return "pages/manage_user_edit";
+        } catch (Exception ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+            return "redirect:/admin/manage-user";
         }
-        return "redirect:/admin/manage-user";
+    }
+
+    @PostMapping("/manage-user/edit/{id}")
+    public String editUserSubmit(@PathVariable Long id,
+                                 @ModelAttribute("form") RegisterRequest form,
+                                 RedirectAttributes redirect) {
+        try {
+            // KHÓA đổi username: dùng username hiện tại để service tìm đúng user
+            UserResponse current = userService.getUserById(id);
+            form.setUsername(current.getUsername());
+
+            userService.editProfile(id, form);
+            redirect.addFlashAttribute("success", "Đã cập nhật người dùng #" + id);
+            return "redirect:/admin/manage-user";
+        } catch (Exception ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+            return "redirect:/admin/manage-user/edit/" + id;
+        }
     }
 
     @PostMapping("/manage-user/block-user/{id}")
     public String blockUser(@PathVariable("id") Long id, RedirectAttributes redirect) {
-        boolean blockedUser = userService.blockUser(id);
-        if (blockedUser) {
-            redirect.addFlashAttribute("success", "Đã khóa người dùng #" + id);
-        } else {
-            redirect.addFlashAttribute("error", "Không thể khóa người dùng #" + id);
+        try {
+            boolean ok = userService.blockUser(id);
+            redirect.addFlashAttribute(ok ? "success" : "error",
+                    ok ? "Đã khóa người dùng #" + id : "Không thể khóa người dùng #" + id);
+        } catch (Exception ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/admin/manage-user";
+    }
+
+    @PostMapping("/manage-user/unblock-user/{id}")
+    public String unblockUser(@PathVariable("id") Long id, RedirectAttributes redirect) {
+        try {
+            boolean ok = userService.unblockUser(id);
+            redirect.addFlashAttribute(ok ? "success" : "error",
+                    ok ? "Đã mở khóa người dùng #" + id : "Không thể mở khóa người dùng #" + id);
+        } catch (Exception ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/admin/manage-user";
+    }
+
+
+    @PostMapping("/manage-user/delete/{id}")
+    public String deleteUser(@PathVariable Long id, RedirectAttributes redirect) {
+        try {
+            boolean ok = userService.deleteUser(id);
+            redirect.addFlashAttribute(ok ? "success" : "error",
+                    ok ? "Đã xóa người dùng #" + id : "Không thể xóa người dùng #" + id);
+        } catch (Exception ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
         }
         return "redirect:/admin/manage-user";
     }

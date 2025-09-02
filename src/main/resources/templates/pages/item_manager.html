@@ -1,0 +1,327 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"/>
+  <title>Manage Items</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+<!-- Header -->
+<div th:replace="~{base :: header}"></div>
+
+<main class="container mx-auto px-4 py-8">
+  <!-- Flash messages -->
+  <div th:if="${success}" class="mb-4 p-3 rounded bg-green-100 text-green-800" th:text="${success}"></div>
+  <div th:if="${error}"   class="mb-4 p-3 rounded bg-red-100 text-red-800"    th:text="${error}"></div>
+
+  <div class="flex items-center justify-between mb-4">
+    <h1 class="text-xl font-semibold">Quản lý Item</h1>
+    <button type="button"
+            class="px-4 py-2 rounded bg-blue-600 text-white hover:bg-blue-700"
+            onclick="openModal('createModal')">+ Thêm item</button>
+  </div>
+
+  <!-- Bộ lọc (GET) -->
+  <form method="get" th:action="@{/admin/items}" class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
+    <!-- Tìm theo tên -->
+    <input class="border rounded px-3 py-2"
+           type="text"
+           name="q"
+           placeholder="Tìm theo tên"
+           th:value="${q}"/>
+
+    <!-- Category: nếu có 'categories' thì dropdown, ngược lại input -->
+    <div th:if="${categories != null and !#lists.isEmpty(categories)}">
+      <select name="categoryId" class="border rounded px-3 py-2 w-full">
+        <option value="" th:selected="${categoryId == null}">-- Category: All --</option>
+        <option th:each="c : ${categories}"
+                th:value="${c.id}"
+                th:text="${c.name}"
+                th:selected="${categoryId != null and categoryId == c.id}"></option>
+      </select>
+    </div>
+    <div th:unless="${categories != null and !#lists.isEmpty(categories)}">
+      <input class="border rounded px-3 py-2"
+             type="number"
+             name="categoryId"
+             placeholder="Category ID"
+             th:value="${categoryId}"/>
+    </div>
+
+    <!-- Size -->
+    <input class="border rounded px-3 py-2"
+           type="number"
+           name="size"
+           placeholder="Size"
+           min="1"
+           th:value="${size}"/>
+
+    <button class="px-4 py-2 rounded bg-gray-800 text-white hover:bg-black" type="submit">Lọc</button>
+  </form>
+
+  <!-- Bảng -->
+  <div class="bg-white rounded shadow">
+    <div class="overflow-x-auto">
+      <table class="min-w-full text-sm">
+        <thead>
+        <tr class="bg-gray-100 text-gray-600">
+          <th class="px-3 py-2 text-left">ID</th>
+          <th class="px-3 py-2 text-left">Title</th>
+          <th class="px-3 py-2 text-left">Category</th>
+          <th class="px-3 py-2 text-left">Price/hr</th>
+          <th class="px-3 py-2 text-left">Deposit</th>
+          <th class="px-3 py-2 text-left">Condition</th>
+          <th class="px-3 py-2 text-left">Availability</th>
+          <th class="px-3 py-2 text-left">Active</th>
+          <th class="px-3 py-2 text-right">Actions</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="it : ${page.content}" class="border-t">
+          <td class="px-3 py-2" th:text="${it.id}">1</td>
+          <td class="px-3 py-2" th:text="${it.title}">Tên</td>
+          <td class="px-3 py-2" th:text="${it.categoryId}">10</td>
+          <td class="px-3 py-2" th:text="${it.rentalPricePerHour}">0</td>
+          <td class="px-3 py-2" th:text="${it.depositAmount}">0</td>
+          <td class="px-3 py-2" th:text="${it.conditionStatus}">NEW</td>
+          <td class="px-3 py-2" th:text="${it.availabilityStatus}">AVAILABLE</td>
+          <td class="px-3 py-2">
+            <span th:text="${it.isActive} ? 'true' : 'false'"
+                  th:classappend="${it.isActive} ? 'text-green-600' : 'text-red-600'">true</span>
+          </td>
+          <td class="px-3 py-2 text-right space-x-2">
+            <a th:href="@{|/admin/items?editId=${it.id}|}"
+               class="px-3 py-1 rounded bg-amber-500 text-white hover:bg-amber-600">Sửa</a>
+            <form th:action="@{|/admin/items/${it.id}/delete|}" method="post" class="inline">
+              <button class="px-3 py-1 rounded bg-red-600 text-white hover:bg-red-700"
+                      onclick="return confirm('Xóa item này?')">Xóa</button>
+            </form>
+          </td>
+        </tr>
+
+        <tr th:if="${page == null or page.content == null or #lists.isEmpty(page.content)}">
+          <td colspan="9" class="px-3 py-6 text-center text-gray-500">Không có dữ liệu.</td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <div class="flex items-center justify-between px-3 py-2 border-t text-sm">
+      <div>
+        Trang <span th:text="${page.number + 1}">1</span> / <span th:text="${page.totalPages}">1</span>,
+        tổng <span th:text="${page.totalElements}">0</span> items
+      </div>
+      <div class="space-x-2">
+        <a th:if="${!page.first}"
+           th:href="@{/admin/items(page=${page.number - 1}, size=${size}, q=${q}, categoryId=${categoryId})}"
+           class="px-3 py-1 border rounded hover:bg-gray-50">← Prev</a>
+        <a th:if="${!page.last}"
+           th:href="@{/admin/items(page=${page.number + 1}, size=${size}, q=${q}, categoryId=${categoryId})}"
+           class="px-3 py-1 border rounded hover:bg-gray-50">Next →</a>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ========== CREATE MODAL ========== -->
+<div id="createModal" class="fixed inset-0 z-50 hidden items-center justify-center">
+  <div class="absolute inset-0 bg-black/40" onclick="closeModal('createModal')"></div>
+  <div class="relative bg-white w-full max-w-2xl rounded shadow p-6">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-lg font-semibold">Thêm Item</h2>
+      <button class="text-gray-500 hover:text-black" onclick="closeModal('createModal')">✕</button>
+    </div>
+
+    <form th:action="@{/admin/items}" method="post" enctype="multipart/form-data" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <!-- Owner (User) -->
+      <div class="md:col-span-2">
+        <label class="block text-sm mb-1">Owner (User)</label>
+        <select name="userId" class="border rounded px-3 py-2 w-full" required>
+          <option value="" disabled selected>-- Chọn Owner --</option>
+          <option th:each="u : ${users}"
+                  th:value="${u.id}"
+                  th:text="${u.username} + (${u.fullName} != null ? ' - ' + ${u.fullName} : '')"></option>
+        </select>
+      </div>
+
+      <!-- Category -->
+      <div>
+        <label class="block text-sm mb-1">Category</label>
+        <select name="categoryId" class="border rounded px-3 py-2 w-full">
+          <option value="">-- Chọn Category --</option>
+          <option th:each="c : ${categories}"
+                  th:value="${c.id}"
+                  th:text="${c.name}"></option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-sm mb-1">Title</label>
+        <input class="border rounded px-3 py-2 w-full" type="text" name="title"
+               th:value="${createForm.title}" required>
+      </div>
+
+      <div class="md:col-span-2">
+        <label class="block text-sm mb-1">Description</label>
+        <textarea class="border rounded px-3 py-2 w-full" rows="3" name="description"
+                  th:text="${createForm.description}"></textarea>
+      </div>
+
+      <div>
+        <label class="block text-sm mb-1">Price / hour</label>
+        <input class="border rounded px-3 py-2 w-full" type="number" step="0.01"
+               name="rentalPricePerHour" th:value="${createForm.rentalPricePerHour}">
+      </div>
+
+      <div>
+        <label class="block text-sm mb-1">Deposit</label>
+        <input class="border rounded px-3 py-2 w-full" type="number" step="0.01"
+               name="depositAmount" th:value="${createForm.depositAmount}">
+      </div>
+
+      <div>
+        <label class="block text-sm mb-1">Condition</label>
+        <input class="border rounded px-3 py-2 w-full" type="text"
+               name="conditionStatus" th:value="${createForm.conditionStatus}">
+      </div>
+
+      <div>
+        <label class="block text-sm mb-1">Availability</label>
+        <input class="border rounded px-3 py-2 w-full" type="text"
+               name="availabilityStatus" th:value="${createForm.availabilityStatus}">
+      </div>
+
+      <div class="md:col-span-2">
+        <label class="block text-sm mb-1">Active?</label>
+        <select class="border rounded px-3 py-2 w-full" name="isActive">
+          <option th:selected="${createForm.isActive == null}">--</option>
+          <option value="true"  th:selected="${createForm.isActive == true}">true</option>
+          <option value="false" th:selected="${createForm.isActive == false}">false</option>
+        </select>
+      </div>
+
+      <div class="md:col-span-2">
+        <label class="block text-sm mb-1">Images</label>
+        <input class="block w-full text-sm" type="file" name="images" multiple accept="image/*">
+      </div>
+
+      <div class="md:col-span-2 flex items-center justify-end gap-2 pt-2">
+        <button type="button" class="px-4 py-2 rounded bg-gray-200" onclick="closeModal('createModal')">Hủy</button>
+        <button class="px-4 py-2 rounded bg-blue-600 text-white hover:bg-blue-700" type="submit">Tạo</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ========== EDIT MODAL ========== -->
+<div id="editModal" class="fixed inset-0 z-50 hidden items-center justify-center" th:classappend="${openEditModal} ? 'flex' : ''">
+  <div class="absolute inset-0 bg-black/40" onclick="closeModal('editModal')"></div>
+  <div class="relative bg-white w-full max-w-2xl rounded shadow p-6">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-lg font-semibold">Sửa Item</h2>
+      <button class="text-gray-500 hover:text-black" onclick="closeModal('editModal')">✕</button>
+    </div>
+
+    <form th:if="${editItemId != null}"
+          th:action="@{|/admin/items/${editItemId}/edit|}"
+          method="post"
+          class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+      <div th:if="${editOwnerId != null}" class="md:col-span-2">
+        <label class="block text-sm mb-1">Owner</label>
+        <input class="border rounded px-3 py-2 w-full bg-gray-50" type="text"
+               th:value="'User #' + ${editOwnerId}" readonly>
+      </div>
+
+      <div>
+        <label class="block text-sm mb-1">Category</label>
+        <select name="categoryId" class="border rounded px-3 py-2 w-full">
+          <option value="">-- Chọn Category --</option>
+          <option th:each="c : ${categories}"
+                  th:value="${c.id}"
+                  th:text="${c.name}"
+                  th:selected="${editForm.categoryId} != null and ${editForm.categoryId} == ${c.id}"></option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-sm mb-1">Title</label>
+        <input class="border rounded px-3 py-2 w-full" type="text" name="title"
+               th:value="${editForm.title}" required>
+      </div>
+
+      <div class="md:col-span-2">
+        <label class="block text-sm mb-1">Description</label>
+        <textarea class="border rounded px-3 py-2 w-full" rows="3" name="description"
+                  th:text="${editForm.description}"></textarea>
+      </div>
+
+      <div>
+        <label class="block text-sm mb-1">Price / hour</label>
+        <input class="border rounded px-3 py-2 w-full" type="number" step="0.01"
+               name="rentalPricePerHour" th:value="${editForm.rentalPricePerHour}">
+      </div>
+
+      <div>
+        <label class="block text-sm mb-1">Deposit</label>
+        <input class="border rounded px-3 py-2 w-full" type="number" step="0.01"
+               name="depositAmount" th:value="${editForm.depositAmount}">
+      </div>
+
+      <div>
+        <label class="block text-sm mb-1">Condition</label>
+        <input class="border rounded px-3 py-2 w-full" type="text"
+               name="conditionStatus" th:value="${editForm.conditionStatus}">
+      </div>
+
+      <div>
+        <label class="block text-sm mb-1">Availability</label>
+        <input class="border rounded px-3 py-2 w-full" type="text"
+               name="availabilityStatus" th:value="${editForm.availabilityStatus}">
+      </div>
+
+      <div class="md:col-span-2">
+        <label class="block text-sm mb-1">Active?</label>
+        <select class="border rounded px-3 py-2 w-full" name="isActive">
+          <option th:selected="${editForm.isActive == null}">--</option>
+          <option value="true"  th:selected="${editForm.isActive == true}">true</option>
+          <option value="false" th:selected="${editForm.isActive == false}">false</option>
+        </select>
+      </div>
+
+      <div class="md:col-span-2 flex items-center justify-end gap-2 pt-2">
+        <button type="button" class="px-4 py-2 rounded bg-gray-200" onclick="closeModal('editModal')">Hủy</button>
+        <button class="px-4 py-2 rounded bg-blue-600 text-white hover:bg-blue-700" type="submit">Lưu</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Footer -->
+<div th:replace="~{base :: footer}"></div>
+
+<script>
+  function openModal(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.remove('hidden');
+    el.classList.add('flex');
+    document.body.classList.add('overflow-hidden');
+  }
+  function closeModal(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.remove('flex');
+    el.classList.add('hidden');
+    document.body.classList.remove('overflow-hidden');
+  }
+  // Tự mở modal edit nếu server bảo open
+  document.addEventListener('DOMContentLoaded', function () {
+    const openEdit = /*[[${openEditModal}]]*/ false;
+    if (openEdit) openModal('editModal');
+  });
+</script>
+</body>
+</html>

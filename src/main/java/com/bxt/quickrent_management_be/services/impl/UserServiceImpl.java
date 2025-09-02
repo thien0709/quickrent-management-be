@@ -77,7 +77,6 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public RegisterResponse editProfile(Long id, RegisterRequest req) {
-        // 1. Tìm user
         User user = userRepo.findByUsername(req.getUsername())
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "Tài khoản không tồn tại"));
 
@@ -121,7 +120,6 @@ public class UserServiceImpl implements UserService {
         String token = JwtUtils.generateAccessToken(user.getUsername(), user.getId());
         String refreshToken = JwtUtils.generateRefreshToken(user.getUsername(), user.getId());
 
-        // Tạo DTO phản hồi
         LoginResponse response = new LoginResponse();
         response.setAccessToken(token);
         response.setUsername(user.getUsername());
@@ -152,7 +150,11 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public boolean deleteUser(Long id) {
-        return false;
+        User user = userRepo.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found"));
+
+        userRepo.delete(user);
+        return true;
     }
 
     @Override
@@ -176,6 +178,18 @@ public class UserServiceImpl implements UserService {
         userRepo.save(user);
         return true;
     }
+
+    @Override
+    public boolean unblockUser(Long userId) {
+        User user = userRepo.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found"));
+
+        user.setIsActive(true);
+        userRepo.save(user);
+        return true;
+    }
+
+
 
     @Override
     public boolean changePassword(Long userId, String oldPassword, String newPassword) {

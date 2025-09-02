@@ -19,7 +19,7 @@
   <nav class="container mx-auto px-4 py-4 flex justify-between items-center">
     <a th:href="@{/admin}" class="flex items-center space-x-2 text-primary font-bold text-lg">
       <div class="bg-gradient-to-r from-blue-500 to-purple-600 w-8 h-8 flex items-center justify-center rounded-md text-white text-sm font-bold">AM</div>
-      <span>Apartment Management</span>
+      <span>QuickRent Management</span>
     </a>
 
     <div class="hidden md:flex items-center space-x-6">
@@ -32,8 +32,27 @@
           </svg>
         </button>
         <div class="absolute left-0 mt-2 w-56 bg-white rounded shadow-md opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50">
-          <a th:href="@{/admin/manage-user}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Manage User</a>
+          <a th:href="@{/admin/manage-user}"
+             class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+            Manage User
+          </a>
+
+          <a th:href="@{/admin/items}"
+             class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+            Manage Item
+          </a>
+
+          <a th:href="@{/admin/rental-request}"
+             class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+            Manage Rental Request
+          </a>
+
+          <a th:href="@{/admin/transport-service}"
+             class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+            Manage Transport Service
+          </a>
         </div>
+
       </div>
     </div>
 
@@ -56,13 +75,17 @@
   <div id="mobileMenu" class="hidden md:hidden bg-white border-t px-4 py-4">
     <a th:href="@{/admin/dashboard}" class="block py-2 text-gray-700 hover:text-primary">Dashboard</a>
     <a th:href="@{/admin/manage-user}" class="block py-2 text-gray-700 hover:text-primary">Manage User</a>
+    <a th:href="@{/admin/item-manager}" class="block py-2 text-gray-700 hover:text-primary">Manage Item</a>
+    <a th:href="@{/admin/rental-request}" class="block py-2 text-gray-700 hover:text-primary">Manage Request</a>
+    <a th:href="@{/admin/transport-service}" class="block py-2 text-gray-700 hover:text-primary">Manage Transport</a>
+
   </div>
 </header>
 
 <!-- 🔻 FOOTER FRAGMENT -->
 <footer th:fragment="footer" class="bg-white shadow-inner border-t py-4 mt-auto">
   <div class="container mx-auto text-center text-sm text-gray-500">
-    © <span th:text="${#dates.format(#dates.createNow(), 'yyyy')}">2025</span> Apartment Management. All rights reserved.
+    © <span th:text="${#dates.format(#dates.createNow(), 'yyyy')}">2025</span> QuickRent Management. All rights reserved.
   </div>
 </footer>
 
