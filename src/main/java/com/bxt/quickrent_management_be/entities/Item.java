@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
-
+import org.locationtech.jts.geom.Point;
 import java.math.BigDecimal;
 import java.time.Instant;
 
@@ -55,6 +55,12 @@ public class Item {
     @ColumnDefault("'AVAILABLE'")
     @Column(name = "availability_status")
     private String availabilityStatus;
+
+    @Column(name = "lat", precision = 10, scale = 8)
+    private BigDecimal lat;
+
+    @Column(name = "lng", precision = 11, scale = 8)
+    private BigDecimal lng;
 
     @ColumnDefault("1")
     @Column(name = "is_active")

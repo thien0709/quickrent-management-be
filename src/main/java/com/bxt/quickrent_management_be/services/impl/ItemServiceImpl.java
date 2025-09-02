@@ -11,6 +11,9 @@ import com.bxt.quickrent_management_be.mappers.ItemMapper;
 import com.bxt.quickrent_management_be.repositories.*;
 import com.bxt.quickrent_management_be.services.ItemImageService;
 import com.bxt.quickrent_management_be.services.ItemService;
+import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.Point;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -39,8 +42,8 @@ public class ItemServiceImpl implements ItemService {
 
 
     @Override
-    public ItemResponse addItem(ItemRequest req, List<MultipartFile> images) {
-        User owner = userRepository.findById(req.getOwnerId())
+    public ItemResponse addItem(ItemRequest req, List<MultipartFile> images, Long userId) {
+        User owner = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "Owner not found"));
         Category category = categoryRepository.findById(req.getCategoryId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Category not found"));
@@ -50,6 +53,8 @@ public class ItemServiceImpl implements ItemService {
         newItem.setCategory(category);
         newItem.setIsActive(Boolean.TRUE.equals(req.getIsActive()));
         newItem.setCreatedAt(Instant.now());
+        newItem.setLat(owner.getLatitude());
+        newItem.setLng(owner.getLongitude());
         itemRepository.save(newItem);
 
         if (images != null && !images.isEmpty()) {

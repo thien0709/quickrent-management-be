@@ -91,8 +91,6 @@ public class ApiUserController {
             if (userId == null) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid token: Missing userId claim.");
             }
-
-            // 4. Tạo access token MỚI với đầy đủ thông tin username và userId
             String newAccessToken = JwtUtils.generateAccessToken(username, userId);
 
             return ResponseEntity.ok(Map.of("accessToken", newAccessToken));

@@ -9,10 +9,6 @@ public class ItemSpecification {
         return (root, query, cb) -> {
             var predicates = cb.conjunction();
 
-            if (request.getOwnerId() != null) {
-                predicates = cb.and(predicates, cb.equal(root.get("owner").get("id"), request.getOwnerId()));
-            }
-
             if (request.getCategoryId() != null) {
                 predicates = cb.and(predicates, cb.equal(root.get("category").get("id"), request.getCategoryId()));
             }
