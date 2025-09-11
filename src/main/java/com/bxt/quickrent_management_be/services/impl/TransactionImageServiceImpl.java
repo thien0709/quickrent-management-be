@@ -1,5 +1,6 @@
 package com.bxt.quickrent_management_be.services.impl;
 
+import com.bxt.quickrent_management_be.dto.enums.TransactionImageType;
 import com.bxt.quickrent_management_be.dto.reponse.TransactionImageResponse;
 import com.bxt.quickrent_management_be.dto.request.TransactionImageRequest;
 import com.bxt.quickrent_management_be.entities.RentalTransaction;
@@ -14,6 +15,7 @@ import com.bxt.quickrent_management_be.services.TransactionImageService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
@@ -25,10 +27,8 @@ public class TransactionImageServiceImpl implements TransactionImageService {
 
     @Autowired
     private TransactionImageRepository transactionImageRepository;
-
     @Autowired
     private RentalTransactionRepository rentalTransactionRepository;
-
     @Autowired
     private CloudinaryService cloudinaryService;
     @Autowired
@@ -39,18 +39,29 @@ public class TransactionImageServiceImpl implements TransactionImageService {
         RentalTransaction rentalTransaction = rentalTransactionRepository.findById(transactionId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Transaction not found with id: " + transactionId));
 
+        if (request.getImages() == null || request.getImages().isEmpty()) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST, "No images provided for upload.");
+        }
+        if (!StringUtils.hasText(request.getImageType())) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST, "Image type must be provided.");
+        }
+        TransactionImageType imageType = TransactionImageType.valueOf(request.getImageType().toUpperCase());
+
         List<TransactionsImage> imageList = new ArrayList<>();
 
         for (MultipartFile file : request.getImages()) {
-            String imageUrl = cloudinaryService.uploadFile(file);
+            if (file != null && !file.isEmpty()) {
+                String imageUrl = cloudinaryService.uploadFile(file);
 
-            TransactionsImage transactionsImage = new TransactionsImage();
-            transactionsImage.setTransaction(rentalTransaction);
-            transactionsImage.setImageType(request.getImageType());
-            transactionsImage.setImageUrl(imageUrl);
-            transactionImageRepository.save(transactionsImage);
+                TransactionsImage transactionsImage = new TransactionsImage();
+                transactionsImage.setTransaction(rentalTransaction);
+                // SỬA LỖI Ở ĐÂY: Gán bằng Enum
+                transactionsImage.setImageType(imageType);
+                transactionsImage.setImageUrl(imageUrl);
 
-            imageList.add(transactionsImage);
+                transactionImageRepository.save(transactionsImage);
+                imageList.add(transactionsImage);
+            }
         }
 
         return transactionImageMapper.toResponseList(imageList);
@@ -68,10 +79,10 @@ public class TransactionImageServiceImpl implements TransactionImageService {
     public void deleteImageByTransactionId(Long transactionId) {
         RentalTransaction rentalTransaction = rentalTransactionRepository.findById(transactionId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Transaction not found with id: " + transactionId));
+
         List<TransactionsImage> images = transactionImageRepository.findByTransaction(rentalTransaction);
-        if (images.isEmpty()) {
-            throw new RuntimeException("No images found for transaction with id: " + transactionId);
+        if (!images.isEmpty()) {
+            transactionImageRepository.deleteAll(images);
         }
-        transactionImageRepository.deleteAll(images);
     }
 }

@@ -1,10 +1,11 @@
 package com.bxt.quickrent_management_be.entities;
 
+import com.bxt.quickrent_management_be.dto.enums.ItemAvailability;
+import com.bxt.quickrent_management_be.dto.enums.ItemCondition;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
-import org.locationtech.jts.geom.Point;
 import java.math.BigDecimal;
 import java.time.Instant;
 
@@ -48,13 +49,15 @@ public class Item {
     @Column(name = "rental_price_per_hour", nullable = false, precision = 10, scale = 2)
     private BigDecimal rentalPricePerHour;
 
+    @Enumerated(EnumType.STRING)
     @ColumnDefault("'GOOD'")
     @Column(name = "condition_status")
-    private String conditionStatus;
+    private ItemCondition conditionStatus;
 
+    @Enumerated(EnumType.STRING)
     @ColumnDefault("'AVAILABLE'")
     @Column(name = "availability_status")
-    private String availabilityStatus;
+    private ItemAvailability availabilityStatus;
 
     @Column(name = "lat", precision = 10, scale = 8)
     private BigDecimal lat;

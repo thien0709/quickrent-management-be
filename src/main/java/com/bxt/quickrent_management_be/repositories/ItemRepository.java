@@ -1,5 +1,6 @@
 package com.bxt.quickrent_management_be.repositories;
 
+import com.bxt.quickrent_management_be.dto.enums.ItemAvailability;
 import com.bxt.quickrent_management_be.entities.Category;
 import com.bxt.quickrent_management_be.entities.Item;
 import org.springframework.data.domain.Page;
@@ -9,7 +10,6 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 public interface ItemRepository extends JpaRepository<Item, Long>, JpaSpecificationExecutor<Item> {
 
-    Page<Item> findByAvailabilityStatus(String status, Pageable pageable);
-
+    Page<Item> findByAvailabilityStatus(ItemAvailability status, Pageable pageable);
     Page<Item> findByCategory(Category category, Pageable pageable);
 }

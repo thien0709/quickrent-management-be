@@ -1,15 +1,14 @@
 package com.bxt.quickrent_management_be.services.impl;
 
+import com.bxt.quickrent_management_be.dto.enums.TransportStatus;
 import com.bxt.quickrent_management_be.dto.reponse.TransportPassengerResponse;
 import com.bxt.quickrent_management_be.dto.reponse.TransportServiceResponse;
 import com.bxt.quickrent_management_be.dto.request.TransportPassengerRequest;
-import com.bxt.quickrent_management_be.entities.TransportPackage;
 import com.bxt.quickrent_management_be.entities.TransportPassenger;
 import com.bxt.quickrent_management_be.entities.TransportService;
 import com.bxt.quickrent_management_be.entities.User;
 import com.bxt.quickrent_management_be.exception.BusinessException;
 import com.bxt.quickrent_management_be.exception.ErrorCode;
-import com.bxt.quickrent_management_be.mappers.TransportPackageMapper;
 import com.bxt.quickrent_management_be.mappers.TransportPassengerMapper;
 import com.bxt.quickrent_management_be.mappers.TransportServiceMapper;
 import com.bxt.quickrent_management_be.repositories.TransportPassengerRepository;
@@ -24,53 +23,43 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class TransportPassengerServiceImpl implements TransportPassengerService {
 
-    @Autowired
-    private TransportPassengerRepository transportPassengerRepository;
-    @Autowired
-    private TransportServiceRepository transportServiceRepository;
-    @Autowired
-    private UserRepository userRepository;
-    @Autowired
-    private TransportPassengerMapper transportPassengerMapper;
-    @Autowired
-    TransportServiceMapper transportServiceMapper;
-
+    @Autowired private TransportPassengerRepository transportPassengerRepository;
+    @Autowired private TransportServiceRepository transportServiceRepository;
+    @Autowired private UserRepository userRepository;
+    @Autowired private TransportPassengerMapper transportPassengerMapper;
+    @Autowired private TransportServiceMapper transportServiceMapper;
 
     @Override
-    public TransportPassengerResponse createTransportPassenger(TransportPassengerRequest transportPassenger) {
-        TransportService transportService = transportServiceRepository.findById(transportPassenger.getTransportServiceId()).orElseThrow(() -> new RuntimeException("Transport service not found with id: " + transportPassenger.getTransportServiceId()));
-        User user = userRepository.findById(transportPassenger.getUserId()).orElseThrow(() -> new RuntimeException("User not found with id: " + transportPassenger.getUserId()));
-        TransportPassenger passenger = transportPassengerMapper.toEntity(transportPassenger);
+    public TransportPassengerResponse createTransportPassenger(TransportPassengerRequest request) {
+        TransportService transportService = findServiceById(request.getTransportServiceId());
+        User user = findUserById(request.getUserId());
+
+        TransportPassenger passenger = transportPassengerMapper.toEntity(request);
         passenger.setTransportService(transportService);
         passenger.setUser(user);
+
         return transportPassengerMapper.toResponse(transportPassengerRepository.save(passenger));
     }
 
     @Override
-    public TransportPassengerResponse updateTransportPassenger(Long id, TransportPassengerRequest transportPassenger) {
-        TransportPassenger existingPassenger = transportPassengerRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Transport passenger not found with id: " + id));
-        if (transportPassenger.getPickupLatitude() != null) {
-            existingPassenger.setPickupLatitude(transportPassenger.getPickupLatitude());
-        }
-        if (transportPassenger.getPickupLongitude() != null) {
-            existingPassenger.setPickupLongitude(transportPassenger.getPickupLongitude());
-        }
-        if (transportPassenger.getDropoffLatitude() != null) {
-            existingPassenger.setDropoffLatitude(transportPassenger.getDropoffLatitude());
-        }
-        if (transportPassenger.getDropoffLongitude() != null) {
-            existingPassenger.setDropoffLongitude(transportPassenger.getDropoffLongitude());
-        }
+    public TransportPassengerResponse updateTransportPassenger(Long id, TransportPassengerRequest request) {
+        TransportPassenger existingPassenger = findPassengerById(id);
+
+        if (request.getPickupLatitude() != null) existingPassenger.setPickupLatitude(request.getPickupLatitude());
+        if (request.getPickupLongitude() != null) existingPassenger.setPickupLongitude(request.getPickupLongitude());
+        if (request.getDropoffLatitude() != null) existingPassenger.setDropoffLatitude(request.getDropoffLatitude());
+        if (request.getDropoffLongitude() != null) existingPassenger.setDropoffLongitude(request.getDropoffLongitude());
 
         return transportPassengerMapper.toResponse(transportPassengerRepository.save(existingPassenger));
     }
 
     @Override
-    public TransportServiceResponse updateTransportPassengerStatus(Long id, String status) {
-        TransportPassenger transportPackage = transportPassengerRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Transport package not found with id: " + id));
-        TransportService transportService = transportPackage.getTransportService();
+    public TransportServiceResponse updateTransportPassengerStatus(Long id, TransportStatus status) {
+        // Lưu ý: Logic này có vẻ lạ. Cập nhật trạng thái của cả chuyến đi (Service)
+        // thông qua một hành khách (Passenger). Cần xem xét lại nghiệp vụ.
+        // Tạm thời sửa lỗi để code có thể chạy.
+        TransportPassenger transportPassenger = findPassengerById(id);
+        TransportService transportService = transportPassenger.getTransportService();
         transportService.setStatus(status);
         transportServiceRepository.save(transportService);
 
@@ -79,9 +68,7 @@ public class TransportPassengerServiceImpl implements TransportPassengerService 
 
     @Override
     public TransportPassengerResponse getTransportPassengerById(Long id) {
-        TransportPassenger passenger = transportPassengerRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Transport passenger not found with id: " + id));
-        return transportPassengerMapper.toResponse(passenger);
+        return transportPassengerMapper.toResponse(findPassengerById(id));
     }
 
     @Override
@@ -90,5 +77,19 @@ public class TransportPassengerServiceImpl implements TransportPassengerService 
             throw new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Transport passenger not found with id: " + id);
         }
         transportPassengerRepository.deleteById(id);
+    }
+    private User findUserById(Long userId) {
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found with id: " + userId));
+    }
+
+    private TransportService findServiceById(Long serviceId) {
+        return transportServiceRepository.findById(serviceId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Transport service not found with id: " + serviceId));
+    }
+
+    private TransportPassenger findPassengerById(Long passengerId) {
+        return transportPassengerRepository.findById(passengerId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Transport passenger not found with id: " + passengerId));
     }
 }

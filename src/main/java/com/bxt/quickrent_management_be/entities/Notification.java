@@ -1,5 +1,7 @@
 package com.bxt.quickrent_management_be.entities;
 
+import com.bxt.quickrent_management_be.dto.enums.NotificationReferenceType;
+import com.bxt.quickrent_management_be.dto.enums.NotificationType;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -26,8 +28,9 @@ public class Notification {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "notification_type", nullable = false)
-    private String notificationType;
+    private NotificationType notificationType;
 
     @Column(name = "title", nullable = false)
     private String title;
@@ -36,8 +39,9 @@ public class Notification {
     @Column(name = "message")
     private String message;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "reference_type")
-    private String referenceType;
+    private NotificationReferenceType referenceType;
 
     @Column(name = "reference_id")
     private Long referenceId;
