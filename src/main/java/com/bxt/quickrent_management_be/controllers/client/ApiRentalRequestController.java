@@ -32,8 +32,9 @@ public class ApiRentalRequestController {
     public ResponseEntity<Page<RentalRequestResponse>> getRentalRequestByOwner(
             @AuthenticationPrincipal JwtPrincipal principal,
             @RequestParam(defaultValue = AppConstants.DEFAULT_PAGE_NUMBER) int page) {
+
         Page<RentalRequestResponse> result = rentalRequestService.getRentalRequestByUser(
-                principal.userId(), page, AppConstants.DEFAULT_PAGE_SIZE
+                principal.userId(), page,  AppConstants.DEFAULT_PAGE_SIZE
         );
         return ResponseEntity.ok(result);
     }
@@ -42,8 +43,9 @@ public class ApiRentalRequestController {
     public ResponseEntity<Page<RentalRequestResponse>> getRentalRequestByRenter(
             @AuthenticationPrincipal JwtPrincipal principal,
             @RequestParam(defaultValue = AppConstants.DEFAULT_PAGE_NUMBER) int page) {
+
         Page<RentalRequestResponse> result = rentalRequestService.getRentalRequestByRenterUser(
-                principal.userId(), page, AppConstants.DEFAULT_PAGE_SIZE
+                principal.userId(), page,  AppConstants.DEFAULT_PAGE_SIZE
         );
         return ResponseEntity.ok(result);
     }
@@ -59,6 +61,14 @@ public class ApiRentalRequestController {
             @RequestBody RentalRequestRequest rentalRequest, // Thay @ModelAttribute thành @RequestBody nếu cần
             @PathVariable Long id) {
         RentalRequestResponse updated = this.rentalRequestService.updateRentalRequest(id, rentalRequest);
+        return ResponseEntity.ok(updated);
+    }
+
+    @PatchMapping("/{id}/start")
+    public ResponseEntity<RentalRequestResponse> startRental(
+            @PathVariable Long id,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        RentalRequestResponse updated = rentalRequestService.startRental(id, principal);
         return ResponseEntity.ok(updated);
     }
 

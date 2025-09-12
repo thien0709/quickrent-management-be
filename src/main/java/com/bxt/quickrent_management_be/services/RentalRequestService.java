@@ -18,5 +18,5 @@ public interface RentalRequestService {
     RentalRequestResponse rejectRentalRequest(Long id, JwtPrincipal principal);
     RentalRequestResponse cancelRentalRequest(Long id, JwtPrincipal principal);
     RentalRequestResponse completeRentalRequest(Long id, JwtPrincipal principal);
-
+    RentalRequestResponse startRental(Long id, JwtPrincipal principal);
 }

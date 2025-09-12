@@ -1,13 +1,16 @@
 package com.bxt.quickrent_management_be.services.impl;
 
+import com.bxt.quickrent_management_be.dto.enums.RentalStatus;
 import com.bxt.quickrent_management_be.dto.enums.TransactionImageType;
 import com.bxt.quickrent_management_be.dto.reponse.TransactionImageResponse;
 import com.bxt.quickrent_management_be.dto.request.TransactionImageRequest;
+import com.bxt.quickrent_management_be.entities.RentalRequest;
 import com.bxt.quickrent_management_be.entities.RentalTransaction;
 import com.bxt.quickrent_management_be.entities.TransactionsImage;
 import com.bxt.quickrent_management_be.exception.BusinessException;
 import com.bxt.quickrent_management_be.exception.ErrorCode;
 import com.bxt.quickrent_management_be.mappers.TransactionImageMapper;
+import com.bxt.quickrent_management_be.repositories.RentalRequestRepository;
 import com.bxt.quickrent_management_be.repositories.RentalTransactionRepository;
 import com.bxt.quickrent_management_be.repositories.TransactionImageRepository;
 import com.bxt.quickrent_management_be.services.CloudinaryService;
@@ -33,6 +36,10 @@ public class TransactionImageServiceImpl implements TransactionImageService {
     private CloudinaryService cloudinaryService;
     @Autowired
     private TransactionImageMapper transactionImageMapper;
+    @Autowired
+    private RentalRequestRepository rentalRequestRepository;
+
+    private static final int MAX_IMAGES_PER_TYPE = 3;
 
     @Override
     public List<TransactionImageResponse> uploadImage(TransactionImageRequest request, Long transactionId) {
@@ -42,29 +49,38 @@ public class TransactionImageServiceImpl implements TransactionImageService {
         if (request.getImages() == null || request.getImages().isEmpty()) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST, "No images provided for upload.");
         }
-        if (!StringUtils.hasText(request.getImageType())) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST, "Image type must be provided.");
-        }
         TransactionImageType imageType = TransactionImageType.valueOf(request.getImageType().toUpperCase());
 
-        List<TransactionsImage> imageList = new ArrayList<>();
+        long existingImagesCount = transactionImageRepository.countByTransactionAndImageType(rentalTransaction, imageType);
+        if (existingImagesCount + request.getImages().size() > MAX_IMAGES_PER_TYPE) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST, "Bạn chỉ có thể tải lên tối đa " + MAX_IMAGES_PER_TYPE + " ảnh cho mỗi loại (bàn giao/trả hàng).");
+        }
 
+        List<TransactionsImage> savedImages = new ArrayList<>();
         for (MultipartFile file : request.getImages()) {
             if (file != null && !file.isEmpty()) {
                 String imageUrl = cloudinaryService.uploadFile(file);
-
                 TransactionsImage transactionsImage = new TransactionsImage();
                 transactionsImage.setTransaction(rentalTransaction);
-                // SỬA LỖI Ở ĐÂY: Gán bằng Enum
                 transactionsImage.setImageType(imageType);
                 transactionsImage.setImageUrl(imageUrl);
-
-                transactionImageRepository.save(transactionsImage);
-                imageList.add(transactionsImage);
+                savedImages.add(transactionImageRepository.save(transactionsImage));
             }
         }
 
-        return transactionImageMapper.toResponseList(imageList);
+        updateRentalRequestStatusAfterUpload(rentalTransaction.getRentalRequest(), imageType);
+
+        return transactionImageMapper.toResponseList(savedImages);
+    }
+
+    private void updateRentalRequestStatusAfterUpload(RentalRequest request, TransactionImageType imageType) {
+        if (imageType == TransactionImageType.PICKUP && request.getStatus() == RentalStatus.CONFIRMED) {
+            request.setStatus(RentalStatus.READY_FOR_PICKUP);
+            rentalRequestRepository.save(request);
+        } else if (imageType == TransactionImageType.RETURN && request.getStatus() == RentalStatus.RENTING) {
+            request.setStatus(RentalStatus.RETURNED);
+            rentalRequestRepository.save(request);
+        }
     }
 
 

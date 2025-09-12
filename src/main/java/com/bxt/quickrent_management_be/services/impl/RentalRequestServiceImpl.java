@@ -145,7 +145,6 @@ public class RentalRequestServiceImpl implements RentalRequestService {
         itemRepository.save(item);
 
         createTransactionForRequest(request);
-
         rejectConflictingRequests(request);
 
         return rentalRequestMapper.toResponse(rentalRequestRepository.save(request));
@@ -194,6 +193,24 @@ public class RentalRequestServiceImpl implements RentalRequestService {
     }
 
     @Override
+    public RentalRequestResponse startRental(Long id, JwtPrincipal principal) {
+        RentalRequest request = findRequestById(id);
+        User renter = findUserById(principal.userId());
+
+        if (!request.getRenter().getId().equals(renter.getId())) {
+            throw new BusinessException(ErrorCode.INSUFFICIENT_PERMISSIONS, "Chỉ người thuê mới có quyền này.");
+        }
+        if (request.getStatus() != RentalStatus.READY_FOR_PICKUP) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST, "Không thể bắt đầu thuê khi sản phẩm chưa sẵn sàng.");
+        }
+
+        request.setStatus(RentalStatus.RENTING);
+        request.setUpdatedAt(Instant.now());
+
+        return rentalRequestMapper.toResponse(rentalRequestRepository.save(request));
+    }
+
+    @Override
     public RentalRequestResponse completeRentalRequest(Long id, JwtPrincipal principal) {
         RentalRequest request = findRequestById(id);
         User owner = findUserById(principal.userId());
@@ -201,8 +218,8 @@ public class RentalRequestServiceImpl implements RentalRequestService {
         if (!request.getItem().getOwner().getId().equals(owner.getId())) {
             throw new BusinessException(ErrorCode.INSUFFICIENT_PERMISSIONS, "Chỉ chủ sở hữu mới có quyền hoàn thành yêu cầu.");
         }
-        if (request.getStatus() != RentalStatus.CONFIRMED) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST, "Yêu cầu phải được xác nhận trước khi hoàn thành.");
+        if (request.getStatus() != RentalStatus.RETURNED) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST, "Yêu cầu phải ở trạng thái 'Đã trả hàng' để hoàn tất.");
         }
 
         request.setStatus(RentalStatus.COMPLETED);
@@ -213,11 +230,9 @@ public class RentalRequestServiceImpl implements RentalRequestService {
         return rentalRequestMapper.toResponse(rentalRequestRepository.save(request));
     }
 
-    // ---- CÁC PHƯƠNG THỨC HỖ TRỢ (PRIVATE) ----
-
     private void createTransactionForRequest(RentalRequest request) {
         if (rentalTransactionRepository.findByRentalRequest(request).isPresent()) {
-            return; // Tránh tạo trùng
+            return;
         }
         RentalTransaction transaction = new RentalTransaction();
         transaction.setRentalRequest(request);
