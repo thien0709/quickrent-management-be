@@ -11,12 +11,11 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
-// UserService kế thừa UserDetailsService để Spring Security có thể sử dụng
 public interface UserService extends UserDetailsService {
 
     RegisterResponse addUser(RegisterRequest user, MultipartFile avatar);
 
-    RegisterResponse editProfile(Long id, RegisterRequest req);
+    RegisterResponse editProfile(Long id, RegisterRequest req, MultipartFile avatar);
 
     List<UserResponse> getUsers(Map<String, String> params);
 

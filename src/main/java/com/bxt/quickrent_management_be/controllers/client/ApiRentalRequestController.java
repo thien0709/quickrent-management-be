@@ -12,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -50,6 +51,14 @@ public class ApiRentalRequestController {
         return ResponseEntity.ok(result);
     }
 
+
+    @GetMapping("/renter/on-confirm")
+    public ResponseEntity<List<RentalRequestResponse>> getRentalRequestByRenterOnConfirm(
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        List<RentalRequestResponse> result = rentalRequestService.getConfirmedRentalRequestsByRenter(principal.userId());
+
+        return ResponseEntity.ok(result);
+    }
     @GetMapping("/{id}")
     public ResponseEntity<RentalRequestResponse> getRentalRequestById(@PathVariable Long id) {
         RentalRequestResponse rentalRequest = this.rentalRequestService.getRentalRequestById(id);
@@ -58,7 +67,7 @@ public class ApiRentalRequestController {
 
     @PatchMapping("/{id}")
     public ResponseEntity<RentalRequestResponse> updateRentalRequest(
-            @RequestBody RentalRequestRequest rentalRequest, // Thay @ModelAttribute thành @RequestBody nếu cần
+            @RequestBody RentalRequestRequest rentalRequest,
             @PathVariable Long id) {
         RentalRequestResponse updated = this.rentalRequestService.updateRentalRequest(id, rentalRequest);
         return ResponseEntity.ok(updated);

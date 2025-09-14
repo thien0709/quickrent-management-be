@@ -1,12 +1,16 @@
 package com.bxt.quickrent_management_be.controllers.client;
 
+import com.bxt.quickrent_management_be.configs.AppConstants;
 import com.bxt.quickrent_management_be.dto.enums.TransportStatus;
 import com.bxt.quickrent_management_be.dto.reponse.TransportServiceResponse;
 import com.bxt.quickrent_management_be.dto.request.TransportServiceRequest;
+import com.bxt.quickrent_management_be.security.JwtPrincipal;
 import com.bxt.quickrent_management_be.services.TransportServiceService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -55,5 +59,26 @@ public class ApiTransportServiceController {
     public ResponseEntity<?> deleteTransportService(@PathVariable Long id) {
         transportServiceService.deleteTransportService(id);
         return ResponseEntity.ok(Map.of("message", "Xóa TransportService thành công"));
+    }
+
+
+    @GetMapping("/driver")
+    public ResponseEntity<Page<TransportServiceResponse>> getServicesByDriver(
+            @AuthenticationPrincipal JwtPrincipal principal,
+            @RequestParam(defaultValue = AppConstants.DEFAULT_PAGE_NUMBER) int page) {
+        Page<TransportServiceResponse> result = transportServiceService.getServicesByDriver(
+                principal.userId(), page, AppConstants.DEFAULT_PAGE_SIZE
+        );
+        return ResponseEntity.ok(result);
+    }
+
+    @GetMapping("/participant")
+    public ResponseEntity<Page<TransportServiceResponse>> getServicesByParticipant(
+            @AuthenticationPrincipal JwtPrincipal principal,
+            @RequestParam(defaultValue = AppConstants.DEFAULT_PAGE_NUMBER) int page) {
+        Page<TransportServiceResponse> result = transportServiceService.getServicesByParticipant(
+                principal.userId(), page, AppConstants.DEFAULT_PAGE_SIZE
+        );
+        return ResponseEntity.ok(result);
     }
 }

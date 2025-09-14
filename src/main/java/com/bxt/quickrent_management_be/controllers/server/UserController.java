@@ -107,11 +107,10 @@ public class UserController {
                                  @ModelAttribute("form") RegisterRequest form,
                                  RedirectAttributes redirect) {
         try {
-            // KHÓA đổi username: dùng username hiện tại để service tìm đúng user
             UserResponse current = userService.getUserById(id);
             form.setUsername(current.getUsername());
 
-            userService.editProfile(id, form);
+            userService.editProfile(id, form, null);
             redirect.addFlashAttribute("success", "Đã cập nhật người dùng #" + id);
             return "redirect:/admin/manage-user";
         } catch (Exception ex) {

@@ -39,12 +39,13 @@ public class ApiUserController {
                 .body(u);
     }
 
-    @PatchMapping("/users/{id}/profile")
+    @PatchMapping("/users/profile")
     public ResponseEntity<?> updateProfile(
-            @PathVariable Long id,
-            @ModelAttribute RegisterRequest request) {
-
-        RegisterResponse updatedUser = userService.editProfile(id, request);
+            @RequestPart("request") RegisterRequest request,
+            @RequestPart(value = "avatar", required = false) MultipartFile avatar,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        Long userId = principal.userId();
+        RegisterResponse updatedUser = userService.editProfile(userId, request, avatar);
         return ResponseEntity.ok(updatedUser);
     }
 

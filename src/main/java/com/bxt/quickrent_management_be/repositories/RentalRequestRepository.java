@@ -25,4 +25,7 @@ public interface RentalRequestRepository extends JpaRepository<RentalRequest, Lo
             @Param("confirmedRequestId") Long confirmedRequestId,
             @Param("confirmedStartTime") Instant confirmedStartTime,
             @Param("confirmedEndTime") Instant confirmedEndTime
-    );}
+    );
+
+    List<RentalRequest> findAllByRenter(User renter);
+}

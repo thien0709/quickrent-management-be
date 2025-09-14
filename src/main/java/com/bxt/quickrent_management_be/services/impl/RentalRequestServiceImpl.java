@@ -30,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.stream.Collectors;
 
 
 @Service
@@ -208,6 +209,17 @@ public class RentalRequestServiceImpl implements RentalRequestService {
         request.setUpdatedAt(Instant.now());
 
         return rentalRequestMapper.toResponse(rentalRequestRepository.save(request));
+    }
+
+    public List<RentalRequestResponse> getConfirmedRentalRequestsByRenter(Long renterId) {
+        User renter = userRepository.findById(renterId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "Không tìm thấy người dùng với id: " + renterId));
+
+        List<RentalRequest> allRequestEntities = rentalRequestRepository.findAllByRenter(renter);
+        return allRequestEntities.stream()
+                .filter(request -> RentalStatus.READY_FOR_PICKUP.equals(request.getStatus()))
+                .map(rentalRequestMapper::toResponse)
+                .collect(Collectors.toList());
     }
 
     @Override

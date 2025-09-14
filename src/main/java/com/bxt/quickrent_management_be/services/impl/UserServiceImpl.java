@@ -62,7 +62,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public RegisterResponse editProfile(Long id, RegisterRequest req) {
+    public RegisterResponse editProfile(Long id, RegisterRequest req, MultipartFile avatar) {
         User user = userRepo.findById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "Tài khoản không tồn tại"));
 
@@ -72,11 +72,13 @@ public class UserServiceImpl implements UserService {
         if (req.getEmail() != null && !req.getEmail().equals(user.getEmail()) && userRepo.existsByEmail(req.getEmail())) {
             throw new BusinessException(ErrorCode.EMAIL_EXISTED, "Email đã tồn tại");
         }
+        String avatarUrl = (avatar != null && !avatar.isEmpty()) ? cloudinaryService.uploadFile(avatar) : null;
 
         if (StringUtils.hasText(req.getUsername())) user.setUsername(req.getUsername());
         if (StringUtils.hasText(req.getEmail())) user.setEmail(req.getEmail());
         if (StringUtils.hasText(req.getFullName())) user.setFullName(req.getFullName());
         if (StringUtils.hasText(req.getPhoneNumber())) user.setPhoneNumber(req.getPhoneNumber());
+        if (avatarUrl != null) user.setAvatarUrl(avatarUrl);
 
         return userMapper.toRegisterResponse(userRepo.save(user));
     }

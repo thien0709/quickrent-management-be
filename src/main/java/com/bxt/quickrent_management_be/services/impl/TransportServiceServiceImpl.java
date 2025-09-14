@@ -12,6 +12,10 @@ import com.bxt.quickrent_management_be.repositories.TransportServiceRepository;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
 import com.bxt.quickrent_management_be.services.TransportServiceService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -86,9 +90,27 @@ public class TransportServiceServiceImpl implements TransportServiceService {
         return transportServiceMapper.toResponseList(transportServiceRepository.findAll());
     }
 
-    // Phương thức hỗ trợ để tránh lặp code
     private TransportService findServiceById(Long id) {
         return transportServiceRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Transport service not found with id: " + id));
     }
+
+    @Override
+    public Page<TransportServiceResponse> getServicesByDriver(Long driverId, int page, int size) {
+        User driver = userRepository.findById(driverId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found with id: " + driverId));
+        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+        Page<TransportService> services = transportServiceRepository.findByDriver(driver, pageable);
+        return services.map(transportServiceMapper::toResponse);
+    }
+
+    @Override
+    public Page<TransportServiceResponse> getServicesByParticipant(Long userId, int page, int size) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found with id: " + userId));
+        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+        Page<TransportService> services = transportServiceRepository.findServicesByParticipant(user, pageable);
+        return services.map(transportServiceMapper::toResponse);
+    }
+
 }
