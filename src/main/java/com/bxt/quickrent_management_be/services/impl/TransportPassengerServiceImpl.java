@@ -1,5 +1,6 @@
 package com.bxt.quickrent_management_be.services.impl;
 
+import com.bxt.quickrent_management_be.dto.enums.NotificationType;
 import com.bxt.quickrent_management_be.dto.enums.TransportStatus;
 import com.bxt.quickrent_management_be.dto.reponse.TransportPassengerResponse;
 import com.bxt.quickrent_management_be.dto.reponse.TransportServiceResponse;
@@ -28,6 +29,7 @@ public class TransportPassengerServiceImpl implements TransportPassengerService 
     @Autowired private UserRepository userRepository;
     @Autowired private TransportPassengerMapper transportPassengerMapper;
     @Autowired private TransportServiceMapper transportServiceMapper;
+    @Autowired private NotificationPushService notificationPushService;
 
     @Override
     public TransportPassengerResponse createTransportPassenger(TransportPassengerRequest request) {
@@ -38,7 +40,29 @@ public class TransportPassengerServiceImpl implements TransportPassengerService 
         passenger.setTransportService(transportService);
         passenger.setUser(user);
 
-        return transportPassengerMapper.toResponse(transportPassengerRepository.save(passenger));
+        TransportPassenger saved = transportPassengerRepository.save(passenger);
+
+        Long driverId = transportService.getDriver() != null ? transportService.getDriver().getId() : null;
+        if (driverId != null) {
+            notificationPushService.notifyUser(
+                    driverId,
+                    NotificationType.TRANSPORT_REQUEST,
+                    "Hành khách mới tham gia chuyến",
+                    "Có hành khách mới trong chuyến #" + transportService.getId(),
+                    "TRANSPORT",
+                    transportService.getId()
+            );
+        }
+        notificationPushService.notifyUser(
+                user.getId(),
+                NotificationType.TRANSPORT_REQUEST,
+                "Bạn đã tham gia chuyến đi",
+                "Bạn đã tham gia chuyến #" + transportService.getId(),
+                "TRANSPORT",
+                transportService.getId()
+        );
+
+        return transportPassengerMapper.toResponse(saved);
     }
 
     @Override
@@ -50,20 +74,70 @@ public class TransportPassengerServiceImpl implements TransportPassengerService 
         if (request.getDropoffLatitude() != null) existingPassenger.setDropoffLatitude(request.getDropoffLatitude());
         if (request.getDropoffLongitude() != null) existingPassenger.setDropoffLongitude(request.getDropoffLongitude());
 
-        return transportPassengerMapper.toResponse(transportPassengerRepository.save(existingPassenger));
+        TransportPassenger saved = transportPassengerRepository.save(existingPassenger);
+
+        TransportService service = saved.getTransportService();
+        Long driverId = service.getDriver() != null ? service.getDriver().getId() : null;
+        if (driverId != null) {
+            notificationPushService.notifyUser(
+                    driverId,
+                    NotificationType.TRANSPORT_UPDATE,
+                    "Cập nhật điểm đón/trả",
+                    "Hành khách #" + saved.getId() + " đã cập nhật vị trí trong chuyến #" + service.getId(),
+                    "TRANSPORT",
+                    service.getId()
+            );
+        }
+        notificationPushService.notifyUser(
+                saved.getUser().getId(),
+                NotificationType.TRANSPORT_UPDATE,
+                "Cập nhật thông tin hành khách",
+                "Thông tin của bạn trong chuyến #" + service.getId() + " đã được cập nhật",
+                "TRANSPORT",
+                service.getId()
+        );
+
+        return transportPassengerMapper.toResponse(saved);
     }
 
     @Override
     public TransportServiceResponse updateTransportPassengerStatus(Long id, TransportStatus status) {
-        // Lưu ý: Logic này có vẻ lạ. Cập nhật trạng thái của cả chuyến đi (Service)
-        // thông qua một hành khách (Passenger). Cần xem xét lại nghiệp vụ.
-        // Tạm thời sửa lỗi để code có thể chạy.
         TransportPassenger transportPassenger = findPassengerById(id);
         TransportService transportService = transportPassenger.getTransportService();
-        transportService.setStatus(status);
-        transportServiceRepository.save(transportService);
 
-        return transportServiceMapper.toResponse(transportService);
+        transportService.setStatus(status);
+        TransportService savedService = transportServiceRepository.save(transportService);
+
+        Long driverId = savedService.getDriver() != null ? savedService.getDriver().getId() : null;
+        String title = switch (status) {
+            case PENDING -> "Chuyến đang chờ";
+            case CONFIRMED -> "Chuyến đã xác nhận";
+            case IN_PROGRESS -> "Chuyến đang thực hiện";
+            case COMPLETED -> "Chuyến đã hoàn tất";
+            case CANCELLED -> "Chuyến đã hủy";
+        };
+        String body = "Trạng thái chuyến #" + savedService.getId() + ": " + status;
+
+        if (driverId != null) {
+            notificationPushService.notifyUser(
+                    driverId,
+                    NotificationType.TRANSPORT_UPDATE,
+                    title,
+                    body,
+                    "TRANSPORT",
+                    savedService.getId()
+            );
+        }
+        notificationPushService.notifyUser(
+                transportPassenger.getUser().getId(),
+                NotificationType.TRANSPORT_UPDATE,
+                title,
+                body,
+                "TRANSPORT",
+                savedService.getId()
+        );
+
+        return transportServiceMapper.toResponse(savedService);
     }
 
     @Override
@@ -73,11 +147,33 @@ public class TransportPassengerServiceImpl implements TransportPassengerService 
 
     @Override
     public void deleteTransportPassenger(Long id) {
-        if (!transportPassengerRepository.existsById(id)) {
-            throw new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Transport passenger not found with id: " + id);
-        }
+        TransportPassenger passenger = findPassengerById(id);
+        TransportService service = passenger.getTransportService();
+        Long driverId = service.getDriver() != null ? service.getDriver().getId() : null;
+        Long userId = passenger.getUser().getId();
+
         transportPassengerRepository.deleteById(id);
+
+        if (driverId != null) {
+            notificationPushService.notifyUser(
+                    driverId,
+                    NotificationType.TRANSPORT_UPDATE,
+                    "Hành khách rời chuyến",
+                    "Một hành khách đã rời chuyến #" + service.getId(),
+                    "TRANSPORT",
+                    service.getId()
+            );
+        }
+        notificationPushService.notifyUser(
+                userId,
+                NotificationType.TRANSPORT_UPDATE,
+                "Bạn đã rời chuyến",
+                "Bạn đã rời chuyến #" + service.getId(),
+                "TRANSPORT",
+                service.getId()
+        );
     }
+
     private User findUserById(Long userId) {
         return userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found with id: " + userId));

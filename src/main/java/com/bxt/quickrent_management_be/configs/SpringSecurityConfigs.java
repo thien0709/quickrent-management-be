@@ -67,7 +67,7 @@ public class SpringSecurityConfigs {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers( "/api/login" , "/api/register", "/api/items/*" , "/api/items/*/images" , "/api/categories", "/api/items/categories/*", "/api/users/*/location").permitAll()
+                        .requestMatchers( "/api/login" , "/api/register", "/api/items/*" , "/api/items/*/images" , "/api/categories", "/api/items/categories/*", "/api/users/*/location","/api/fcm/register","/api/chat-gemini").permitAll()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

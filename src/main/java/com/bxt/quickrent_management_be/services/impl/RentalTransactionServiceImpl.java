@@ -1,8 +1,8 @@
 package com.bxt.quickrent_management_be.services.impl;
 
+import com.bxt.quickrent_management_be.dto.enums.NotificationType;
 import com.bxt.quickrent_management_be.dto.enums.PaymentStatus;
 import com.bxt.quickrent_management_be.dto.reponse.RentalTransactionResponse;
-import com.bxt.quickrent_management_be.dto.request.RentalTransactionRequest;
 import com.bxt.quickrent_management_be.entities.RentalRequest;
 import com.bxt.quickrent_management_be.entities.RentalTransaction;
 import com.bxt.quickrent_management_be.exception.BusinessException;
@@ -16,20 +16,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
 import java.util.UUID;
 
 @Service
 @Transactional
 public class RentalTransactionServiceImpl implements RentalTransactionService {
 
-    @Autowired
-    private RentalTransactionRepository rentalTransactionRepository;
-    @Autowired
-    private RentalTransactionMapper rentalTransactionMapper;
-    @Autowired
-    private RentalRequestRepository rentalRequestRepository;
-
+    @Autowired private RentalTransactionRepository rentalTransactionRepository;
+    @Autowired private RentalTransactionMapper rentalTransactionMapper;
+    @Autowired private RentalRequestRepository rentalRequestRepository;
+    @Autowired private NotificationPushService notificationPushService;
 
     @Override
     public RentalTransactionResponse getRentalTransactionById(Long id) {
@@ -44,8 +40,9 @@ public class RentalTransactionServiceImpl implements RentalTransactionService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "RentalTransaction not found with id: " + transactionId));
 
         existingTransaction.setPaymentStatus(newStatus);
-
         RentalTransaction saved = rentalTransactionRepository.save(existingTransaction);
+
+        notifyPaymentUpdate(saved, newStatus);
         return rentalTransactionMapper.toResponse(saved);
     }
 
@@ -89,7 +86,7 @@ public class RentalTransactionServiceImpl implements RentalTransactionService {
 
         Long currentUserId = principal.userId();
         Long renterId = transaction.getRentalRequest().getRenter().getId();
-        Long ownerId = transaction.getRentalRequest().getItem().getOwner().getId();
+        Long ownerId  = transaction.getRentalRequest().getItem().getOwner().getId();
 
         if (!currentUserId.equals(renterId) && !currentUserId.equals(ownerId)) {
             throw new BusinessException(ErrorCode.INSUFFICIENT_PERMISSIONS, "Bạn không có quyền xác nhận giao dịch này.");
@@ -106,6 +103,31 @@ public class RentalTransactionServiceImpl implements RentalTransactionService {
 
         transaction.setPaymentStatus(statusEnum);
         RentalTransaction saved = rentalTransactionRepository.save(transaction);
+
+        notifyPaymentUpdate(saved, statusEnum);
         return rentalTransactionMapper.toResponse(saved);
+    }
+
+    private void notifyPaymentUpdate(RentalTransaction tx, PaymentStatus status) {
+        Long renterId = tx.getRentalRequest().getRenter().getId();
+        Long ownerId  = tx.getRentalRequest().getItem().getOwner().getId();
+        String code   = tx.getTransactionCode() != null ? tx.getTransactionCode() : String.valueOf(tx.getId());
+
+        notificationPushService.notifyUser(
+                renterId,
+                NotificationType.PAYMENT,
+                "Cập nhật thanh toán",
+                "Thanh toán cho giao dịch " + code + " hiện là: " + status,
+                "TRANSACTION",
+                tx.getId()
+        );
+        notificationPushService.notifyUser(
+                ownerId,
+                NotificationType.PAYMENT,
+                "Cập nhật thanh toán",
+                "Trạng thái thanh toán giao dịch " + code + " hiện là: " + status,
+                "TRANSACTION",
+                tx.getId()
+        );
     }
 }

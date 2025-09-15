@@ -31,3 +31,10 @@ build/
 
 ### VS Code ###
 .vscode/
+
+
+# Firebase service account (server)
+secrets/
+**/*firebase*.json
+**/*service-account*.json
+**/*-sa.json

@@ -1,5 +1,6 @@
 package com.bxt.quickrent_management_be.services.impl;
 
+import com.bxt.quickrent_management_be.dto.enums.NotificationType;
 import com.bxt.quickrent_management_be.dto.enums.TransportStatus;
 import com.bxt.quickrent_management_be.dto.reponse.TransportServiceResponse;
 import com.bxt.quickrent_management_be.dto.request.TransportServiceRequest;
@@ -33,6 +34,9 @@ public class TransportServiceServiceImpl implements TransportServiceService {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private NotificationPushService notificationPushService;
+
     @Override
     public TransportServiceResponse getTransportServiceById(Long id) {
         return transportServiceMapper.toResponse(findServiceById(id));
@@ -44,13 +48,21 @@ public class TransportServiceServiceImpl implements TransportServiceService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found with id: " + request.getDriverId()));
 
         TransportService transportService = transportServiceMapper.toEntity(request);
-
-        // SỬA LỖI Ở ĐÂY: Gán bằng Enum
         transportService.setStatus(TransportStatus.PENDING);
         transportService.setDriver(driver);
         transportService.setCreatedAt(Instant.now());
 
         transportServiceRepository.save(transportService);
+
+        notificationPushService.notifyUser(
+                driver.getId(),
+                NotificationType.TRANSPORT_UPDATE,
+                "Tạo chuyến đi mới",
+                "Bạn đã tạo chuyến đi #" + transportService.getId(),
+                "TRANSPORT",
+                transportService.getId()
+        );
+
         return transportServiceMapper.toResponse(transportService);
     }
 
@@ -58,8 +70,39 @@ public class TransportServiceServiceImpl implements TransportServiceService {
     public TransportServiceResponse updateTransportServiceStatus(Long id, TransportStatus status) {
         TransportService transportService = findServiceById(id);
         transportService.setStatus(status);
-
         transportServiceRepository.save(transportService);
+
+        Long driverId = transportService.getDriver() != null ? transportService.getDriver().getId() : null;
+        if (driverId != null) {
+            String title;
+            String body;
+            if (status == TransportStatus.CONFIRMED) {
+                title = "Chuyến đi đã được xác nhận";
+                body = "Chuyến đi #" + transportService.getId() + " đã được xác nhận";
+            } else if (status == TransportStatus.IN_PROGRESS) {
+                title = "Chuyến đi đã bắt đầu";
+                body = "Chuyến đi #" + transportService.getId() + " đang diễn ra";
+            } else if (status == TransportStatus.COMPLETED) {
+                title = "Chuyến đi đã hoàn tất";
+                body = "Chuyến đi #" + transportService.getId() + " đã hoàn thành";
+            } else if (status == TransportStatus.CANCELLED) {
+                title = "Chuyến đi đã bị huỷ";
+                body = "Chuyến đi #" + transportService.getId() + " đã bị huỷ";
+            } else {
+                title = "Cập nhật trạng thái chuyến đi";
+                body = "Chuyến đi #" + transportService.getId() + " chuyển sang " + status.name();
+            }
+
+            notificationPushService.notifyUser(
+                    driverId,
+                    NotificationType.TRANSPORT_UPDATE,
+                    title,
+                    body,
+                    "TRANSPORT",
+                    transportService.getId()
+            );
+        }
+
         return transportServiceMapper.toResponse(transportService);
     }
 
@@ -67,7 +110,6 @@ public class TransportServiceServiceImpl implements TransportServiceService {
     public TransportServiceResponse updateTransportService(Long id, TransportServiceRequest request) {
         TransportService existingService = findServiceById(id);
 
-        // Cập nhật các trường nếu có giá trị mới
         if (request.getFromLatitude() != null) existingService.setFromLatitude(request.getFromLatitude());
         if (request.getFromLongitude() != null) existingService.setFromLongitude(request.getFromLongitude());
         if (request.getToLatitude() != null) existingService.setToLatitude(request.getToLatitude());
@@ -77,12 +119,39 @@ public class TransportServiceServiceImpl implements TransportServiceService {
         if (request.getDepartTime() != null) existingService.setDepartTime(request.getDepartTime());
 
         transportServiceRepository.save(existingService);
+
+        Long driverId = existingService.getDriver() != null ? existingService.getDriver().getId() : null;
+        if (driverId != null) {
+            notificationPushService.notifyUser(
+                    driverId,
+                    NotificationType.TRANSPORT_UPDATE,
+                    "Chuyến đi đã được cập nhật",
+                    "Thông tin chuyến đi #" + existingService.getId() + " vừa thay đổi",
+                    "TRANSPORT",
+                    existingService.getId()
+            );
+        }
+
         return transportServiceMapper.toResponse(existingService);
     }
 
     @Override
     public void deleteTransportService(Long id) {
-        transportServiceRepository.delete(findServiceById(id));
+        TransportService service = findServiceById(id);
+
+        Long driverId = service.getDriver() != null ? service.getDriver().getId() : null;
+        if (driverId != null) {
+            notificationPushService.notifyUser(
+                    driverId,
+                    NotificationType.TRANSPORT_UPDATE,
+                    "Chuyến đi đã bị xoá",
+                    "Chuyến đi #" + service.getId() + " đã bị xoá",
+                    "TRANSPORT",
+                    service.getId()
+            );
+        }
+
+        transportServiceRepository.delete(service);
     }
 
     @Override
@@ -112,5 +181,4 @@ public class TransportServiceServiceImpl implements TransportServiceService {
         Page<TransportService> services = transportServiceRepository.findServicesByParticipant(user, pageable);
         return services.map(transportServiceMapper::toResponse);
     }
-
 }

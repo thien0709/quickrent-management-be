@@ -1,6 +1,7 @@
 package com.bxt.quickrent_management_be.services.impl;
 
 import com.bxt.quickrent_management_be.dto.enums.ItemAvailability;
+import com.bxt.quickrent_management_be.dto.enums.NotificationType;
 import com.bxt.quickrent_management_be.dto.enums.PaymentMethod;
 import com.bxt.quickrent_management_be.dto.enums.PaymentStatus;
 import com.bxt.quickrent_management_be.dto.enums.RentalStatus;
@@ -32,14 +33,12 @@ import java.time.Instant;
 import java.util.List;
 import java.util.stream.Collectors;
 
-
 @Service
 @Transactional
 public class RentalRequestServiceImpl implements RentalRequestService {
 
     @Autowired
     private RentalRequestRepository rentalRequestRepository;
-
 
     @Autowired
     private UserRepository userRepository;
@@ -52,8 +51,12 @@ public class RentalRequestServiceImpl implements RentalRequestService {
 
     @Autowired
     private RentalTransactionService rentalTransactionService;
+
     @Autowired
     private RentalTransactionRepository rentalTransactionRepository;
+
+    @Autowired
+    private NotificationPushService notificationPushService;
 
     @Override
     public RentalRequestResponse createRentalRequest(RentalRequestRequest requestDto, Long userId) {
@@ -76,18 +79,24 @@ public class RentalRequestServiceImpl implements RentalRequestService {
         rentalRequest.setCreatedAt(Instant.now());
         rentalRequest.setPaymentMethod(PaymentMethod.valueOf(requestDto.getPaymentMethod().toUpperCase()));
 
-
         RentalRequest savedRequest = rentalRequestRepository.save(rentalRequest);
+
+        notificationPushService.notifyUser(
+                item.getOwner().getId(),
+                NotificationType.RENTAL_REQUEST,
+                "Yêu cầu thuê mới",
+                "Có yêu cầu thuê cho sản phẩm của bạn.",
+                "TRANSACTION",
+                savedRequest.getId()
+        );
+
         return rentalRequestMapper.toResponse(savedRequest);
     }
-
-
 
     @Override
     public RentalRequestResponse getRentalRequestById(Long id) {
         return rentalRequestMapper.toResponse(findRequestById(id));
     }
-
 
     @Override
     public RentalRequestResponse updateRentalRequest(Long id, RentalRequestRequest requestDto) {
@@ -101,7 +110,6 @@ public class RentalRequestServiceImpl implements RentalRequestService {
     public void deleteRentalRequest(Long id) {
         RentalRequest existing = rentalRequestRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Không tìm thấy RentalRequest với id: " + id));
-
         rentalRequestRepository.delete(existing);
     }
 
@@ -110,7 +118,6 @@ public class RentalRequestServiceImpl implements RentalRequestService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "Không tìm thấy người dùng với id: " + id));
         Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
-
         Page<RentalRequest> rentalRequestPage = rentalRequestRepository.findByItemOwner(user, pageable);
         return rentalRequestPage.map(rentalRequestMapper::toResponse);
     }
@@ -120,9 +127,7 @@ public class RentalRequestServiceImpl implements RentalRequestService {
         User renter = userRepository.findById(renterId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "Không tìm thấy người dùng với id: " + renterId));
         Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
-
         Page<RentalRequest> rentalRequestPage = rentalRequestRepository.findByRenter(renter, pageable);
-
         return rentalRequestPage.map(rentalRequestMapper::toResponse);
     }
 
@@ -148,7 +153,18 @@ public class RentalRequestServiceImpl implements RentalRequestService {
         createTransactionForRequest(request);
         rejectConflictingRequests(request);
 
-        return rentalRequestMapper.toResponse(rentalRequestRepository.save(request));
+        RentalRequest saved = rentalRequestRepository.save(request);
+
+        notificationPushService.notifyUser(
+                saved.getRenter().getId(),
+                NotificationType.RENTAL_UPDATE,
+                "Yêu cầu thuê đã được xác nhận",
+                "Chủ sở hữu đã xác nhận yêu cầu của bạn.",
+                "TRANSACTION",
+                saved.getId()
+        );
+
+        return rentalRequestMapper.toResponse(saved);
     }
 
     @Override
@@ -165,7 +181,18 @@ public class RentalRequestServiceImpl implements RentalRequestService {
 
         request.setStatus(RentalStatus.REJECTED);
         request.setUpdatedAt(Instant.now());
-        return rentalRequestMapper.toResponse(rentalRequestRepository.save(request));
+        RentalRequest saved = rentalRequestRepository.save(request);
+
+        notificationPushService.notifyUser(
+                saved.getRenter().getId(),
+                NotificationType.RENTAL_UPDATE,
+                "Yêu cầu thuê bị từ chối",
+                "Rất tiếc, yêu cầu của bạn đã bị từ chối.",
+                "TRANSACTION",
+                saved.getId()
+        );
+
+        return rentalRequestMapper.toResponse(saved);
     }
 
     @Override
@@ -190,7 +217,19 @@ public class RentalRequestServiceImpl implements RentalRequestService {
 
         request.setStatus(RentalStatus.CANCELLED);
         request.setUpdatedAt(Instant.now());
-        return rentalRequestMapper.toResponse(rentalRequestRepository.save(request));
+        RentalRequest saved = rentalRequestRepository.save(request);
+
+        Long toUserId = isOwner ? saved.getRenter().getId() : saved.getItem().getOwner().getId();
+        notificationPushService.notifyUser(
+                toUserId,
+                NotificationType.RENTAL_UPDATE,
+                "Yêu cầu thuê đã bị hủy",
+                "Một phía đã hủy yêu cầu thuê.",
+                "TRANSACTION",
+                saved.getId()
+        );
+
+        return rentalRequestMapper.toResponse(saved);
     }
 
     @Override
@@ -207,19 +246,18 @@ public class RentalRequestServiceImpl implements RentalRequestService {
 
         request.setStatus(RentalStatus.RENTING);
         request.setUpdatedAt(Instant.now());
+        RentalRequest saved = rentalRequestRepository.save(request);
 
-        return rentalRequestMapper.toResponse(rentalRequestRepository.save(request));
-    }
+        notificationPushService.notifyUser(
+                saved.getItem().getOwner().getId(),
+                NotificationType.RENTAL_UPDATE,
+                "Người thuê đã bắt đầu nhận hàng",
+                "Yêu cầu thuê #" + saved.getId() + " đã được bắt đầu.",
+                "TRANSACTION",
+                saved.getId()
+        );
 
-    public List<RentalRequestResponse> getConfirmedRentalRequestsByRenter(Long renterId) {
-        User renter = userRepository.findById(renterId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "Không tìm thấy người dùng với id: " + renterId));
-
-        List<RentalRequest> allRequestEntities = rentalRequestRepository.findAllByRenter(renter);
-        return allRequestEntities.stream()
-                .filter(request -> RentalStatus.READY_FOR_PICKUP.equals(request.getStatus()))
-                .map(rentalRequestMapper::toResponse)
-                .collect(Collectors.toList());
+        return rentalRequestMapper.toResponse(saved);
     }
 
     @Override
@@ -239,7 +277,28 @@ public class RentalRequestServiceImpl implements RentalRequestService {
         itemRepository.save(request.getItem());
 
         request.setUpdatedAt(Instant.now());
-        return rentalRequestMapper.toResponse(rentalRequestRepository.save(request));
+        RentalRequest saved = rentalRequestRepository.save(request);
+
+        notificationPushService.notifyUser(
+                saved.getRenter().getId(),
+                NotificationType.RENTAL_UPDATE,
+                "Hoàn tất giao dịch thuê",
+                "Giao dịch của bạn đã hoàn tất. Cảm ơn bạn!",
+                "TRANSACTION",
+                saved.getId()
+        );
+
+        return rentalRequestMapper.toResponse(saved);
+    }
+
+    public List<RentalRequestResponse> getConfirmedRentalRequestsByRenter(Long renterId) {
+        User renter = userRepository.findById(renterId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "Không tìm thấy người dùng với id: " + renterId));
+        List<RentalRequest> allRequestEntities = rentalRequestRepository.findAllByRenter(renter);
+        return allRequestEntities.stream()
+                .filter(request -> RentalStatus.READY_FOR_PICKUP.equals(request.getStatus()))
+                .map(rentalRequestMapper::toResponse)
+                .collect(Collectors.toList());
     }
 
     private void createTransactionForRequest(RentalRequest request) {
@@ -279,5 +338,4 @@ public class RentalRequestServiceImpl implements RentalRequestService {
         return userRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "Không tìm thấy User với id: " + id));
     }
-
 }

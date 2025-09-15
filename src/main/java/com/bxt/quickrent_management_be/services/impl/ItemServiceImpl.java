@@ -88,7 +88,6 @@ public class ItemServiceImpl implements ItemService {
             existingItem.setIsActive(itemRequest.getIsActive());
         }
 
-        // SỬA LỖI Ở ĐÂY: Chuyển đổi String từ request thành Enum
         if (StringUtils.hasText(itemRequest.getConditionStatus())) {
             existingItem.setConditionStatus(ItemCondition.valueOf(itemRequest.getConditionStatus().toUpperCase()));
         }
