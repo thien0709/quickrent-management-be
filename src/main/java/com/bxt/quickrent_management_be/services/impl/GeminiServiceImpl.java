@@ -29,18 +29,22 @@ public class GeminiServiceImpl implements GeminiService {
         try {
             log.info("Sending prompt to Gemini model: {}", modelName);
 
+            String systemBrief = "Bạn là trợ lý trả lời NGẮN GỌN: tối đa 2 câu, ≤ 50 từ, đi thẳng trọng tâm.";
+            String finalPrompt = systemBrief + "\n\nNgười dùng: " + prompt;
+
             GenerateContentConfig config = GenerateContentConfig.builder()
-                    .maxOutputTokens(8192)
+                    .maxOutputTokens(1024)
+                    .temperature(0.3F)
+                    .topP(0.9F)
                     .build();
 
             GenerateContentResponse response =
-                    client.models.generateContent(modelName, prompt, config);
+                    client.models.generateContent(modelName, finalPrompt, config);
 
             log.info("Gemini API Finish Reason: {}", response.finishReason());
 
             String resultText = Optional.ofNullable(response.text())
                     .orElse("AI did not provide a text response.");
-            log.info("Received response from Gemini.");
             return ChatResponse.success(resultText, modelName);
 
         } catch (Exception e) {

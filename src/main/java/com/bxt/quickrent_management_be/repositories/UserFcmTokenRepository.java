@@ -12,4 +12,7 @@ public interface UserFcmTokenRepository extends JpaRepository<UserFcmToken, Long
     Optional<UserFcmToken> findByUserAndFcmToken(User user, String token);
     void deleteByFcmToken(String token);
     List<UserFcmToken> findAllByUserId(Long userId);
+
+    void deleteAllByUser(User user);
+    Optional<UserFcmToken> findFirstByUserIdOrderByCreatedAtDesc(Long userId);
 }

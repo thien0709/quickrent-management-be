@@ -81,4 +81,34 @@ public class ApiTransportServiceController {
         );
         return ResponseEntity.ok(result);
     }
+
+    @GetMapping("/sender")
+    public ResponseEntity<Page<TransportServiceResponse>> getServicesBySender(
+            @AuthenticationPrincipal JwtPrincipal principal,
+            @RequestParam(defaultValue = AppConstants.DEFAULT_PAGE_NUMBER) int page) {
+        Page<TransportServiceResponse> result = transportServiceService.getServicesBySender(
+                principal.userId(), page, AppConstants.DEFAULT_PAGE_SIZE
+        );
+        return ResponseEntity.ok(result);
+    }
+
+    @GetMapping("/receiver")
+    public ResponseEntity<Page<TransportServiceResponse>> getServicesByReceiver(
+            @AuthenticationPrincipal JwtPrincipal principal,
+            @RequestParam(defaultValue = AppConstants.DEFAULT_PAGE_NUMBER) int page) {
+        Page<TransportServiceResponse> result = transportServiceService.getServicesByReceiver(
+                principal.userId(), page, AppConstants.DEFAULT_PAGE_SIZE
+        );
+        return ResponseEntity.ok(result);
+    }
+
+    @GetMapping("/passenger")
+    public ResponseEntity<Page<TransportServiceResponse>> getServicesAsPassenger(
+            @AuthenticationPrincipal JwtPrincipal principal,
+            @RequestParam(defaultValue = AppConstants.DEFAULT_PAGE_NUMBER) int page) {
+        Page<TransportServiceResponse> result = transportServiceService.getServicesAsPassenger(
+                principal.userId(), page, AppConstants.DEFAULT_PAGE_SIZE
+        );
+        return ResponseEntity.ok(result);
+    }
 }

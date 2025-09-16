@@ -1,10 +1,9 @@
 package com.bxt.quickrent_management_be.controllers.client;
 
-
 import com.bxt.quickrent_management_be.entities.User;
 import com.bxt.quickrent_management_be.entities.UserFcmToken;
 import com.bxt.quickrent_management_be.repositories.UserFcmTokenRepository;
-import com.bxt.quickrent_management_be.repositories.UserRepository; // giả sử bạn có
+import com.bxt.quickrent_management_be.repositories.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -18,33 +17,34 @@ import java.time.Instant;
 public class ApiFcmController {
 
     private final UserFcmTokenRepository tokenRepo;
-    private final UserRepository userRepo; // nếu bạn không có, dùng getReference qua EntityManager
+    private final UserRepository userRepo;
 
-    public record RegisterTokenReq(String fcmToken, String deviceInfo, Long userId /* test-only */) {}
+    public record RegisterTokenReq(String fcmToken, String deviceInfo, Long userId) {
+    }
 
     @PostMapping("/register")
     @Transactional
     public ResponseEntity<Void> register(@RequestBody RegisterTokenReq req) {
         if (req.fcmToken() == null || req.fcmToken().isBlank()) return ResponseEntity.badRequest().build();
+        if (req.userId() == null) return ResponseEntity.status(401).build();
 
-        Long uid = (req.userId() != null) ? req.userId() : 1L;
-        User user = userRepo.getReferenceById(uid);
-
-        tokenRepo.findByUserAndFcmToken(user, req.fcmToken())
-                .orElseGet(() -> {
-                    var t = new UserFcmToken();
-                    t.setUser(user);
-                    t.setFcmToken(req.fcmToken());
-                    t.setDeviceInfo(req.deviceInfo());
-                    t.setCreatedAt(Instant.now());
-                    return tokenRepo.save(t);
-                });
+        User user = userRepo.getReferenceById(req.userId());
+        tokenRepo.findByUserAndFcmToken(user, req.fcmToken()).orElseGet(() -> {
+            var t = new UserFcmToken();
+            t.setUser(user);
+            t.setFcmToken(req.fcmToken());
+            t.setDeviceInfo(req.deviceInfo());
+            t.setCreatedAt(Instant.now());
+            return tokenRepo.save(t);
+        });
         return ResponseEntity.ok().build();
     }
 
     @DeleteMapping("/register")
+    @Transactional
     public ResponseEntity<Void> unregister(@RequestParam("token") String token) {
         tokenRepo.deleteByFcmToken(token);
         return ResponseEntity.noContent().build();
     }
+
 }

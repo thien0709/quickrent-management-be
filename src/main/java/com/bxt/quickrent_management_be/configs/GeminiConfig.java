@@ -23,7 +23,7 @@ public class GeminiConfig {
         }
         return Client.builder()
                 .apiKey(apiKey)
-                .httpOptions(HttpOptions.builder().apiVersion("v1").build())
+                .httpOptions(HttpOptions.builder().apiVersion("v1").timeout(120).build())
                 .build();
     }
 

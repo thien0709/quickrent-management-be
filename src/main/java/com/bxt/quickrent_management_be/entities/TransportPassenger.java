@@ -3,8 +3,10 @@ package com.bxt.quickrent_management_be.entities;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnDefault;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 
 @Getter
 @Setter
@@ -38,5 +40,9 @@ public class TransportPassenger {
 
     @Column(name = "dropoff_longitude", precision = 11, scale = 8)
     private BigDecimal dropoffLongitude;
+
+    @ColumnDefault("CURRENT_TIMESTAMP")
+    @Column(name = "created_at")
+    private Instant createdAt;
 
 }

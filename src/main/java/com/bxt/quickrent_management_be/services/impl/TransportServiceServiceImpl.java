@@ -4,25 +4,27 @@ import com.bxt.quickrent_management_be.dto.enums.NotificationType;
 import com.bxt.quickrent_management_be.dto.enums.TransportStatus;
 import com.bxt.quickrent_management_be.dto.reponse.TransportServiceResponse;
 import com.bxt.quickrent_management_be.dto.request.TransportServiceRequest;
+import com.bxt.quickrent_management_be.entities.TransportPackage;
+import com.bxt.quickrent_management_be.entities.TransportPassenger;
 import com.bxt.quickrent_management_be.entities.TransportService;
 import com.bxt.quickrent_management_be.entities.User;
 import com.bxt.quickrent_management_be.exception.BusinessException;
 import com.bxt.quickrent_management_be.exception.ErrorCode;
 import com.bxt.quickrent_management_be.mappers.TransportServiceMapper;
+import com.bxt.quickrent_management_be.repositories.TransportPackageRepository;
+import com.bxt.quickrent_management_be.repositories.TransportPassengerRepository;
 import com.bxt.quickrent_management_be.repositories.TransportServiceRepository;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
 import com.bxt.quickrent_management_be.services.TransportServiceService;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -36,6 +38,10 @@ public class TransportServiceServiceImpl implements TransportServiceService {
 
     @Autowired
     private NotificationPushService notificationPushService;
+    @Autowired
+    private TransportPassengerRepository transportPassengerRepository;
+    @Autowired
+    private TransportPackageRepository transportPackageRepository;
 
     @Override
     public TransportServiceResponse getTransportServiceById(Long id) {
@@ -180,5 +186,43 @@ public class TransportServiceServiceImpl implements TransportServiceService {
         Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
         Page<TransportService> services = transportServiceRepository.findServicesByParticipant(user, pageable);
         return services.map(transportServiceMapper::toResponse);
+    }
+    @Override
+    public Page<TransportServiceResponse> getServicesBySender(Long senderId, int page, int size) {
+        User sender = userRepository.findById(senderId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found with id: " + senderId));
+        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+        Page<TransportPackage> packages = transportPackageRepository.findBySender(sender, pageable);
+        List<TransportService> services = packages.getContent().stream()
+                .map(TransportPackage::getTransportService)
+                .collect(Collectors.toList());
+
+        return new PageImpl<>(transportServiceMapper.toResponseList(services), pageable, packages.getTotalElements());
+    }
+
+    @Override
+    public Page<TransportServiceResponse> getServicesByReceiver(Long receiverId, int page, int size) {
+        User receiver = userRepository.findById(receiverId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found with id: " + receiverId));
+        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+        Page<TransportPackage> packages = transportPackageRepository.findByReceipt(receiver, pageable);
+        List<TransportService> services = packages.getContent().stream()
+                .map(TransportPackage::getTransportService)
+                .collect(Collectors.toList());
+
+        return new PageImpl<>(transportServiceMapper.toResponseList(services), pageable, packages.getTotalElements());
+    }
+
+    @Override
+    public Page<TransportServiceResponse> getServicesAsPassenger(Long userId, int page, int size) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found with id: " + userId));
+        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+        Page<TransportPassenger> passengers = transportPassengerRepository.findByUser(user, pageable);
+        List<TransportService> services = passengers.getContent().stream()
+                .map(TransportPassenger::getTransportService)
+                .collect(Collectors.toList());
+
+        return new PageImpl<>(transportServiceMapper.toResponseList(services), pageable, passengers.getTotalElements());
     }
 }
