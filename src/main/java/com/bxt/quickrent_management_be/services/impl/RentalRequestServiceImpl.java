@@ -99,6 +99,16 @@ public class RentalRequestServiceImpl implements RentalRequestService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Page<RentalRequestResponse> getAllRentalRequests(int page, int size, String sort, String direction) {
+        Sort sortBy = "asc".equalsIgnoreCase(direction) ? Sort.by(sort).ascending() : Sort.by(sort).descending();
+        Pageable pageable = PageRequest.of(page, size, sortBy);
+
+        Page<RentalRequest> result = rentalRequestRepository.findAll(pageable);
+        return result.map(rentalRequestMapper::toResponse);
+    }
+
+    @Override
     public RentalRequestResponse updateRentalRequest(Long id, RentalRequestRequest requestDto) {
         RentalRequest existing = findRequestById(id);
         rentalRequestMapper.updateRentalRequestFromDto(existing, requestDto);

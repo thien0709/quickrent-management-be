@@ -20,4 +20,5 @@ public interface RentalRequestService {
     RentalRequestResponse completeRentalRequest(Long id, JwtPrincipal principal);
     RentalRequestResponse startRental(Long id, JwtPrincipal principal);
     List<RentalRequestResponse> getConfirmedRentalRequestsByRenter(Long userId);
+    Page<RentalRequestResponse> getAllRentalRequests(int page, int size, String sort, String direction);
 }
