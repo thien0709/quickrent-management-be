@@ -23,7 +23,8 @@ public enum ErrorCode {
     DATABASE_ERROR("SERVER_001", "Lỗi hệ thống cơ sở dữ liệu", HttpStatus.INTERNAL_SERVER_ERROR),
     FILE_UPLOAD_ERROR("SERVER_002", "Lỗi trong quá trình tải file lên", HttpStatus.INTERNAL_SERVER_ERROR),
     TOKEN_GENERATION_ERROR("SERVER_003", "Lỗi trong quá trình tạo token", HttpStatus.INTERNAL_SERVER_ERROR),
-    UNKNOWN_ERROR("SERVER_999", "Đã có lỗi không mong muốn xảy ra", HttpStatus.INTERNAL_SERVER_ERROR);
+    UNKNOWN_ERROR("SERVER_999", "Đã có lỗi không mong muốn xảy ra", HttpStatus.INTERNAL_SERVER_ERROR),
+    CONSTRAINT_VIOLATION("CONFLICT_003", "Không thể xóa vì có dữ liệu liên quan", HttpStatus.CONFLICT);
 
     private final String code;
     private final String message;

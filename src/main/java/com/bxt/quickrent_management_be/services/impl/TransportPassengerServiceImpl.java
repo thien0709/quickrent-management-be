@@ -17,6 +17,10 @@ import com.bxt.quickrent_management_be.repositories.TransportServiceRepository;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
 import com.bxt.quickrent_management_be.services.TransportPassengerService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -173,6 +177,25 @@ public class TransportPassengerServiceImpl implements TransportPassengerService 
                 service.getId()
         );
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<TransportPassengerResponse> getTransportPassengersOwner(Long userId, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        Page<TransportPassenger> passengers =
+                transportPassengerRepository.findByServiceDriverId(userId, pageable);
+        return passengers.map(transportPassengerMapper::toResponse);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<TransportPassengerResponse> getTransportPassengersRental(Long userId, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        Page<TransportPassenger> passengers =
+                transportPassengerRepository.findByUser_Id(userId, pageable);
+        return passengers.map(transportPassengerMapper::toResponse);
+    }
+
 
     private User findUserById(Long userId) {
         return userRepository.findById(userId)

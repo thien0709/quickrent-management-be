@@ -17,6 +17,8 @@ import com.bxt.quickrent_management_be.repositories.TransportServiceRepository;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
 import com.bxt.quickrent_management_be.services.TransportPackageService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -216,6 +218,18 @@ public class TransportPackageServiceImpl implements TransportPackageService {
     @Override
     public TransportPackageResponse getTransportPackageById(Long id) {
         return transportPackageMapper.toResponse(findPackageById(id));
+    }
+
+    @Override
+    public Page<TransportPackageResponse> getPackagesBySender(Long aLong, int page, int defaultPageSize) {
+        return transportPackageRepository.findBySender_Id(aLong, PageRequest.of(page, defaultPageSize))
+                .map(transportPackageMapper::toResponse);
+    }
+
+    @Override
+    public Page<TransportPackageResponse> getPackagesByReceiver(Long aLong, int page, int defaultPageSize) {
+        return transportPackageRepository.findByReceipt_Id(aLong, PageRequest.of(page, defaultPageSize))
+                .map(transportPackageMapper::toResponse);
     }
 
     private User findUserById(Long userId) {

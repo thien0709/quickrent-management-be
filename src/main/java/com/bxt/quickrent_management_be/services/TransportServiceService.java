@@ -14,11 +14,4 @@ public interface TransportServiceService {
     TransportServiceResponse updateTransportService(Long id, TransportServiceRequest transportService);
     void deleteTransportService(Long id);
     List<TransportServiceResponse> getAllTransportServices();
-
-    Page<TransportServiceResponse> getServicesByDriver(Long driverId, int page, int size);
-    Page<TransportServiceResponse> getServicesByParticipant(Long userId, int page, int size);
-
-    Page<TransportServiceResponse> getServicesBySender(Long senderId, int page, int size);
-    Page<TransportServiceResponse> getServicesByReceiver(Long receiverId, int page, int size);
-    Page<TransportServiceResponse> getServicesAsPassenger(Long userId, int page, int size);
 }

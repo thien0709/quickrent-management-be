@@ -1,13 +1,17 @@
 package com.bxt.quickrent_management_be.controllers.client;
 
+import com.bxt.quickrent_management_be.configs.AppConstants;
 import com.bxt.quickrent_management_be.dto.enums.TransportStatus;
 import com.bxt.quickrent_management_be.dto.reponse.TransportPackageResponse;
 import com.bxt.quickrent_management_be.dto.reponse.TransportServiceResponse;
 import com.bxt.quickrent_management_be.dto.request.TransportPackageRequest;
+import com.bxt.quickrent_management_be.security.JwtPrincipal;
 import com.bxt.quickrent_management_be.services.TransportPackageService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -59,4 +63,22 @@ public class ApiTransportPackageController {
         return ResponseEntity.ok(Map.of("message", "Xóa TransportPackage thành công"));
     }
 
+
+    @GetMapping("/owner")
+    public ResponseEntity<Page<TransportPackageResponse>> getTransportPackagesOwner(
+            @AuthenticationPrincipal JwtPrincipal principal,
+            @RequestParam(defaultValue = AppConstants.DEFAULT_PAGE_NUMBER) int page) {
+        return ResponseEntity.ok(
+                transportPackageService.getPackagesBySender(principal.userId(), page, AppConstants.DEFAULT_PAGE_SIZE)
+        );
+    }
+
+    @GetMapping("/rental")
+    public ResponseEntity<Page<TransportPackageResponse>> getTransportPackagesRental(
+            @AuthenticationPrincipal JwtPrincipal principal,
+            @RequestParam(defaultValue = AppConstants.DEFAULT_PAGE_NUMBER) int page) {
+        return ResponseEntity.ok(
+                transportPackageService.getPackagesByReceiver(principal.userId(), page, AppConstants.DEFAULT_PAGE_SIZE)
+        );
+    }
 }

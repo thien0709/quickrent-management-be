@@ -41,7 +41,6 @@ public class ItemController {
             @RequestParam(name = "editId", required = false) Long editId,
             Model model
     ) {
-        // 1) Danh sách item
         ItemRequest req = new ItemRequest();
         req.setTitle(q);
         req.setCategoryId(categoryId);
@@ -50,7 +49,6 @@ public class ItemController {
                 req, page, size, null, null, null
         );
 
-        // 2) Dropdown filter + popup: luôn nạp categories và users
         List<Category> categories = safeCategories();
         List<UserResponse> users = safeUsersForOwner();
 

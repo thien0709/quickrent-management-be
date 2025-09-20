@@ -4,6 +4,7 @@ import com.bxt.quickrent_management_be.dto.enums.TransportStatus;
 import com.bxt.quickrent_management_be.dto.reponse.TransportPackageResponse;
 import com.bxt.quickrent_management_be.dto.reponse.TransportServiceResponse;
 import com.bxt.quickrent_management_be.dto.request.TransportPackageRequest;
+import org.springframework.data.domain.Page;
 
 import java.util.List;
 
@@ -14,4 +15,8 @@ public interface TransportPackageService {
     void deleteTransportPackage(Long id);
     List<TransportPackageResponse> getAllTransportPackages();
     TransportPackageResponse getTransportPackageById(Long id);
+
+
+    Page<TransportPackageResponse> getPackagesBySender(Long aLong, int page, int defaultPageSize);
+    Page<TransportPackageResponse> getPackagesByReceiver(Long aLong, int page, int defaultPageSize);
 }

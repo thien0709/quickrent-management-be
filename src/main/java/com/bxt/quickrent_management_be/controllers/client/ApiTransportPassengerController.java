@@ -1,13 +1,16 @@
 package com.bxt.quickrent_management_be.controllers.client;
 
+import com.bxt.quickrent_management_be.configs.AppConstants;
 import com.bxt.quickrent_management_be.dto.enums.TransportStatus;
 import com.bxt.quickrent_management_be.dto.reponse.TransportPassengerResponse;
 import com.bxt.quickrent_management_be.dto.reponse.TransportServiceResponse;
 import com.bxt.quickrent_management_be.dto.request.TransportPassengerRequest;
+import com.bxt.quickrent_management_be.security.JwtPrincipal;
 import com.bxt.quickrent_management_be.services.TransportPassengerService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -51,5 +54,20 @@ public class ApiTransportPassengerController {
     public ResponseEntity<Map<String, String>> deleteTransportPassenger(@PathVariable Long id) {
         transportPassengerService.deleteTransportPassenger(id);
         return ResponseEntity.ok(Map.of("message", "Xóa TransportPassenger thành công"));
+    }
+
+    @GetMapping("/owner")
+    public ResponseEntity<?> getTransportPassengersOwner(
+            @AuthenticationPrincipal JwtPrincipal principal,
+            @RequestParam(defaultValue = AppConstants.DEFAULT_PAGE_NUMBER) int page
+    ) {
+        return ResponseEntity.ok(transportPassengerService.getTransportPassengersOwner(principal.userId(), page,AppConstants.DEFAULT_PAGE_SIZE));
+    }
+
+    @GetMapping("/rental")
+    public ResponseEntity<?> getTransportPassengersRental(
+            @AuthenticationPrincipal JwtPrincipal principal,
+            @RequestParam(defaultValue = AppConstants.DEFAULT_PAGE_NUMBER) int page) {
+        return ResponseEntity.ok(transportPassengerService.getTransportPassengersRental(principal.userId(), page, AppConstants.DEFAULT_PAGE_SIZE));
     }
 }
