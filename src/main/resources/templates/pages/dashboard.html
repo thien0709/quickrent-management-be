@@ -4,34 +4,653 @@
     <meta charset="UTF-8" />
     <title th:text="${pageTitle} ?: 'Admin Dashboard'">Admin Dashboard</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+        .stats-card {
+            transition: transform 0.2s ease-in-out;
+        }
+        .stats-card:hover {
+            transform: translateY(-2px);
+        }
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
 </head>
-<body class="bg-gray-100 min-h-screen flex flex-col font-sans">
+<body class="bg-gray-50 min-h-screen flex flex-col font-sans">
 
 <div th:replace="~{base :: header}"></div>
 
 <main class="flex-1 container mx-auto px-4 py-8">
-    <h1 class="text-2xl font-semibold text-gray-800 mb-6">Welcome, <span th:text="${displayName}">Admin</span></h1>
+    <!-- Header Section -->
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-900 mb-2">Dashboard Quản Lý</h1>
+        <p class="text-gray-600">Xin chào, <span th:text="${displayName}" class="font-semibold">Admin</span></p>
+        <div id="dataStatus" class="mt-2 text-sm"></div>
+    </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div class="bg-white rounded shadow p-4">
-            <div class="text-sm text-gray-500">Users</div>
-            <div class="text-2xl font-bold" th:text="${totalUsers}">0</div>
+    <!-- Statistics Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 mb-8">
+        <div class="stats-card bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
+                        <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z"></path>
+                        </svg>
+                    </div>
+                </div>
+                <div class="ml-5 w-0 flex-1">
+                    <dl>
+                        <dt class="text-sm font-medium text-gray-500 truncate">Tổng Người Dùng</dt>
+                        <dd class="text-2xl font-bold text-gray-900" th:text="${totalUsers}">0</dd>
+                    </dl>
+                </div>
+            </div>
         </div>
-        <div class="bg-white rounded shadow p-4">
-            <div class="text-sm text-gray-500">Items</div>
-            <div class="text-2xl font-bold" th:text="${totalItems}">0</div>
+
+        <div class="stats-card bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <div class="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
+                        <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                        </svg>
+                    </div>
+                </div>
+                <div class="ml-5 w-0 flex-1">
+                    <dl>
+                        <dt class="text-sm font-medium text-gray-500 truncate">Sản Phẩm</dt>
+                        <dd class="text-2xl font-bold text-gray-900" th:text="${totalItems}">0</dd>
+                    </dl>
+                </div>
+            </div>
         </div>
-        <div class="bg-white rounded shadow p-4">
-            <div class="text-sm text-gray-500">Orders</div>
-            <div class="text-2xl font-bold" th:text="${totalOrders}">0</div>
+
+        <div class="stats-card bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <div class="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center">
+                        <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                    </div>
+                </div>
+                <div class="ml-5 w-0 flex-1">
+                    <dl>
+                        <dt class="text-sm font-medium text-gray-500 truncate">Đơn Thuê</dt>
+                        <dd class="text-2xl font-bold text-gray-900" th:text="${totalOrders}">0</dd>
+                    </dl>
+                </div>
+            </div>
         </div>
-        <div class="bg-white rounded shadow p-4">
-            <div class="text-sm text-gray-500">Transports</div>
-            <div class="text-2xl font-bold" th:text="${totalTransports}">0</div>
+
+        <div class="stats-card bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <div class="w-8 h-8 bg-yellow-100 rounded-lg flex items-center justify-center">
+                        <svg class="w-5 h-5 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2v0a2 2 0 01-2-2v-4a2 2 0 00-2-2H8z"></path>
+                        </svg>
+                    </div>
+                </div>
+                <div class="ml-5 w-0 flex-1">
+                    <dl>
+                        <dt class="text-sm font-medium text-gray-500 truncate">Vận Chuyển</dt>
+                        <dd class="text-2xl font-bold text-gray-900" th:text="${totalTransports}">0</dd>
+                    </dl>
+                </div>
+            </div>
         </div>
     </div>
+
+    <!-- Charts Section -->
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-8 mb-8">
+        <!-- Rental Status Chart -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                Trạng Thái Yêu Cầu Thuê
+                <span id="rentalLoading" class="loading ml-2"></span>
+            </h3>
+            <div class="chart-container">
+                <canvas id="rentalStatusChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Payment Status Chart -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                Trạng Thái Thanh Toán
+                <span id="paymentLoading" class="loading ml-2"></span>
+            </h3>
+            <div class="chart-container">
+                <canvas id="paymentStatusChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-8 mb-8">
+        <!-- Transport Status Chart -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                Trạng Thái Vận Chuyển
+                <span id="transportLoading" class="loading ml-2"></span>
+            </h3>
+            <div class="chart-container">
+                <canvas id="transportStatusChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Item Availability Chart -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                Tình Trạng Sản Phẩm
+                <span id="itemLoading" class="loading ml-2"></span>
+            </h3>
+            <div class="chart-container">
+                <canvas id="itemAvailabilityChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sample Revenue Trend Chart -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-8">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">Xu Hướng Doanh Thu Theo Tháng</h3>
+        <div style="height: 400px;">
+            <canvas id="revenueTrendChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Debug Information -->
+    <div id="debugInfo" class="bg-gray-100 rounded-xl p-4 mb-4" style="display: none;">
+        <h4 class="font-semibold mb-2">Debug Information:</h4>
+        <pre id="debugContent" class="text-xs text-gray-700"></pre>
+    </div>
+
 </main>
 
 <div th:replace="~{base :: footer}"></div>
+
+<script>
+
+    let rentalStatusChart, paymentStatusChart, transportStatusChart, itemAvailabilityChart, revenueTrendChart;
+
+    const statusMappings = {
+        rental: {
+            'PENDING': 'Chờ xử lý',
+            'CONFIRMED': 'Đã xác nhận',
+            'READY_FOR_PICKUP': 'Sẵn sàng lấy',
+            'RENTING': 'Đang thuê',
+            'RETURNED': 'Đã trả',
+            'COMPLETED': 'Hoàn thành',
+            'CANCELLED': 'Bị hủy',
+            'REJECTED': 'Từ chối'
+        },
+        payment: {
+            'PENDING': 'Chờ thanh toán',
+            'PAID': 'Đã thanh toán',
+            'FAILED': 'Thất bại',
+            'REFUNDED': 'Hoàn tiền'
+        },
+        transport: {
+            'PENDING': 'Chờ xử lý',
+            'CONFIRMED': 'Đã xác nhận',
+            'IN_PROGRESS': 'Đang vận chuyển',
+            'COMPLETED': 'Hoàn thành',
+            'CANCELLED': 'Đã hủy'
+        },
+        item: {
+            'AVAILABLE': 'Có sẵn',
+            'RENTED': 'Đã thuê',
+            'MAINTENANCE': 'Bảo trì'
+        }
+    };
+
+    const colorSchemes = {
+        rental: {
+            backgroundColor: ['#FEF3C7', '#BBF7D0', '#DBEAFE', '#E0E7FF', '#FCE7F3', '#D1FAE5', '#FEE2E2', '#F3E8FF'],
+            borderColor: ['#F59E0B', '#10B981', '#3B82F6', '#6366F1', '#EC4899', '#059669', '#EF4444', '#8B5CF6']
+        },
+        payment: {
+            backgroundColor: ['#FEF3C7', '#BBF7D0', '#FEE2E2', '#E0E7FF'],
+            borderColor: ['#F59E0B', '#10B981', '#EF4444', '#6366F1']
+        },
+        transport: {
+            backgroundColor: ['#FEF3C7', '#DBEAFE', '#E0E7FF', '#BBF7D0', '#FEE2E2'],
+            borderColor: ['#F59E0B', '#3B82F6', '#6366F1', '#10B981', '#EF4444']
+        },
+        item: {
+            backgroundColor: ['#BBF7D0', '#FEF3C7', '#FEE2E2'],
+            borderColor: ['#10B981', '#F59E0B', '#EF4444']
+        }
+    };
+
+    const revenueTrendData = {
+        labels: ['Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6'],
+        datasets: [{
+            label: 'Doanh thu thuê (triệu VNĐ)',
+            data: [12, 18, 15, 25, 22, 30],
+            borderColor: '#3B82F6',
+            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+            tension: 0.4,
+            fill: true
+        }, {
+            label: 'Doanh thu vận chuyển (triệu VNĐ)',
+            data: [8, 12, 10, 16, 14, 20],
+            borderColor: '#10B981',
+            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+            tension: 0.4,
+            fill: true
+        }]
+    };
+
+    function convertStatsToChartData(stats, mappings, colors) {
+        const labels = [];
+        const data = [];
+        const backgroundColor = [];
+        const borderColor = [];
+
+        console.log('Converting stats to chart data:', stats);
+        console.log('Available mappings:', mappings);
+
+        let colorIndex = 0;
+        for (const [key, value] of Object.entries(stats)) {
+            console.log(`Processing: ${key} = ${value}`);
+
+            // Skip null, undefined, or empty keys
+            if (!key || key === 'null' || key === 'undefined') {
+                console.warn(`Skipping invalid key: ${key}`);
+                continue;
+            }
+
+            // Check if mapping exists
+            const label = mappings[key];
+            if (!label) {
+                console.warn(`No mapping found for key: ${key}, skipping...`);
+                continue; // Skip keys without mapping instead of showing "undefined"
+            }
+
+            if (value > 0) { // Only show statuses that have data
+                labels.push(label);
+                data.push(value);
+                backgroundColor.push(colors.backgroundColor[colorIndex % colors.backgroundColor.length]);
+                borderColor.push(colors.borderColor[colorIndex % colors.borderColor.length]);
+                colorIndex++;
+            }
+        }
+
+        console.log('Final chart data:', { labels, data });
+
+        // If no valid data, show placeholder
+        if (labels.length === 0) {
+            return {
+                labels: ['Không có dữ liệu'],
+                datasets: [{
+                    data: [1],
+                    backgroundColor: ['#F3F4F6'],
+                    borderColor: ['#D1D5DB'],
+                    borderWidth: 1
+                }]
+            };
+        }
+
+        return {
+            labels,
+            datasets: [{
+                data,
+                backgroundColor,
+                borderColor,
+                borderWidth: 2
+            }]
+        };
+    }
+
+    // Show/hide loading indicators
+    function setLoadingState(elementId, isLoading) {
+        const element = document.getElementById(elementId);
+        if (element) {
+            element.style.display = isLoading ? 'inline-block' : 'none';
+        }
+    }
+
+    // Update status display
+    function updateDataStatus(message, isError = false) {
+        const statusElement = document.getElementById('dataStatus');
+        if (statusElement) {
+            statusElement.innerHTML = `<span class="${isError ? 'text-red-600' : 'text-green-600'}">${message}</span>`;
+            setTimeout(() => {
+                statusElement.innerHTML = '';
+            }, 5000);
+        }
+    }
+
+    // Load chart data from API
+    async function loadChartData() {
+        console.log('Loading chart data from API...');
+
+        // Show loading indicators
+        setLoadingState('rentalLoading', true);
+        setLoadingState('paymentLoading', true);
+        setLoadingState('transportLoading', true);
+        setLoadingState('itemLoading', true);
+
+        try {
+            updateDataStatus('Đang tải dữ liệu từ database...');
+
+            const [rentalStats, paymentStats, transportStats, itemStats, revenueData] = await Promise.all([
+                fetch('/admin/api/rental-status-stats').then(r => {
+                    if (!r.ok) throw new Error(`Rental stats API error: ${r.status} ${r.statusText}`);
+                    return r.json();
+                }),
+                fetch('/admin/api/payment-status-stats').then(r => {
+                    if (!r.ok) throw new Error(`Payment stats API error: ${r.status} ${r.statusText}`);
+                    return r.json();
+                }),
+                fetch('/admin/api/transport-status-stats').then(r => {
+                    if (!r.ok) throw new Error(`Transport stats API error: ${r.status} ${r.statusText}`);
+                    return r.json();
+                }),
+                fetch('/admin/api/item-availability-stats').then(r => {
+                    if (!r.ok) throw new Error(`Item stats API error: ${r.status} ${r.statusText}`);
+                    return r.json();
+                }),
+                fetch('/admin/api/revenue-stats').then(r => {
+                    if (!r.ok) throw new Error(`Revenue stats API error: ${r.status} ${r.statusText}`);
+                    return r.json();
+                })
+            ]);
+
+            console.log('Loaded real data from API:');
+            console.log('Rental stats:', rentalStats);
+            console.log('Payment stats:', paymentStats);
+            console.log('Transport stats:', transportStats);
+            console.log('Item stats:', itemStats);
+            console.log('Revenue data:', revenueData);
+
+            // Show debug info
+            document.getElementById('debugContent').textContent = JSON.stringify({
+                rentalStats,
+                paymentStats,
+                transportStats,
+                itemStats,
+                revenueData
+            }, null, 2);
+
+            // Update charts with real data
+            updateCharts(rentalStats, paymentStats, transportStats, itemStats);
+            updateRevenueChart(revenueData);
+            updateDataStatus('Dữ liệu đã được tải thành công từ database!');
+
+        } catch (error) {
+            console.error('Error loading chart data:', error);
+            updateDataStatus('Không thể tải dữ liệu: ' + error.message, true);
+
+            // Show debug panel on error
+            document.getElementById('debugInfo').style.display = 'block';
+            document.getElementById('debugContent').textContent = `Error: ${error.message}\n\nFalling back to sample data...`;
+
+            // Fallback to sample data
+            initializeWithSampleData();
+        } finally {
+            // Hide loading indicators
+            setLoadingState('rentalLoading', false);
+            setLoadingState('paymentLoading', false);
+            setLoadingState('transportLoading', false);
+            setLoadingState('itemLoading', false);
+        }
+    }
+
+    // Update existing charts with new data
+    function updateCharts(rentalStats, paymentStats, transportStats, itemStats) {
+        // Update rental status chart
+        if (rentalStatusChart) {
+            const rentalData = convertStatsToChartData(rentalStats, statusMappings.rental, colorSchemes.rental);
+            rentalStatusChart.data = rentalData;
+            rentalStatusChart.update();
+        }
+
+        // Update payment status chart
+        if (paymentStatusChart) {
+            const paymentData = convertStatsToChartData(paymentStats, statusMappings.payment, colorSchemes.payment);
+            paymentStatusChart.data = paymentData;
+            paymentStatusChart.update();
+        }
+
+        // Update transport status chart
+        if (transportStatusChart) {
+            const transportData = convertStatsToChartData(transportStats, statusMappings.transport, colorSchemes.transport);
+            transportStatusChart.data = transportData;
+            transportStatusChart.update();
+        }
+
+        // Update item availability chart
+        if (itemAvailabilityChart) {
+            const itemData = convertStatsToChartData(itemStats, statusMappings.item, colorSchemes.item);
+            itemAvailabilityChart.data = itemData;
+            itemAvailabilityChart.update();
+        }
+
+        console.log('Charts updated with real data');
+    }
+
+    // Update revenue chart with real data
+    function updateRevenueChart(revenueData) {
+        if (!revenueTrendChart) return;
+
+        try {
+            const newRevenueData = {
+                labels: revenueData.labels || ['Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6'],
+                datasets: [{
+                    label: 'Doanh thu thuê (nghìn VNĐ)',
+                    data: revenueData.rentalRevenue || [0, 0, 0, 0, 0, 0],
+                    borderColor: '#3B82F6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }, {
+                    label: 'Doanh thu vận chuyển (nghìn VNĐ)',
+                    data: revenueData.transportRevenue || [0, 0, 0, 0, 0, 0],
+                    borderColor: '#10B981',
+                    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            };
+
+            revenueTrendChart.data = newRevenueData;
+            revenueTrendChart.update();
+
+            console.log('Revenue chart updated with real data:', newRevenueData);
+
+            if (!revenueData.success) {
+                console.warn('Revenue API returned error, using fallback data');
+            }
+
+        } catch (error) {
+            console.error('Error updating revenue chart:', error);
+        }
+    }
+
+    // Initialize with sample data (fallback)
+    function initializeWithSampleData() {
+        const sampleRentalData = { 'PENDING': 0, 'CONFIRMED': 0, 'COMPLETED': 0 };
+        const samplePaymentData = { 'PENDING': 0, 'PAID': 0 };
+        const sampleTransportData = { 'PENDING': 0, 'COMPLETED': 0 };
+        const sampleItemData = { 'AVAILABLE': 0, 'RENTED': 0 };
+
+        updateCharts(sampleRentalData, samplePaymentData, sampleTransportData, sampleItemData);
+
+        // Update revenue with empty data
+        updateRevenueChart({
+            labels: ['Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6'],
+            rentalRevenue: [0, 0, 0, 0, 0, 0],
+            transportRevenue: [0, 0, 0, 0, 0, 0],
+            success: false
+        });
+    }
+
+    // Chart configurations
+    const chartOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: {
+                    padding: 20,
+                    usePointStyle: true
+                }
+            }
+        }
+    };
+
+    const doughnutOptions = {
+        ...chartOptions,
+        cutout: '60%',
+        plugins: {
+            ...chartOptions.plugins,
+            legend: {
+                position: 'right',
+                labels: {
+                    padding: 15,
+                    usePointStyle: true
+                }
+            }
+        }
+    };
+
+    // Initialize all charts
+    function initializeCharts() {
+        // Rental Status Chart
+        rentalStatusChart = new Chart(document.getElementById('rentalStatusChart'), {
+            type: 'doughnut',
+            data: { labels: [], datasets: [{ data: [] }] },
+            options: doughnutOptions
+        });
+
+        // Payment Status Chart
+        paymentStatusChart = new Chart(document.getElementById('paymentStatusChart'), {
+            type: 'pie',
+            data: { labels: [], datasets: [{ data: [] }] },
+            options: chartOptions
+        });
+
+        // Transport Status Chart
+        transportStatusChart = new Chart(document.getElementById('transportStatusChart'), {
+            type: 'bar',
+            data: { labels: [], datasets: [{ data: [] }] },
+            options: {
+                ...chartOptions,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: '#F3F4F6'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+
+        // Item Availability Chart
+        itemAvailabilityChart = new Chart(document.getElementById('itemAvailabilityChart'), {
+            type: 'doughnut',
+            data: { labels: [], datasets: [{ data: [] }] },
+            options: doughnutOptions
+        });
+
+        // Revenue Trend Chart
+        revenueTrendChart = new Chart(document.getElementById('revenueTrendChart'), {
+            type: 'line',
+            data: revenueTrendData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: {
+                            padding: 20,
+                            usePointStyle: true
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: '#F3F4F6'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                },
+                interaction: {
+                    intersect: false,
+                    mode: 'index'
+                }
+            }
+        });
+    }
+
+    // Test API connectivity
+    async function testAPIEndpoints() {
+        try {
+            const response = await fetch('/admin/api/test-data');
+            const data = await response.json();
+            console.log('API Test successful:', data);
+            return true;
+        } catch (error) {
+            console.error('API Test failed:', error);
+            return false;
+        }
+    }
+
+    // Main initialization
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('Dashboard initializing...');
+
+        // Initialize empty charts first
+        initializeCharts();
+
+        // Test API and then load data
+        testAPIEndpoints().then(apiWorking => {
+            if (apiWorking) {
+                loadChartData();
+            } else {
+                updateDataStatus('API không khả dụng, sử dụng dữ liệu mẫu', true);
+                initializeWithSampleData();
+            }
+        });
+
+        setInterval(() => {
+            console.log('Auto-refreshing data...');
+            loadChartData();
+        }, 5 * 60 * 1000);
+    });
+</script>
 </body>
 </html>

@@ -13,4 +13,6 @@ public interface ItemRepository extends JpaRepository<Item, Long>, JpaSpecificat
     Page<Item> findByAvailabilityStatus(ItemAvailability status, Pageable pageable);
     Page<Item> findByCategory(Category category, Pageable pageable);
     boolean existsByCategoryId(Long categoryId);
+
+    Long countByAvailabilityStatus(ItemAvailability availability);
 }

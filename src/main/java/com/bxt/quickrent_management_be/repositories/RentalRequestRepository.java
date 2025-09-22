@@ -1,5 +1,6 @@
 package com.bxt.quickrent_management_be.repositories;
 
+import com.bxt.quickrent_management_be.dto.enums.RentalStatus;
 import com.bxt.quickrent_management_be.entities.RentalRequest;
 import com.bxt.quickrent_management_be.entities.User;
 import org.springframework.data.domain.Page;
@@ -28,4 +29,6 @@ public interface RentalRequestRepository extends JpaRepository<RentalRequest, Lo
     );
 
     List<RentalRequest> findAllByRenter(User renter);
+
+    Long countByStatus(RentalStatus status);
 }

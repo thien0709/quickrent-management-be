@@ -16,7 +16,10 @@ import com.bxt.quickrent_management_be.repositories.TransportPassengerRepository
 import com.bxt.quickrent_management_be.repositories.TransportServiceRepository;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
 import com.bxt.quickrent_management_be.services.TransportServiceService;
+import jakarta.persistence.PersistenceException;
+import jakarta.validation.ConstraintViolationException;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -145,19 +148,29 @@ public class TransportServiceServiceImpl implements TransportServiceService {
     public void deleteTransportService(Long id) {
         TransportService service = findServiceById(id);
 
-        Long driverId = service.getDriver() != null ? service.getDriver().getId() : null;
-        if (driverId != null) {
-            notificationPushService.notifyUser(
-                    driverId,
-                    NotificationType.TRANSPORT_UPDATE,
-                    "Chuyến đi đã bị xoá",
-                    "Chuyến đi #" + service.getId() + " đã bị xoá",
-                    "TRANSPORT",
-                    service.getId()
+        try {
+            transportServiceRepository.delete(service);
+            transportServiceRepository.flush();
+
+            Long driverId = service.getDriver() != null ? service.getDriver().getId() : null;
+            if (driverId != null) {
+                notificationPushService.notifyUser(
+                        driverId,
+                        NotificationType.TRANSPORT_UPDATE,
+                        "Chuyến đi đã bị xoá",
+                        "Chuyến đi #" + service.getId() + " đã bị xoá",
+                        "TRANSPORT",
+                        service.getId()
+                );
+            }
+
+        } catch (DataIntegrityViolationException | ConstraintViolationException | PersistenceException ex) {
+            throw new BusinessException(
+                    ErrorCode.CONSTRAINT_VIOLATION,
+                    "Không thể xóa dịch vụ vì còn dữ liệu liên quan (gói hàng/hành khách). " +
+                            "Vui lòng xóa/cập nhật các bản ghi liên quan trước."
             );
         }
-
-        transportServiceRepository.delete(service);
     }
 
     @Override
