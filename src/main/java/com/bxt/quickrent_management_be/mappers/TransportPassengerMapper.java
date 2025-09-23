@@ -6,6 +6,8 @@ import com.bxt.quickrent_management_be.entities.TransportPassenger;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
+import java.util.List;
+
 @Mapper(componentModel = "spring")
 public interface TransportPassengerMapper {
 
@@ -17,4 +19,5 @@ public interface TransportPassengerMapper {
     @Mapping(target = "userId", source = "user.id")
     TransportPassengerResponse toResponse(TransportPassenger save);
 
+    List<TransportPassengerResponse> toLResponseList(List<TransportPassenger> passengers);
 }

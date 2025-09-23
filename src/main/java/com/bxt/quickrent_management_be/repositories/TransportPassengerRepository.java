@@ -9,6 +9,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
+
 public interface TransportPassengerRepository extends JpaRepository<TransportPassenger, Long> {
     Page<TransportPassenger> findByUser(User user, Pageable pageable);
 
@@ -24,4 +26,8 @@ public interface TransportPassengerRepository extends JpaRepository<TransportPas
            """)
     Page<TransportPassenger> findByServiceDriverId(@Param("driverId") Long driverId, Pageable pageable);
 
+
+    Long countByTransportServiceId(Long transportServiceId);
+    List<TransportPassenger> findByTransportServiceId(Long transportServiceId);
+    boolean existsByTransportServiceIdAndUserId(Long transportServiceId, Long userId);
 }

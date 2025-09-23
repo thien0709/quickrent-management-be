@@ -81,4 +81,22 @@ public class ApiTransportPackageController {
                 transportPackageService.getPackagesByReceiver(principal.userId(), page, AppConstants.DEFAULT_PAGE_SIZE)
         );
     }
+
+
+    @PostMapping("/request-delivery")
+    public ResponseEntity<TransportPackageResponse> requestDelivery(
+            @RequestBody TransportPackageRequest request,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        request.setSenderId(principal.userId());
+        TransportPackageResponse result = transportPackageService.requestDelivery(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(result);
+    }
+
+    @PostMapping("/{id}/cancel-delivery")
+    public ResponseEntity<Map<String, String>> cancelDeliveryRequest(
+            @PathVariable Long id,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        transportPackageService.cancelDeliveryRequest(id, principal.userId());
+        return ResponseEntity.ok(Map.of("message", "Hủy yêu cầu vận chuyển thành công"));
+    }
 }

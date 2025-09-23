@@ -16,4 +16,7 @@ public interface TransportPassengerService {
     Page<TransportPassengerResponse> getTransportPassengersOwner(Long userId, int page, int size);
     Page<TransportPassengerResponse> getTransportPassengersRental(Long userId, int page, int size);
 
+
+    TransportPassengerResponse bookRide(TransportPassengerRequest request);
+    void cancelBooking(Long passengerId, Long userId);
 }

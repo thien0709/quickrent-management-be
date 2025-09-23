@@ -246,4 +246,71 @@ public class TransportPackageServiceImpl implements TransportPackageService {
         return transportPackageRepository.findById(packageId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Transport package not found with id: " + packageId));
     }
+
+
+    @Override
+    public TransportPackageResponse requestDelivery(TransportPackageRequest request) {
+        TransportService service = transportServiceRepository.findById(request.getTransportServiceId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Chuyến đi không tồn tại"));
+
+        if (!"PENDING".equals(service.getStatus())) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST,
+                    "Chuyến đi không còn nhận yêu cầu vận chuyển (Trạng thái: " + service.getStatus() + ")");
+        }
+
+        // Cannot send package on own trip
+        if (service.getDriver().getId().equals(request.getSenderId())) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST,
+                    "Không thể gửi hàng trên chuyến đi của chính mình");
+        }
+
+        TransportPackage pkg = transportPackageMapper.toEntity(request);
+        TransportPackage saved = transportPackageRepository.save(pkg);
+
+        // Notify driver
+        notificationPushService.notifyUser(
+                service.getDriver().getId(),
+                NotificationType.TRANSPORT_REQUEST,
+                "Yêu cầu vận chuyển hàng",
+                "Có yêu cầu vận chuyển hàng mới trên chuyến đi của bạn",
+                "TRANSPORT",
+                service.getId()
+        );
+
+        return transportPackageMapper.toResponse(saved);
+    }
+
+    @Override
+    public void cancelDeliveryRequest(Long packageId, Long userId) {
+        TransportPackage pkg = transportPackageRepository.findById(packageId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Yêu cầu vận chuyển không tồn tại"));
+
+        // Only sender can cancel
+        if (!pkg.getSender().getId().equals(userId)) {
+            throw new BusinessException(ErrorCode.INSUFFICIENT_PERMISSIONS,
+                    "Bạn không có quyền hủy yêu cầu này");
+        }
+
+        // Check service status
+        TransportService service = transportServiceRepository.findById(pkg.getTransportService().getId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Chuyến đi không tồn tại"));
+
+        if ("COMPLETED".equals(service.getStatus())) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST,
+                    "Không thể hủy yêu cầu của chuyến đi đã hoàn thành");
+        }
+
+        // Delete the package request
+        transportPackageRepository.delete(pkg);
+
+        // Notify driver
+        notificationPushService.notifyUser(
+                service.getDriver().getId(),
+                NotificationType.TRANSPORT_UPDATE,
+                "Yêu cầu vận chuyển bị hủy",
+                "Một yêu cầu vận chuyển hàng đã bị hủy",
+                "TRANSPORT",
+                service.getId()
+        );
+    }
 }

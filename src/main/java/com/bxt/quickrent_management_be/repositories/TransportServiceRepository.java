@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.List;
 
 public interface TransportServiceRepository extends JpaRepository<TransportService, Long> {Page<TransportService> findByDriver(User driver, Pageable pageable);
     @Query("SELECT DISTINCT ts FROM TransportService ts " +
@@ -22,4 +23,6 @@ public interface TransportServiceRepository extends JpaRepository<TransportServi
 
     @Query("SELECT SUM(ts.deliveryFee) FROM TransportService ts WHERE ts.status = 'COMPLETED' AND ts.createdAt >= :startDate AND ts.createdAt <= :endDate")
     Double sumDeliveryFeeByDateRange(@Param("startDate") Instant startDate, @Param("endDate") Instant endDate);
+
+    List<TransportService> findByDriverId(Long driverId);
 }

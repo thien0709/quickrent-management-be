@@ -19,4 +19,7 @@ public interface TransportPackageService {
 
     Page<TransportPackageResponse> getPackagesBySender(Long aLong, int page, int defaultPageSize);
     Page<TransportPackageResponse> getPackagesByReceiver(Long aLong, int page, int defaultPageSize);
+
+    TransportPackageResponse requestDelivery(TransportPackageRequest request);
+    void cancelDeliveryRequest(Long packageId, Long userId);
 }

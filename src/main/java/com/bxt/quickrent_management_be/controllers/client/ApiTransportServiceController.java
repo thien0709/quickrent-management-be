@@ -2,6 +2,8 @@ package com.bxt.quickrent_management_be.controllers.client;
 
 import com.bxt.quickrent_management_be.configs.AppConstants;
 import com.bxt.quickrent_management_be.dto.enums.TransportStatus;
+import com.bxt.quickrent_management_be.dto.reponse.TransportPackageResponse;
+import com.bxt.quickrent_management_be.dto.reponse.TransportPassengerResponse;
 import com.bxt.quickrent_management_be.dto.reponse.TransportServiceResponse;
 import com.bxt.quickrent_management_be.dto.request.TransportServiceRequest;
 import com.bxt.quickrent_management_be.security.JwtPrincipal;
@@ -13,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -60,5 +63,58 @@ public class ApiTransportServiceController {
         transportServiceService.deleteTransportService(id);
         return ResponseEntity.ok(Map.of("message", "Xóa TransportService thành công"));
     }
+
+    @PostMapping("/{id}/confirm")
+    public ResponseEntity<TransportServiceResponse> confirmTrip(
+            @PathVariable Long id,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        TransportServiceResponse result = transportServiceService.confirmTrip(id, principal.userId());
+        return ResponseEntity.ok(result);
+    }
+
+    @PostMapping("/{id}/start")
+    public ResponseEntity<TransportServiceResponse> startTrip(
+            @PathVariable Long id,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        TransportServiceResponse result = transportServiceService.startTrip(id, principal.userId());
+        return ResponseEntity.ok(result);
+    }
+
+    @PostMapping("/{id}/complete")
+    public ResponseEntity<TransportServiceResponse> completeTrip(
+            @PathVariable Long id,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        TransportServiceResponse result = transportServiceService.completeTrip(id, principal.userId());
+        return ResponseEntity.ok(result);
+    }
+
+    @PostMapping("/{id}/cancel")
+    public ResponseEntity<TransportServiceResponse> cancelTrip(
+            @PathVariable Long id,
+            @RequestParam(required = false) String reason,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        TransportServiceResponse result = transportServiceService.cancelTrip(id, principal.userId(), reason);
+        return ResponseEntity.ok(result);
+    }
+
+    @GetMapping("/{id}/bookings-info")
+    public ResponseEntity<Map<String, Object>> getBookingsInfo(@PathVariable Long id) {
+        boolean hasBookings = transportServiceService.hasAnyBookings(id);
+        return ResponseEntity.ok(Map.of(
+                "hasBookings", hasBookings,
+                "canConfirm", hasBookings
+        ));
+    }
+
+    @GetMapping("/{id}/packages")
+    public ResponseEntity<List<TransportPackageResponse>> getPackagesByService(@PathVariable Long id) {
+        return ResponseEntity.ok(transportServiceService.getPackagesByServiceId(id));
+    }
+
+    @GetMapping("/{id}/passengers")
+    public ResponseEntity<List<TransportPassengerResponse>> getPassengersByService(@PathVariable Long id) {
+        return ResponseEntity.ok(transportServiceService.getPassengersByServiceId(id));
+    }
+
 
 }

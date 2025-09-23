@@ -211,4 +211,79 @@ public class TransportPassengerServiceImpl implements TransportPassengerService 
         return transportPassengerRepository.findById(passengerId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Transport passenger not found with id: " + passengerId));
     }
+
+
+
+    @Override
+    public TransportPassengerResponse bookRide(TransportPassengerRequest request) {
+        TransportService service = transportServiceRepository.findById(request.getTransportServiceId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Chuyến đi không tồn tại"));
+
+        if (!"PENDING".equals(service.getStatus())) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST,
+                    "Chuyến đi không còn nhận đặt chỗ (Trạng thái: " + service.getStatus() + ")");
+        }
+
+        if (service.getDriver().getId().equals(request.getUserId())) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST,
+                    "Không thể đặt chỗ trên chuyến đi của chính mình");
+        }
+
+        long currentBookings = transportPassengerRepository.countByTransportServiceId(service.getId());
+        if (currentBookings >= service.getAvailableSeat()) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST,
+                    "Chuyến đi đã hết chỗ (" + currentBookings + "/" + service.getAvailableSeat() + ")");
+        }
+
+        boolean alreadyBooked = transportPassengerRepository
+                .existsByTransportServiceIdAndUserId(service.getId(), request.getUserId());
+        if (alreadyBooked) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST,
+                    "Bạn đã đặt chỗ trên chuyến này rồi");
+        }
+
+        TransportPassenger passenger = transportPassengerMapper.toEntity(request);
+        TransportPassenger saved = transportPassengerRepository.save(passenger);
+
+        notificationPushService.notifyUser(
+                service.getDriver().getId(),
+                NotificationType.TRANSPORT_REQUEST,
+                "Có người đặt chỗ",
+                "Có hành khách mới đặt chỗ trên chuyến đi của bạn",
+                "TRANSPORT",
+                service.getId()
+        );
+
+        return transportPassengerMapper.toResponse(saved);
+    }
+
+    @Override
+    public void cancelBooking(Long passengerId, Long userId) {
+        TransportPassenger passenger = transportPassengerRepository.findById(passengerId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Booking không tồn tại"));
+
+        if (!passenger.getUser().getId().equals(userId)) {
+            throw new BusinessException(ErrorCode.INSUFFICIENT_PERMISSIONS,
+                    "Bạn không có quyền hủy booking này");
+        }
+
+        TransportService service = transportServiceRepository.findById(passenger.getTransportService().getId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Chuyến đi không tồn tại"));
+
+        if ("COMPLETED".equals(service.getStatus())) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST,
+                    "Không thể hủy booking của chuyến đi đã hoàn thành");
+        }
+
+        transportPassengerRepository.delete(passenger);
+
+        notificationPushService.notifyUser(
+                service.getDriver().getId(),
+                NotificationType.TRANSPORT_UPDATE,
+                "Hành khách hủy booking",
+                "Một hành khách đã hủy đặt chỗ trên chuyến đi của bạn",
+                "TRANSPORT",
+                service.getId()
+        );
+    }
 }

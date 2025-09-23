@@ -70,4 +70,22 @@ public class ApiTransportPassengerController {
             @RequestParam(defaultValue = AppConstants.DEFAULT_PAGE_NUMBER) int page) {
         return ResponseEntity.ok(transportPassengerService.getTransportPassengersRental(principal.userId(), page, AppConstants.DEFAULT_PAGE_SIZE));
     }
+    // === BOOKING METHODS - THÊM VÀO CUỐI CLASS ===
+
+    @PostMapping("/book")
+    public ResponseEntity<TransportPassengerResponse> bookRide(
+            @RequestBody TransportPassengerRequest request,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        request.setUserId(principal.userId());
+        TransportPassengerResponse result = transportPassengerService.bookRide(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(result);
+    }
+
+    @PostMapping("/{id}/cancel-booking")
+    public ResponseEntity<Map<String, String>> cancelBooking(
+            @PathVariable Long id,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        transportPassengerService.cancelBooking(id, principal.userId());
+        return ResponseEntity.ok(Map.of("message", "Hủy booking thành công"));
+    }
 }
