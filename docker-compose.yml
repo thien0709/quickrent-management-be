@@ -1,0 +1,12 @@
+services:
+  app:
+    build: .
+    image: quickrent-management-be:latest
+    container_name: quickrent-be
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env
+    volumes:
+      - ./secrets:/app/secrets:ro
+    restart: unless-stopped
