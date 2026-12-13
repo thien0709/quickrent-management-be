@@ -50,7 +50,8 @@ public class NotificationServiceImpl implements NotificationService {
 
     @Override
     public Notification getNotificationById(Long id) {
-        return null;
+        return notificationRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Notification not found with id: " + id));
     }
 
     @Override

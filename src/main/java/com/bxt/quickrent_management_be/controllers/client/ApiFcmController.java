@@ -4,9 +4,11 @@ import com.bxt.quickrent_management_be.entities.User;
 import com.bxt.quickrent_management_be.entities.UserFcmToken;
 import com.bxt.quickrent_management_be.repositories.UserFcmTokenRepository;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
+import com.bxt.quickrent_management_be.security.JwtPrincipal;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
@@ -19,16 +21,18 @@ public class ApiFcmController {
     private final UserFcmTokenRepository tokenRepo;
     private final UserRepository userRepo;
 
-    public record RegisterTokenReq(String fcmToken, String deviceInfo, Long userId) {
+    public record RegisterTokenReq(String fcmToken, String deviceInfo) {
     }
 
     @PostMapping("/register")
     @Transactional
-    public ResponseEntity<Void> register(@RequestBody RegisterTokenReq req) {
+    public ResponseEntity<Void> register(
+            @RequestBody RegisterTokenReq req,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        if (principal == null) return ResponseEntity.status(401).build();
         if (req.fcmToken() == null || req.fcmToken().isBlank()) return ResponseEntity.badRequest().build();
-        if (req.userId() == null) return ResponseEntity.status(401).build();
 
-        User user = userRepo.getReferenceById(req.userId());
+        User user = userRepo.getReferenceById(principal.userId());
         tokenRepo.findByUserAndFcmToken(user, req.fcmToken()).orElseGet(() -> {
             var t = new UserFcmToken();
             t.setUser(user);
@@ -42,8 +46,12 @@ public class ApiFcmController {
 
     @DeleteMapping("/register")
     @Transactional
-    public ResponseEntity<Void> unregister(@RequestParam("token") String token) {
-        tokenRepo.deleteByFcmToken(token);
+    public ResponseEntity<Void> unregister(
+            @RequestParam("token") String token,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        if (principal == null) return ResponseEntity.status(401).build();
+        User user = userRepo.getReferenceById(principal.userId());
+        tokenRepo.findByUserAndFcmToken(user, token).ifPresent(tokenRepo::delete);
         return ResponseEntity.noContent().build();
     }
 

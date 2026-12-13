@@ -27,21 +27,21 @@ public class ApiRatingController {
         return ResponseEntity.ok("Rating updated successfully");
     }
     @DeleteMapping("/ratings/delete/{id}")
-    public ResponseEntity<?> deleteRating(@ModelAttribute Long id) {
+    public ResponseEntity<?> deleteRating(@PathVariable Long id) {
         ratingService.deleteRating(id);
         return ResponseEntity.ok("Rating deleted successfully");
     }
     @GetMapping("/ratings/get/{id}")
-    public ResponseEntity<?> getRatingById(@ModelAttribute Long id) {
+    public ResponseEntity<?> getRatingById(@PathVariable Long id) {
         return ResponseEntity.ok(ratingService.getRatingById(id));
     }
     @GetMapping("/ratings/user/{userId}")
-    public ResponseEntity<?> getRatingsByUserId(@ModelAttribute Long userId) {
+    public ResponseEntity<?> getRatingsByUserId(@PathVariable Long userId) {
         return ResponseEntity.ok(ratingService.getRatingsByUserId(userId));
     }
-    @GetMapping("/ratings/average/{transportServiceId}")
-    public ResponseEntity<?> calculateAverageRating(@ModelAttribute Long transportServiceId) {
-        double averageRating = ratingService.calculateAverageRating(transportServiceId);
+    @GetMapping("/ratings/average/{userId}")
+    public ResponseEntity<?> calculateAverageRating(@PathVariable Long userId) {
+        double averageRating = ratingService.calculateAverageRating(userId);
         return ResponseEntity.ok(averageRating);
     }
     @GetMapping("/ratings/all")

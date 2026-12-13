@@ -15,7 +15,7 @@ import java.time.Instant;
 @Table(name = "items", indexes = {
         @Index(name = "owner_id", columnList = "owner_id"),
         @Index(name = "category_id", columnList = "category_id"),
-        @Index(name = "index_item_search", columnList = "title, description")
+        @Index(name = "index_item_title", columnList = "title")
 })
 public class Item {
     @Id
@@ -69,11 +69,11 @@ public class Item {
     @Column(name = "is_active")
     private Boolean isActive;
 
-    @ColumnDefault("CURRENT_TIMESTAMP")
+    @ColumnDefault("CURRENT_TIMESTAMP(6)")
     @Column(name = "created_at")
     private Instant createdAt;
 
-    @ColumnDefault("CURRENT_TIMESTAMP")
+    @ColumnDefault("CURRENT_TIMESTAMP(6)")
     @Column(name = "updated_at")
     private Instant updatedAt;
 

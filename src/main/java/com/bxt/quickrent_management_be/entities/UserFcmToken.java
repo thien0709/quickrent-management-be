@@ -32,7 +32,7 @@ public class UserFcmToken {
     @Column(name = "device_info")
     private String deviceInfo;
 
-    @ColumnDefault("CURRENT_TIMESTAMP")
+    @ColumnDefault("CURRENT_TIMESTAMP(6)")
     @Column(name = "created_at")
     private Instant createdAt;
 

@@ -68,11 +68,11 @@ public class RentalRequest {
     @Column(name = "lng_to", precision = 11, scale = 8)
     private BigDecimal lngTo;
 
-    @ColumnDefault("CURRENT_TIMESTAMP")
+    @ColumnDefault("CURRENT_TIMESTAMP(6)")
     @Column(name = "created_at")
     private Instant createdAt;
 
-    @ColumnDefault("CURRENT_TIMESTAMP")
+    @ColumnDefault("CURRENT_TIMESTAMP(6)")
     @Column(name = "updated_at")
     private Instant updatedAt;
 

@@ -34,6 +34,7 @@ public class ApiUserController {
 
     @PostMapping("/register")
     public ResponseEntity<?> registerUser(@RequestPart("request") RegisterRequest req, @RequestPart (value = "avatar") MultipartFile avatar) {
+        req.setRole(null);
         RegisterResponse u = userService.addUser(req, avatar);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(u);
@@ -84,15 +85,16 @@ public class ApiUserController {
         try {
             String refreshToken = authorizationHeader.substring(7);
             JWTClaimsSet claims = JwtUtils.getClaimsFromToken(refreshToken);
-            if (claims == null) {
+            if (claims == null || !JwtUtils.TOKEN_TYPE_REFRESH.equals(claims.getStringClaim("type"))) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Refresh token is invalid or expired.");
             }
             String username = claims.getSubject();
             Long userId = claims.getLongClaim("userId");
+            String role = claims.getStringClaim("role");
             if (userId == null) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid token: Missing userId claim.");
             }
-            String newAccessToken = JwtUtils.generateAccessToken(username, userId);
+            String newAccessToken = JwtUtils.generateAccessToken(username, userId, role);
 
             return ResponseEntity.ok(Map.of("accessToken", newAccessToken));
 

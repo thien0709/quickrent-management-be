@@ -8,15 +8,14 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.User;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.util.Collections;
-
+import java.util.List;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
@@ -26,7 +25,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String uri = request.getRequestURI();
 
-        if (!uri.startsWith("/api/")) {
+        if (!uri.startsWith("/api/") || uri.equals("/api/refresh-token")) {
             filterChain.doFilter(request, response);
             return;
         }
@@ -41,15 +40,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         try {
             JWTClaimsSet claims = JwtUtils.getClaimsFromToken(token);
 
-            if (claims == null) {
-                 SecurityContextHolder.clearContext();
-                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Token is invalid or expired");
+            if (claims == null || !JwtUtils.TOKEN_TYPE_ACCESS.equals(claims.getStringClaim("type"))) {
+                SecurityContextHolder.clearContext();
+                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Access token is invalid or expired");
                 return;
             }
 
             if (SecurityContextHolder.getContext().getAuthentication() == null) {
                 String username = claims.getSubject();
                 Long userId = claims.getLongClaim("userId");
+                String role = claims.getStringClaim("role");
+                if (role == null || role.isBlank()) {
+                    role = "USER";
+                }
 
                 JwtPrincipal principal = new JwtPrincipal(userId, username);
 
@@ -57,14 +60,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         new UsernamePasswordAuthenticationToken(
                                 principal,
                                 null,
-                                Collections.emptyList()
+                                List.of(new SimpleGrantedAuthority("ROLE_" + role))
                         );
                 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             }
         } catch (Exception e) {
             SecurityContextHolder.clearContext();
-            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, e.getMessage());
+            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid authentication token");
             return;
         }
 

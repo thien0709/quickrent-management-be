@@ -41,7 +41,7 @@ public class TransportPassenger {
     @Column(name = "dropoff_longitude", precision = 11, scale = 8)
     private BigDecimal dropoffLongitude;
 
-    @ColumnDefault("CURRENT_TIMESTAMP")
+    @ColumnDefault("CURRENT_TIMESTAMP(6)")
     @Column(name = "created_at")
     private Instant createdAt;
 

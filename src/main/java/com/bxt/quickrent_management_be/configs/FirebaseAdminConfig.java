@@ -6,6 +6,7 @@ import com.google.firebase.FirebaseOptions;
 import com.google.firebase.messaging.FirebaseMessaging;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -17,6 +18,7 @@ import java.util.Base64;
 
 @Slf4j
 @Configuration
+@ConditionalOnProperty(name = "app.firebase.enabled", havingValue = "true")
 public class FirebaseAdminConfig {
 
     @Value("${app.firebase.sa.b64:}")           private String saB64Prop;
