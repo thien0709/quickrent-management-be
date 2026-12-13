@@ -1,5 +1,6 @@
 package com.bxt.quickrent_management_be.entities;
 
+import com.bxt.quickrent_management_be.dto.enums.Role;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -45,9 +46,10 @@ public class User {
     @Column(name = "longitude", precision = 11, scale = 8)
     private BigDecimal longitude;
 
+    @Enumerated(EnumType.STRING)
     @ColumnDefault("'USER'")
     @Column(name = "role")
-    private String role;
+    private Role role;
 
     @ColumnDefault("1")
     @Column(name = "is_active")

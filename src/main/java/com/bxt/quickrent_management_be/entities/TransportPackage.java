@@ -3,8 +3,10 @@ package com.bxt.quickrent_management_be.entities;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnDefault;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 
 @Getter
 @Setter
@@ -50,5 +52,9 @@ public class TransportPackage {
     @Lob
     @Column(name = "package_description")
     private String packageDescription;
+
+    @ColumnDefault("CURRENT_TIMESTAMP")
+    @Column(name = "created_at")
+    private Instant createdAt;
 
 }

@@ -1,5 +1,6 @@
 package com.bxt.quickrent_management_be.entities;
 
+import com.bxt.quickrent_management_be.dto.enums.TransactionType;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -20,8 +21,9 @@ public class Rating {
     @Column(name = "id", nullable = false)
     private Long id;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "transaction_type", nullable = false)
-    private String transactionType;
+    private TransactionType transactionType;
 
     @Column(name = "transaction_id", nullable = false)
     private Long transactionId;

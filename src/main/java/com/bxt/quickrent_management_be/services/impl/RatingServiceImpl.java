@@ -1,20 +1,17 @@
 package com.bxt.quickrent_management_be.services.impl;
 
+import com.bxt.quickrent_management_be.dto.enums.NotificationType;
 import com.bxt.quickrent_management_be.dto.reponse.RatingResponse;
 import com.bxt.quickrent_management_be.dto.request.RatingRequest;
 import com.bxt.quickrent_management_be.entities.Rating;
-import com.bxt.quickrent_management_be.entities.RentalTransaction;
-import com.bxt.quickrent_management_be.entities.TransportService;
 import com.bxt.quickrent_management_be.entities.User;
 import com.bxt.quickrent_management_be.exception.BusinessException;
 import com.bxt.quickrent_management_be.exception.ErrorCode;
 import com.bxt.quickrent_management_be.mappers.RatingMapper;
 import com.bxt.quickrent_management_be.repositories.RatingRepository;
-import com.bxt.quickrent_management_be.repositories.RentalTransactionRepository;
-import com.bxt.quickrent_management_be.repositories.TransportServiceRepository;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
 import com.bxt.quickrent_management_be.services.RatingService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,55 +20,99 @@ import java.util.List;
 
 @Service
 @Transactional
+@RequiredArgsConstructor
 public class RatingServiceImpl implements RatingService {
-    @Autowired
-    private RatingRepository ratingRepository;
-    @Autowired
-    private RatingMapper ratingMapper;
 
-    @Autowired
-    private UserRepository userRepository;
+    private final RatingRepository ratingRepository;
+    private final RatingMapper ratingMapper;
+    private final UserRepository userRepository;
+    private final NotificationPushService notificationPushService;
 
     @Override
     public RatingResponse createRating(RatingRequest request) {
-
         Rating rating = ratingMapper.toEntity(request);
         User rater = userRepository.findById(request.getRaterId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found with id: " + request.getRaterId()));
-        User ratedUser = userRepository.findById(request.getRatedUserId()).orElseThrow(() -> new RuntimeException("User not found with id: " + request.getRatedUserId()));
+        User ratedUser = userRepository.findById(request.getRatedUserId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found with id: " + request.getRatedUserId()));
         rating.setRater(rater);
         rating.setRatedUser(ratedUser);
         rating.setCreatedAt(Instant.now());
-        ratingRepository.save(rating);
-        return ratingMapper.toResponse(rating);
+        Rating saved = ratingRepository.save(rating);
+
+        String raterName = (rater.getFullName() != null && !rater.getFullName().isBlank())
+                ? rater.getFullName()
+                : (rater.getUsername() != null && !rater.getUsername().isBlank() ? rater.getUsername() : ("User#" + rater.getId()));
+        String title = "Bạn nhận được đánh giá mới";
+        String body = "Từ " + raterName + " - " + saved.getRatingScore() + "★";
+        notificationPushService.notifyUser(
+                ratedUser.getId(),
+                NotificationType.SYSTEM,
+                title,
+                body,
+                "USER",
+                rater.getId()
+        );
+
+        return ratingMapper.toResponse(saved);
     }
 
     @Override
     public Rating updateRating(Long ratingId, RatingRequest request) {
-        Rating existingRating = ratingRepository.findById(ratingId)
+        Rating existing = ratingRepository.findById(ratingId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Rating not found with id: " + ratingId));
 
-        if (request.getReviewComment() != null) {
-            existingRating.setReviewComment(request.getReviewComment());
-        }
-        if (request.getRatingScore() != null) {
-            existingRating.setRatingScore(request.getRatingScore());
-        }
-        existingRating.setCreatedAt(Instant.now());
-        return ratingRepository.save(existingRating);
+        if (request.getReviewComment() != null) existing.setReviewComment(request.getReviewComment());
+        if (request.getRatingScore() != null) existing.setRatingScore(request.getRatingScore());
+        existing.setCreatedAt(Instant.now());
+        Rating saved = ratingRepository.save(existing);
+
+        User rater = saved.getRater();
+        User ratedUser = saved.getRatedUser();
+        String raterName = (rater.getFullName() != null && !rater.getFullName().isBlank())
+                ? rater.getFullName()
+                : (rater.getUsername() != null && !rater.getUsername().isBlank() ? rater.getUsername() : ("User#" + rater.getId()));
+        String title = "Đánh giá đã được cập nhật";
+        String body = "Từ " + raterName + " - " + saved.getRatingScore() + "★";
+        notificationPushService.notifyUser(
+                ratedUser.getId(),
+                NotificationType.SYSTEM,
+                title,
+                body,
+                "USER",
+                rater.getId()
+        );
+
+        return saved;
     }
 
     @Override
-    public Rating getRatingById(Long rating) {
-        return ratingRepository.findById(rating)
-                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Rating not found with id: " + rating));
+    public Rating getRatingById(Long ratingId) {
+        return ratingRepository.findById(ratingId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Rating not found with id: " + ratingId));
     }
 
     @Override
     public void deleteRating(Long ratingId) {
         Rating rating = ratingRepository.findById(ratingId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Rating not found with id: " + ratingId));
+        User rater = rating.getRater();
+        User ratedUser = rating.getRatedUser();
         ratingRepository.delete(rating);
+
+        String raterName = (rater.getFullName() != null && !rater.getFullName().isBlank())
+                ? rater.getFullName()
+                : (rater.getUsername() != null && !rater.getUsername().isBlank() ? rater.getUsername() : ("User#" + rater.getId()));
+        String title = "Một đánh giá đã bị xoá";
+        String body = "Đánh giá của " + raterName + " đã được xoá";
+        notificationPushService.notifyUser(
+                ratedUser.getId(),
+                NotificationType.SYSTEM,
+                title,
+                body,
+                "USER",
+                rater.getId()
+        );
     }
 
     @Override
@@ -84,11 +125,9 @@ public class RatingServiceImpl implements RatingService {
     @Override
     public double calculateAverageRating(Long userId) {
         List<Rating> ratings = getRatingsByUserId(userId);
-        if (ratings.isEmpty()) {
-            return 0.0;
-        }
-        double totalScore = ratings.stream().mapToDouble(Rating::getRatingScore).sum();
-        return totalScore / ratings.size();
+        if (ratings.isEmpty()) return 0.0;
+        double total = ratings.stream().mapToDouble(Rating::getRatingScore).sum();
+        return total / ratings.size();
     }
 
     @Override

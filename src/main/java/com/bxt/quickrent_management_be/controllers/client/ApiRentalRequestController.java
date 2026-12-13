@@ -12,72 +12,110 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/rental-requests")
 public class ApiRentalRequestController {
 
     @Autowired
     private RentalRequestService rentalRequestService;
 
-    @PostMapping("/rental-requests")
-    public ResponseEntity<?> createRentalRequest(@RequestBody RentalRequestRequest rentalRequest,
-                                                 @AuthenticationPrincipal JwtPrincipal principal) {
+    @PostMapping
+    public ResponseEntity<RentalRequestResponse> createRentalRequest(@RequestBody RentalRequestRequest rentalRequest,
+                                                                     @AuthenticationPrincipal JwtPrincipal principal) {
         RentalRequestResponse rental = this.rentalRequestService.createRentalRequest(rentalRequest, principal.userId());
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(rental);
+        return ResponseEntity.status(HttpStatus.CREATED).body(rental);
     }
 
-    @GetMapping("/rental-requests/owner")
-    public ResponseEntity<Page<RentalRequestResponse>> getRentalRequestByUser(
+    @GetMapping("/owner")
+    public ResponseEntity<Page<RentalRequestResponse>> getRentalRequestByOwner(
             @AuthenticationPrincipal JwtPrincipal principal,
             @RequestParam(defaultValue = AppConstants.DEFAULT_PAGE_NUMBER) int page) {
 
         Page<RentalRequestResponse> result = rentalRequestService.getRentalRequestByUser(
-                principal.userId(), page, AppConstants.DEFAULT_PAGE_SIZE
+                principal.userId(), page,  AppConstants.DEFAULT_PAGE_SIZE
         );
         return ResponseEntity.ok(result);
     }
 
-    @GetMapping("/rental-requests/renter")
-    public ResponseEntity<Page<RentalRequestResponse>> getRentalRequestByRenterUser(
+    @GetMapping("/renter")
+    public ResponseEntity<Page<RentalRequestResponse>> getRentalRequestByRenter(
             @AuthenticationPrincipal JwtPrincipal principal,
             @RequestParam(defaultValue = AppConstants.DEFAULT_PAGE_NUMBER) int page) {
 
         Page<RentalRequestResponse> result = rentalRequestService.getRentalRequestByRenterUser(
-                principal.userId(), page, AppConstants.DEFAULT_PAGE_SIZE
+                principal.userId(), page,  AppConstants.DEFAULT_PAGE_SIZE
         );
         return ResponseEntity.ok(result);
     }
-    @PatchMapping("/rental-requests/{id}")
-    public ResponseEntity<?> updateRentalRequest(
-            @ModelAttribute RentalRequestRequest rentalRequest,
-            @PathVariable Long id) {
 
-        RentalRequestResponse updated = this.rentalRequestService.updateRentalRequest(id, rentalRequest);
-        return ResponseEntity.ok(updated);
-    }
 
-    @PatchMapping("/rental-requests/{id}/status")
-    public ResponseEntity<RentalRequestResponse> updateRentalRequestStatus(
-            @PathVariable Long id,
-            @RequestParam String status,
+    @GetMapping("/renter/on-confirm")
+    public ResponseEntity<List<RentalRequestResponse>> getRentalRequestByRenterOnConfirm(
             @AuthenticationPrincipal JwtPrincipal principal) {
-        RentalRequestResponse updated = this.rentalRequestService.updateRentalRequestStatus(id, status, principal);
-        return ResponseEntity.ok(updated);
-    }
+        List<RentalRequestResponse> result = rentalRequestService.getConfirmedRentalRequestsByRenter(principal.userId());
 
-    @GetMapping("/rental-requests/{id}")
+        return ResponseEntity.ok(result);
+    }
+    @GetMapping("/{id}")
     public ResponseEntity<RentalRequestResponse> getRentalRequestById(@PathVariable Long id) {
         RentalRequestResponse rentalRequest = this.rentalRequestService.getRentalRequestById(id);
         return ResponseEntity.ok(rentalRequest);
     }
 
-    @DeleteMapping("/rental-requests/{id}")
+    @PatchMapping("/{id}")
+    public ResponseEntity<RentalRequestResponse> updateRentalRequest(
+            @RequestBody RentalRequestRequest rentalRequest,
+            @PathVariable Long id) {
+        RentalRequestResponse updated = this.rentalRequestService.updateRentalRequest(id, rentalRequest);
+        return ResponseEntity.ok(updated);
+    }
+
+    @PatchMapping("/{id}/start")
+    public ResponseEntity<RentalRequestResponse> startRental(
+            @PathVariable Long id,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        RentalRequestResponse updated = rentalRequestService.startRental(id, principal);
+        return ResponseEntity.ok(updated);
+    }
+
+    @PatchMapping("/{id}/confirm")
+    public ResponseEntity<RentalRequestResponse> confirmRentalRequest(
+            @PathVariable Long id,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        RentalRequestResponse updated = rentalRequestService.confirmRentalRequest(id, principal);
+        return ResponseEntity.ok(updated);
+    }
+
+    @PatchMapping("/{id}/reject")
+    public ResponseEntity<RentalRequestResponse> rejectRentalRequest(
+            @PathVariable Long id,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        RentalRequestResponse updated = rentalRequestService.rejectRentalRequest(id, principal);
+        return ResponseEntity.ok(updated);
+    }
+
+    @PatchMapping("/{id}/cancel")
+    public ResponseEntity<RentalRequestResponse> cancelRentalRequest(
+            @PathVariable Long id,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        RentalRequestResponse updated = rentalRequestService.cancelRentalRequest(id, principal);
+        return ResponseEntity.ok(updated);
+    }
+
+    @PatchMapping("/{id}/complete")
+    public ResponseEntity<RentalRequestResponse> completeRentalRequest(
+            @PathVariable Long id,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        RentalRequestResponse updated = rentalRequestService.completeRentalRequest(id, principal);
+        return ResponseEntity.ok(updated);
+    }
+
+    @DeleteMapping("/{id}")
     public ResponseEntity<Map<String, String>> deleteRentalRequest(@PathVariable Long id) {
         this.rentalRequestService.deleteRentalRequest(id);
         return ResponseEntity.ok(Map.of("message", "Xóa RentalRequest thành công"));
     }
-
 }

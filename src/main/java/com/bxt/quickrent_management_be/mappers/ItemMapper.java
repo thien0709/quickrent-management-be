@@ -20,6 +20,7 @@ public interface ItemMapper {
 
     @Mapping(target = "ownerId", source = "owner.id")
     @Mapping(target = "categoryId", source = "category.id")
+    @Mapping(target = "lat" )
     ItemResponse toResponse(Item item);
 
 

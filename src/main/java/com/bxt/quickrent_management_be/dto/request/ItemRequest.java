@@ -10,7 +10,6 @@ import java.math.BigDecimal;
 @Getter
 @Setter
 public class ItemRequest {
-    private Long ownerId;
     private Long categoryId;
     private String title;
     private String description;

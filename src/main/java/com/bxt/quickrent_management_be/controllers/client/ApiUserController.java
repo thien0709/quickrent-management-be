@@ -39,12 +39,13 @@ public class ApiUserController {
                 .body(u);
     }
 
-    @PatchMapping("/users/{id}/profile")
+    @PatchMapping("/users/profile")
     public ResponseEntity<?> updateProfile(
-            @PathVariable Long id,
-            @ModelAttribute RegisterRequest request) {
-
-        RegisterResponse updatedUser = userService.editProfile(id, request);
+            @RequestPart("request") RegisterRequest request,
+            @RequestPart(value = "avatar", required = false) MultipartFile avatar,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        Long userId = principal.userId();
+        RegisterResponse updatedUser = userService.editProfile(userId, request, avatar);
         return ResponseEntity.ok(updatedUser);
     }
 
@@ -91,8 +92,6 @@ public class ApiUserController {
             if (userId == null) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid token: Missing userId claim.");
             }
-
-            // 4. Tạo access token MỚI với đầy đủ thông tin username và userId
             String newAccessToken = JwtUtils.generateAccessToken(username, userId);
 
             return ResponseEntity.ok(Map.of("accessToken", newAccessToken));
@@ -125,6 +124,12 @@ public class ApiUserController {
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", "Đã xảy ra lỗi khi cập nhật vị trí"));
         }
+    }
+
+    @GetMapping("/users/{id}/location")
+    public ResponseEntity<?> getUserLocation(@PathVariable Long id) {
+        Map<String, BigDecimal> location = userService.getUserLocation(id);
+        return ResponseEntity.ok(location);
     }
 
     @GetMapping("/users/{id}")

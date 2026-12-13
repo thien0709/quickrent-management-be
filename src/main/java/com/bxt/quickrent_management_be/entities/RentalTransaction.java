@@ -1,5 +1,7 @@
 package com.bxt.quickrent_management_be.entities;
 
+import com.bxt.quickrent_management_be.dto.enums.PaymentMethod;
+import com.bxt.quickrent_management_be.dto.enums.PaymentStatus;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -28,13 +30,15 @@ public class RentalTransaction {
     @Column(name = "transaction_code", length = 50)
     private String transactionCode;
 
+    @Enumerated(EnumType.STRING)
     @ColumnDefault("'CASH'")
     @Column(name = "payment_method")
-    private String paymentMethod;
+    private PaymentMethod paymentMethod;
 
+    @Enumerated(EnumType.STRING)
     @ColumnDefault("'PENDING'")
     @Column(name = "payment_status")
-    private String paymentStatus;
+    private PaymentStatus paymentStatus;
 
     @Column(name = "amount", nullable = false, precision = 10, scale = 2)
     private BigDecimal amount;

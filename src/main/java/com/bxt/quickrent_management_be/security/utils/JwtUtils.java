@@ -43,7 +43,6 @@ public class JwtUtils {
         return signedJWT.serialize();
     }
 
-    // Tạo một phương thức mới để lấy claims từ token
     public static JWTClaimsSet getClaimsFromToken(String token) throws Exception {
         SignedJWT signedJWT = SignedJWT.parse(token);
         JWSVerifier verifier = new MACVerifier(SECRET);
@@ -54,13 +53,12 @@ public class JwtUtils {
                 return signedJWT.getJWTClaimsSet();
             }
         }
-        return null; // Token không hợp lệ hoặc hết hạn
+        return null;
     }
 
 
 
-    // Giữ lại phương thức cũ để tương thích hoặc sửa lại cho gọn
-    public static String validateTokenAndGetUsername(String token) throws Exception {
+     public static String validateTokenAndGetUsername(String token) throws Exception {
         JWTClaimsSet claims = getClaimsFromToken(token);
         return claims != null ? claims.getSubject() : null;
     }

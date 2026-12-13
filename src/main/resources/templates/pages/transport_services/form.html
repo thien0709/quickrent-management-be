@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/thymeleaf-extras-springsecurity6">
+
+<head th:replace="~{base :: head}">
+    <title th:text="${isEdit} ? 'Sửa dịch vụ vận chuyển' : 'Tạo dịch vụ vận chuyển'">Form</title>
+</head>
+
+<body>
+<div th:replace="~{base :: header}"></div>
+
+<main class="flex-1 container mx-auto px-4 py-6">
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-2xl font-bold text-gray-900"
+            th:text="${isEdit} ? 'Chỉnh sửa dịch vụ' : 'Tạo dịch vụ mới'">Tiêu đề</h1>
+        <a th:href="@{/admin/transport-services}" class="text-blue-600 hover:underline">← Quay lại danh sách</a>
+    </div>
+
+    <div th:if="${error}" class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-6 rounded-r-lg shadow-sm">
+        <span th:text="${error}"></span>
+    </div>
+
+    <form th:action="${formAction}" method="post" th:object="${transportService}"
+          class="bg-white rounded-xl shadow p-6 space-y-6">
+
+        <!-- Driver -->
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Tài xế</label>
+            <select name="driverId" class="border rounded w-full p-2">
+                <option th:value="''" th:selected="${currentDriverId == null}">-- Chọn tài xế --</option>
+                <option th:each="u : ${drivers}"
+                        th:value="${u.id}"
+                        th:selected="${currentDriverId != null and u.id == currentDriverId}"
+                        th:text="${u.fullName + ' (' + u.email + ')'}">
+                </option>
+            </select>
+        </div>
+
+        <!-- From coords -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">From Latitude</label>
+                <input type="number" step="0.000001" name="fromLatitude" class="border rounded w-full p-2"
+                       th:value="*{fromLatitude}">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">From Longitude</label>
+                <input type="number" step="0.000001" name="fromLongitude" class="border rounded w-full p-2"
+                       th:value="*{fromLongitude}">
+            </div>
+        </div>
+
+        <!-- To coords -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">To Latitude</label>
+                <input type="number" step="0.000001" name="toLatitude" class="border rounded w-full p-2"
+                       th:value="*{toLatitude}">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">To Longitude</label>
+                <input type="number" step="0.000001" name="toLongitude" class="border rounded w-full p-2"
+                       th:value="*{toLongitude}">
+            </div>
+        </div>
+
+        <!-- Depart time -->
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Thời gian khởi hành</label>
+            <input type="datetime-local" name="departDateTime" class="border rounded w-full p-2"
+                   th:value="${departDateTime}">
+        </div>
+
+        <!-- Delivery fee -->
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Phí vận chuyển</label>
+            <input type="number" step="0.01" name="deliveryFee" class="border rounded w-full p-2"
+                   th:value="*{deliveryFee}">
+        </div>
+
+        <!-- Description -->
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Mô tả</label>
+            <textarea name="description" rows="3" class="border rounded w-full p-2"
+                      th:text="*{description}"></textarea>
+        </div>
+
+        <!-- Status -->
+        <div th:if="${isEdit}">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Trạng thái</label>
+            <select name="status" class="border rounded w-full p-2" disabled>
+                <option th:each="st : ${statuses}" th:value="${st}"
+                        th:selected="${transportService != null and transportService.status != null and st.name() == transportService.status}">
+                    [[${st}]]
+                </option>
+            </select>
+            <p class="text-xs text-gray-500 mt-1">Trạng thái cập nhật ở màn khác (nếu có flow riêng).</p>
+        </div>
+
+        <div class="flex items-center justify-end gap-3">
+            <a th:href="@{/admin/transport-services}" class="px-4 py-2 rounded border">Huỷ</a>
+            <button type="submit" class="bg-primary text-white px-6 py-2 rounded hover:bg-blue-700">
+                <span th:text="${isEdit} ? 'Lưu thay đổi' : 'Tạo mới'">Submit</span>
+            </button>
+        </div>
+    </form>
+</main>
+
+<div th:replace="~{base :: footer}"></div>
+</body>
+</html>

@@ -1,5 +1,6 @@
 package com.bxt.quickrent_management_be.entities;
 
+import com.bxt.quickrent_management_be.dto.enums.TransactionImageType;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -25,9 +26,10 @@ public class TransactionsImage {
     @JoinColumn(name = "transaction_id", nullable = false)
     private RentalTransaction transaction;
 
+    @Enumerated(EnumType.STRING)
     @Lob
     @Column(name = "image_type", nullable = false)
-    private String imageType;
+    private TransactionImageType imageType;
 
     @Lob
     @Column(name = "image_url", nullable = false)

@@ -101,6 +101,21 @@
             <scope>test</scope>
         </dependency>
 
+        <!--        Firebase Admin SDK-->
+        <dependency>
+            <groupId>com.google.firebase</groupId>
+            <artifactId>firebase-admin</artifactId>
+            <version>9.6.0</version>
+        </dependency>
+
+        <!--        AI -->
+        <dependency>
+            <groupId>com.google.genai</groupId>
+            <artifactId>google-genai</artifactId>
+            <version>1.16.0</version>
+        </dependency>
+
+
     </dependencies>
 
     <build>

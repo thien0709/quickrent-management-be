@@ -4,8 +4,6 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.math.BigDecimal;
-import java.time.Instant;
-import java.util.Date;
 
 @Getter
 @Setter
@@ -18,6 +16,8 @@ public class ItemResponse {
     private BigDecimal rentalPricePerHour;
     private String conditionStatus;
     private String availabilityStatus;
+    private BigDecimal lat;
+    private BigDecimal lng;
     private Boolean isActive;
     private Long ownerId;
     private Long categoryId;

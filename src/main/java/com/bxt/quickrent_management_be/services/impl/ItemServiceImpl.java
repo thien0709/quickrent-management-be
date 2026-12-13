@@ -1,5 +1,7 @@
 package com.bxt.quickrent_management_be.services.impl;
 
+import com.bxt.quickrent_management_be.dto.enums.ItemAvailability;
+import com.bxt.quickrent_management_be.dto.enums.ItemCondition;
 import com.bxt.quickrent_management_be.dto.reponse.ItemResponse;
 import com.bxt.quickrent_management_be.dto.request.ItemRequest;
 import com.bxt.quickrent_management_be.entities.Category;
@@ -16,31 +18,26 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
-import java.util.Arrays;
 import java.util.List;
 
 @Service
 public class ItemServiceImpl implements ItemService {
 
-    @Autowired
-    private ItemRepository itemRepository;
-    @Autowired
-    private UserRepository userRepository;
-    @Autowired
-    private CategoryRepository categoryRepository;
-    @Autowired
-    private ItemImageService itemImageService;
-    @Autowired
-    private ItemMapper itemMapper;
-
+    @Autowired private ItemRepository itemRepository;
+    @Autowired private UserRepository userRepository;
+    @Autowired private CategoryRepository categoryRepository;
+    @Autowired private ItemImageService itemImageService;
+    @Autowired private ItemMapper itemMapper;
 
     @Override
-    public ItemResponse addItem(ItemRequest req, List<MultipartFile> images) {
-        User owner = userRepository.findById(req.getOwnerId())
+    public ItemResponse addItem(ItemRequest req, List<MultipartFile> images, Long userId) {
+        User owner = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "Owner not found"));
         Category category = categoryRepository.findById(req.getCategoryId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Category not found"));
@@ -48,92 +45,93 @@ public class ItemServiceImpl implements ItemService {
         Item newItem = itemMapper.toEntity(req);
         newItem.setOwner(owner);
         newItem.setCategory(category);
-        newItem.setIsActive(Boolean.TRUE.equals(req.getIsActive()));
+        newItem.setIsActive(req.getIsActive() != null ? req.getIsActive() : true);
         newItem.setCreatedAt(Instant.now());
+        newItem.setLat(owner.getLatitude());
+        newItem.setLng(owner.getLongitude());
+
+        // Cập nhật để gán Enum một cách an toàn
+        if (StringUtils.hasText(req.getConditionStatus())) {
+            newItem.setConditionStatus(ItemCondition.valueOf(req.getConditionStatus().toUpperCase()));
+        }
+        if (StringUtils.hasText(req.getAvailabilityStatus())) {
+            newItem.setAvailabilityStatus(ItemAvailability.valueOf(req.getAvailabilityStatus().toUpperCase()));
+        }
+
+        // Lưu item trước để có ID cho việc upload ảnh
         itemRepository.save(newItem);
 
         if (images != null && !images.isEmpty()) {
             String primaryImageUrl = itemImageService.uploadImages(images, newItem);
             newItem.setImagePrimary(primaryImageUrl);
-            itemRepository.save(newItem);
+            itemRepository.save(newItem); // Cập nhật lại item với ảnh chính
         }
+
         return itemMapper.toResponse(newItem);
     }
 
     @Override
-    public ItemResponse editItem(Long id, ItemRequest item) {
+    public ItemResponse editItem(Long id, ItemRequest itemRequest) {
         Item existingItem = itemRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Item not found"));
 
-        if (item.getTitle() != null && !item.getTitle().isBlank()) {
-            existingItem.setTitle(item.getTitle());
+        if (StringUtils.hasText(itemRequest.getTitle())) {
+            existingItem.setTitle(itemRequest.getTitle());
         }
-        if (item.getDescription() != null && !item.getDescription().isBlank()) {
-            existingItem.setDescription(item.getDescription());
+        if (StringUtils.hasText(itemRequest.getDescription())) {
+            existingItem.setDescription(itemRequest.getDescription());
         }
-        if (item.getDepositAmount() != null) {
-            existingItem.setDepositAmount(item.getDepositAmount());
+        if (itemRequest.getDepositAmount() != null) {
+            existingItem.setDepositAmount(itemRequest.getDepositAmount());
         }
-        if (item.getConditionStatus() != null && !item.getConditionStatus().isBlank()) {
-            existingItem.setConditionStatus(item.getConditionStatus());
+        if (itemRequest.getIsActive() != null) {
+            existingItem.setIsActive(itemRequest.getIsActive());
         }
-        if (item.getAvailabilityStatus() != null && !item.getAvailabilityStatus().isBlank()) {
-            existingItem.setAvailabilityStatus(item.getAvailabilityStatus());
+
+        if (StringUtils.hasText(itemRequest.getConditionStatus())) {
+            existingItem.setConditionStatus(ItemCondition.valueOf(itemRequest.getConditionStatus().toUpperCase()));
         }
-        if (item.getIsActive() != null) {
-            existingItem.setIsActive(item.getIsActive());
+        if (StringUtils.hasText(itemRequest.getAvailabilityStatus())) {
+            existingItem.setAvailabilityStatus(ItemAvailability.valueOf(itemRequest.getAvailabilityStatus().toUpperCase()));
         }
 
         existingItem.setUpdatedAt(Instant.now());
 
-        itemRepository.save(existingItem);
-        return itemMapper.toResponse(existingItem);
+        return itemMapper.toResponse(itemRepository.save(existingItem));
     }
 
     @Override
     public void deleteItem(Long id) {
-        Item existingItem = itemRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Item not found"));
-        itemRepository.delete(existingItem);
+        if (!itemRepository.existsById(id)) {
+            throw new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Item not found");
+        }
+        itemRepository.deleteById(id);
     }
 
     @Override
     public ItemResponse getItemById(Long id) {
         Item item = itemRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Item not found"));
-
-        ItemResponse response = itemMapper.toResponse(item);
-
-        if (item.getOwner() != null) {
-            response.setOwnerId(item.getOwner().getId());
-        }
-
-        if (item.getCategory() != null) {
-            response.setCategoryId(item.getCategory().getId());
-        }
-
-        return response;
+        return itemMapper.toResponse(item);
     }
 
     @Override
-    public Page<ItemResponse> searchItems(ItemRequest request, int page, int size) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
-        Page<Item> itemPage = itemRepository.findAll(ItemSpecification.filterByRequest(request), pageable);
-
-        return itemPage.map(item -> {
-            ItemResponse response = itemMapper.toResponse(item);
-            response.setImagePrimary(item.getImagePrimary());
-            return response;
-        });
+    public Page<ItemResponse> searchItems(ItemRequest request, int page, int size, Double centerLat, Double centerLng, Double radiusKm) {
+        Pageable pageable = PageRequest.of(page, size);
+        Specification<Item> spec = Specification.allOf(
+                ItemSpecification.filterByRequest(request),
+                ItemSpecification.withinBoundingBox(centerLat, centerLng, radiusKm)
+        );
+        Page<Item> items = itemRepository.findAll(spec, pageable);
+        return items.map(itemMapper::toResponse);
     }
-
 
     @Override
     public Page<ItemResponse> getAvailableItems(int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
-        Page<Item> itemPage = itemRepository.findByAvailabilityStatus("AVAILABLE", pageable);
-
-        return itemPage.map(item -> itemMapper.toResponse(item));
+        // SỬA LỖI Ở ĐÂY: Truyền vào Enum thay vì String
+        Page<Item> itemPage = itemRepository.findByAvailabilityStatus(ItemAvailability.AVAILABLE, pageable);
+        return itemPage.map(itemMapper::toResponse);
     }
 
     @Override
@@ -141,9 +139,7 @@ public class ItemServiceImpl implements ItemService {
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
         Category category = categoryRepository.findById(categoryId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Category not found"));
-
         Page<Item> itemPage = itemRepository.findByCategory(category, pageable);
-
-        return itemPage.map(item -> itemMapper.toResponse(item));
+        return itemPage.map(itemMapper::toResponse);
     }
 }
