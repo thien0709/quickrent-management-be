@@ -30,7 +30,7 @@ public class ApiNotificationController {
         return notificationService.updateNotificationStatus(id, isRead);
     }
 
-    @GetMapping("/notifications/{userId}")
+    @GetMapping("/notifications/user/{userId}")
     public List<Notification> getNotificationsByUserId(@PathVariable Long userId) {
         return notificationService.getNotificationsByUserId(userId);
     }

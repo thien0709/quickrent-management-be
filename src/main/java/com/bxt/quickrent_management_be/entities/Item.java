@@ -15,7 +15,7 @@ import java.time.Instant;
 @Table(name = "items", indexes = {
         @Index(name = "owner_id", columnList = "owner_id"),
         @Index(name = "category_id", columnList = "category_id"),
-        @Index(name = "index_item_search", columnList = "title, description")
+        @Index(name = "index_item_title", columnList = "title")
 })
 public class Item {
     @Id

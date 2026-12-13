@@ -9,6 +9,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
 import org.springframework.core.env.Environment;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -67,7 +68,8 @@ public class SpringSecurityConfigs {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers( "/api/login" , "/api/register", "/api/items/*" , "/api/items/*/images" , "/api/categories", "/api/items/categories/*", "/api/users/*/location","/api/fcm/register","/api/chat-gemini").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/login", "/api/register", "/api/refresh-token").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/items/*", "/api/items/*/images", "/api/categories", "/api/items/categories/*", "/api/users/*/location").permitAll()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
@@ -82,8 +84,8 @@ public class SpringSecurityConfigs {
                 .securityMatcher("/admin/**")
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/admin/login", "/admin/register").hasRole("ADMIN")
-                        .anyRequest().authenticated()
+                        .requestMatchers("/admin/login", "/admin/register").permitAll()
+                        .anyRequest().hasRole("ADMIN")
                 )
                 .formLogin(form -> form
                         .loginPage("/admin/login")

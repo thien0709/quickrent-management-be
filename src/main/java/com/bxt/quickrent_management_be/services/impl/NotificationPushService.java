@@ -15,6 +15,7 @@ import com.google.firebase.messaging.Message;
 import com.google.firebase.messaging.MessagingErrorCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,7 +30,7 @@ import java.util.Map;
 @Slf4j
 public class NotificationPushService {
 
-    private final FirebaseMessaging firebaseMessaging;
+    private final ObjectProvider<FirebaseMessaging> firebaseMessagingProvider;
     private final UserFcmTokenRepository tokenRepo;
     private final NotificationRepository notificationRepo;
     private final UserRepository userRepo;
@@ -67,6 +68,12 @@ public class NotificationPushService {
         if (body != null)          data.put("message", body);
         if (referenceType != null) data.put("reference_type", referenceType);
         if (referenceId != null)   data.put("reference_id", String.valueOf(referenceId));
+
+        FirebaseMessaging firebaseMessaging = firebaseMessagingProvider.getIfAvailable();
+        if (firebaseMessaging == null) {
+            log.warn("[FCM] FirebaseMessaging is disabled/unavailable. Skipping push for user {}", userId);
+            return;
+        }
 
         List<UserFcmToken> tokens = tokenRepo.findAllByUserId(userId);
         if (tokens.isEmpty()) {
