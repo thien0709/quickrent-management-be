@@ -6,6 +6,7 @@ import com.google.genai.Client;
 import com.google.genai.types.GenerateContentConfig;
 import com.google.genai.types.GenerateContentResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -15,17 +16,21 @@ import java.util.Optional;
 @Service
 public class GeminiServiceImpl implements GeminiService {
 
-    private final Client client;
+    private final ObjectProvider<Client> clientProvider;
     private final String modelName;
 
-    public GeminiServiceImpl(Client client,
+    public GeminiServiceImpl(ObjectProvider<Client> clientProvider,
                              @Value("${gemini.model:gemini-2.5-flash}") String modelName) {
-        this.client = client;
+        this.clientProvider = clientProvider;
         this.modelName = modelName;
     }
 
     @Override
     public ChatResponse chatWithGemini(String prompt) {
+        Client client = clientProvider.getIfAvailable();
+        if (client == null) {
+            return ChatResponse.error("Gemini AI chưa được cấu hình API key.");
+        }
         try {
             log.info("Sending prompt to Gemini model: {}", modelName);
 
