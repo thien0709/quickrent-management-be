@@ -2,8 +2,8 @@ package com.bxt.quickrent_management_be.services.impl;
 
 import com.bxt.quickrent_management_be.dto.enums.NotificationType;
 import com.bxt.quickrent_management_be.dto.enums.TransportStatus;
-import com.bxt.quickrent_management_be.dto.reponse.TransportPassengerResponse;
-import com.bxt.quickrent_management_be.dto.reponse.TransportServiceResponse;
+import com.bxt.quickrent_management_be.dto.response.TransportPassengerResponse;
+import com.bxt.quickrent_management_be.dto.response.TransportServiceResponse;
 import com.bxt.quickrent_management_be.dto.request.TransportPassengerRequest;
 import com.bxt.quickrent_management_be.entities.TransportPassenger;
 import com.bxt.quickrent_management_be.entities.TransportService;

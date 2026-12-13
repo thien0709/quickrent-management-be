@@ -1,20 +1,24 @@
 package com.bxt.quickrent_management_be.services.impl;
 
+import com.bxt.quickrent_management_be.exception.BusinessException;
+import com.bxt.quickrent_management_be.exception.ErrorCode;
 import com.bxt.quickrent_management_be.services.CloudinaryService;
 import com.cloudinary.Cloudinary;
 import com.cloudinary.utils.ObjectUtils;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.util.Map;
 
+@Slf4j
 @Service
+@RequiredArgsConstructor
 public class CloudinaryServiceImpl implements CloudinaryService {
 
-    @Autowired
-    private Cloudinary cloudinary;
+    private final Cloudinary cloudinary;
 
     @Override
     public String uploadFile(MultipartFile file) {
@@ -30,8 +34,8 @@ public class CloudinaryServiceImpl implements CloudinaryService {
 
             return uploadResult.get("secure_url").toString();
         } catch (IOException e) {
-            e.printStackTrace();
-            return null;
+            log.error("Failed to upload file to Cloudinary: {}", e.getMessage(), e);
+            throw new BusinessException(ErrorCode.FILE_UPLOAD_ERROR, "Không thể tải file lên Cloudinary");
         }
     }
 }

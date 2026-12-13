@@ -2,8 +2,8 @@ package com.bxt.quickrent_management_be.controllers.client;
 
 import com.bxt.quickrent_management_be.configs.AppConstants;
 import com.bxt.quickrent_management_be.dto.enums.TransportStatus;
-import com.bxt.quickrent_management_be.dto.reponse.TransportPackageResponse;
-import com.bxt.quickrent_management_be.dto.reponse.TransportServiceResponse;
+import com.bxt.quickrent_management_be.dto.response.TransportPackageResponse;
+import com.bxt.quickrent_management_be.dto.response.TransportServiceResponse;
 import com.bxt.quickrent_management_be.dto.request.TransportPackageRequest;
 import com.bxt.quickrent_management_be.security.JwtPrincipal;
 import com.bxt.quickrent_management_be.services.TransportPackageService;

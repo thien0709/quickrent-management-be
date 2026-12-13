@@ -1,7 +1,7 @@
 package com.bxt.quickrent_management_be.controllers.server;
 
 import com.bxt.quickrent_management_be.dto.enums.TransportStatus;
-import com.bxt.quickrent_management_be.dto.reponse.TransportServiceResponse;
+import com.bxt.quickrent_management_be.dto.response.TransportServiceResponse;
 import com.bxt.quickrent_management_be.dto.request.TransportServiceRequest;
 import com.bxt.quickrent_management_be.entities.User;
 import com.bxt.quickrent_management_be.exception.BusinessException;

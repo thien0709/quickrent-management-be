@@ -2,7 +2,7 @@ package com.bxt.quickrent_management_be.services.impl;
 
 import com.bxt.quickrent_management_be.dto.enums.NotificationType;
 import com.bxt.quickrent_management_be.dto.enums.PaymentStatus;
-import com.bxt.quickrent_management_be.dto.reponse.RentalTransactionResponse;
+import com.bxt.quickrent_management_be.dto.response.RentalTransactionResponse;
 import com.bxt.quickrent_management_be.entities.RentalRequest;
 import com.bxt.quickrent_management_be.entities.RentalTransaction;
 import com.bxt.quickrent_management_be.exception.BusinessException;

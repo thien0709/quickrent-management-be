@@ -1,16 +1,18 @@
 package com.bxt.quickrent_management_be.controllers.client;
 
-import com.bxt.quickrent_management_be.dto.reponse.LoginResponse;
-import com.bxt.quickrent_management_be.dto.reponse.RegisterResponse;
-import com.bxt.quickrent_management_be.dto.reponse.UserResponse;
+import com.bxt.quickrent_management_be.dto.response.LoginResponse;
+import com.bxt.quickrent_management_be.dto.response.RegisterResponse;
+import com.bxt.quickrent_management_be.dto.response.UserResponse;
 import com.bxt.quickrent_management_be.dto.request.LoginRequest;
 import com.bxt.quickrent_management_be.dto.request.RegisterRequest;
 import com.bxt.quickrent_management_be.exception.BusinessException;
+import com.bxt.quickrent_management_be.exception.ErrorCode;
 import com.bxt.quickrent_management_be.security.JwtPrincipal;
 import com.bxt.quickrent_management_be.services.AuthService;
 import com.bxt.quickrent_management_be.services.UserService;
 import com.bxt.quickrent_management_be.security.utils.JwtUtils;
 import com.nimbusds.jwt.JWTClaimsSet;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -33,7 +35,7 @@ public class ApiUserController {
 
 
     @PostMapping("/register")
-    public ResponseEntity<?> registerUser(@RequestPart("request") RegisterRequest req, @RequestPart (value = "avatar") MultipartFile avatar) {
+    public ResponseEntity<?> registerUser(@RequestPart("request") @Valid RegisterRequest req, @RequestPart(value = "avatar", required = false) MultipartFile avatar) {
         req.setRole(null);
         RegisterResponse u = userService.addUser(req, avatar);
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -54,23 +56,20 @@ public class ApiUserController {
     public ResponseEntity<?> changePassword(
             @PathVariable Long id,
             @RequestParam String oldPassword,
-            @RequestParam String newPassword) {
-        try {
-            boolean isChanged = userService.changePassword(id, oldPassword, newPassword);
-            if (isChanged) {
-                return ResponseEntity.ok(Map.of("message", "Mật khẩu đã được thay đổi thành công"));
-            } else {
-                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", "Thay đổi mật khẩu không thành công"));
-            }
-        } catch (RuntimeException ex) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", ex.getMessage()));
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", "Đã xảy ra lỗi khi thay đổi mật khẩu"));
+            @RequestParam String newPassword,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        if (principal == null || !principal.userId().equals(id)) {
+            throw new BusinessException(ErrorCode.INSUFFICIENT_PERMISSIONS, "Bạn không có quyền đổi mật khẩu của tài khoản khác");
         }
+        boolean isChanged = userService.changePassword(id, oldPassword, newPassword);
+        if (isChanged) {
+            return ResponseEntity.ok(Map.of("message", "Mật khẩu đã được thay đổi thành công"));
+        }
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", "Thay đổi mật khẩu không thành công"));
     }
 
     @PostMapping("/login")
-    public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest request) {
+    public ResponseEntity<LoginResponse> login(@RequestBody @Valid LoginRequest request) {
         LoginResponse response = authService.login(request);
         return ResponseEntity.ok(response);
     }

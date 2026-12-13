@@ -4,12 +4,13 @@ import com.bxt.quickrent_management_be.dto.enums.ItemAvailability;
 import com.bxt.quickrent_management_be.dto.enums.PaymentStatus;
 import com.bxt.quickrent_management_be.dto.enums.RentalStatus;
 import com.bxt.quickrent_management_be.dto.enums.TransportStatus;
-import com.bxt.quickrent_management_be.dto.reponse.RegisterResponse;
-import com.bxt.quickrent_management_be.dto.reponse.UserResponse;
+import com.bxt.quickrent_management_be.dto.response.RegisterResponse;
+import com.bxt.quickrent_management_be.dto.response.UserResponse;
 import com.bxt.quickrent_management_be.dto.request.RegisterRequest;
 import com.bxt.quickrent_management_be.repositories.*;
 import com.bxt.quickrent_management_be.services.UserService;
 import jakarta.validation.Valid;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -24,6 +25,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
+@Slf4j
 @Controller
 @RequestMapping("/admin")
 public class UserController {
@@ -98,8 +100,7 @@ public class UserController {
                 stats.put(status.name(), count != null ? count : 0L);
             }
 
-            // Log để debug
-            System.out.println("Transport stats: " + stats);
+            log.debug("Transport stats: {}", stats);
 
             // Remove any null or invalid keys
             stats.entrySet().removeIf(entry ->
@@ -110,8 +111,7 @@ public class UserController {
             );
 
         } catch (Exception e) {
-            System.err.println("Error getting transport stats: " + e.getMessage());
-            e.printStackTrace();
+            log.error("Error getting transport stats: {}", e.getMessage(), e);
 
             // Return safe empty stats on error
             for (TransportStatus status : TransportStatus.values()) {
@@ -176,8 +176,7 @@ public class UserController {
             result.put("success", true);
 
         } catch (Exception e) {
-            System.err.println("Error calculating revenue stats: " + e.getMessage());
-            e.printStackTrace();
+            log.error("Error calculating revenue stats: {}", e.getMessage(), e);
 
 
             result.put("labels", Arrays.asList("Tháng 1", "Tháng 2", "Tháng 3", "Tháng 4", "Tháng 5", "Tháng 6"));

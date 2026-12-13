@@ -1,6 +1,6 @@
 package com.bxt.quickrent_management_be.services;
 
-import com.bxt.quickrent_management_be.dto.reponse.TransactionImageResponse;
+import com.bxt.quickrent_management_be.dto.response.TransactionImageResponse;
 import com.bxt.quickrent_management_be.dto.request.TransactionImageRequest;
 import com.bxt.quickrent_management_be.entities.TransactionsImage;
 import org.springframework.web.multipart.MultipartFile;
