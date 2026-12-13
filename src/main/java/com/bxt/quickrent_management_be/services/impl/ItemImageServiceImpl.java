@@ -1,6 +1,6 @@
 package com.bxt.quickrent_management_be.services.impl;
 
-import com.bxt.quickrent_management_be.dto.reponse.ItemImageResponse;
+import com.bxt.quickrent_management_be.dto.response.ItemImageResponse;
 import com.bxt.quickrent_management_be.entities.Item;
 import com.bxt.quickrent_management_be.entities.ItemImage;
 import com.bxt.quickrent_management_be.mappers.ItemImageMapper;

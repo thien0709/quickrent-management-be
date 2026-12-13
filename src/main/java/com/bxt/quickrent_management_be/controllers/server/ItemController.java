@@ -1,8 +1,8 @@
 package com.bxt.quickrent_management_be.controllers.server;
 
-import com.bxt.quickrent_management_be.dto.reponse.ItemResponse;
+import com.bxt.quickrent_management_be.dto.response.ItemResponse;
 import com.bxt.quickrent_management_be.dto.request.ItemRequest;
-import com.bxt.quickrent_management_be.dto.reponse.UserResponse;
+import com.bxt.quickrent_management_be.dto.response.UserResponse;
 import com.bxt.quickrent_management_be.entities.Category;
 import com.bxt.quickrent_management_be.services.ItemService;
 import com.bxt.quickrent_management_be.services.UserService;

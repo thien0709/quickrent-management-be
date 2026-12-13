@@ -2,7 +2,7 @@ package com.bxt.quickrent_management_be.controllers.server;
 
 import com.bxt.quickrent_management_be.dto.enums.PaymentMethod;
 import com.bxt.quickrent_management_be.dto.enums.RentalStatus;
-import com.bxt.quickrent_management_be.dto.reponse.RentalRequestResponse;
+import com.bxt.quickrent_management_be.dto.response.RentalRequestResponse;
 import com.bxt.quickrent_management_be.dto.request.RentalRequestRequest;
 import com.bxt.quickrent_management_be.entities.Item;
 import com.bxt.quickrent_management_be.entities.RentalRequest;

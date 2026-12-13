@@ -1,8 +1,8 @@
 package com.bxt.quickrent_management_be.services;
 
 import com.bxt.quickrent_management_be.dto.enums.TransportStatus;
-import com.bxt.quickrent_management_be.dto.reponse.TransportPassengerResponse;
-import com.bxt.quickrent_management_be.dto.reponse.TransportServiceResponse;
+import com.bxt.quickrent_management_be.dto.response.TransportPassengerResponse;
+import com.bxt.quickrent_management_be.dto.response.TransportServiceResponse;
 import com.bxt.quickrent_management_be.dto.request.TransportPassengerRequest;
 import org.springframework.data.domain.Page;
 

@@ -1,6 +1,6 @@
 package com.bxt.quickrent_management_be.mappers;
 
-import com.bxt.quickrent_management_be.dto.reponse.RentalTransactionResponse;
+import com.bxt.quickrent_management_be.dto.response.RentalTransactionResponse;
 import com.bxt.quickrent_management_be.dto.request.RentalTransactionRequest;
 import com.bxt.quickrent_management_be.entities.RentalTransaction;
 import org.mapstruct.Mapper;

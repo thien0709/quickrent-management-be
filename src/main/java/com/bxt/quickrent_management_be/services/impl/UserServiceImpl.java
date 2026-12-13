@@ -1,8 +1,8 @@
 package com.bxt.quickrent_management_be.services.impl;
 
 import com.bxt.quickrent_management_be.dto.enums.Role;
-import com.bxt.quickrent_management_be.dto.reponse.RegisterResponse;
-import com.bxt.quickrent_management_be.dto.reponse.UserResponse;
+import com.bxt.quickrent_management_be.dto.response.RegisterResponse;
+import com.bxt.quickrent_management_be.dto.response.UserResponse;
 import com.bxt.quickrent_management_be.dto.request.RegisterRequest;
 import com.bxt.quickrent_management_be.entities.User;
 import com.bxt.quickrent_management_be.exception.BusinessException;

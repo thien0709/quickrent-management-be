@@ -1,6 +1,6 @@
 package com.bxt.quickrent_management_be.mappers;
 
-import com.bxt.quickrent_management_be.dto.reponse.TransportPassengerResponse;
+import com.bxt.quickrent_management_be.dto.response.TransportPassengerResponse;
 import com.bxt.quickrent_management_be.dto.request.TransportPassengerRequest;
 import com.bxt.quickrent_management_be.entities.TransportPassenger;
 import org.mapstruct.Mapper;

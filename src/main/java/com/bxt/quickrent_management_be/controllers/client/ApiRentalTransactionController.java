@@ -1,7 +1,7 @@
 package com.bxt.quickrent_management_be.controllers.client;
 
-import com.bxt.quickrent_management_be.dto.reponse.RentalTransactionResponse;
-import com.bxt.quickrent_management_be.dto.reponse.TransactionImageResponse;
+import com.bxt.quickrent_management_be.dto.response.RentalTransactionResponse;
+import com.bxt.quickrent_management_be.dto.response.TransactionImageResponse;
 import com.bxt.quickrent_management_be.dto.request.TransactionImageRequest;
 import com.bxt.quickrent_management_be.entities.TransactionsImage;
 import com.bxt.quickrent_management_be.services.RentalTransactionService;

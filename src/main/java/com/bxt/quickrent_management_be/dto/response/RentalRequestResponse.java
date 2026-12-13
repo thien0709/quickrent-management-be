@@ -1,4 +1,4 @@
-package com.bxt.quickrent_management_be.dto.reponse;
+package com.bxt.quickrent_management_be.dto.response;
 
 import lombok.Getter;
 import lombok.Setter;

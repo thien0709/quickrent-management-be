@@ -1,7 +1,7 @@
 package com.bxt.quickrent_management_be.controllers.client;
 
 import com.bxt.quickrent_management_be.configs.AppConstants;
-import com.bxt.quickrent_management_be.dto.reponse.RentalRequestResponse;
+import com.bxt.quickrent_management_be.dto.response.RentalRequestResponse;
 import com.bxt.quickrent_management_be.dto.request.RentalRequestRequest;
 import com.bxt.quickrent_management_be.security.JwtPrincipal;
 import com.bxt.quickrent_management_be.services.RentalRequestService;

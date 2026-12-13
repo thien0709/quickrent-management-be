@@ -1,8 +1,8 @@
 package com.bxt.quickrent_management_be.controllers.client;
 
 import com.bxt.quickrent_management_be.configs.AppConstants;
-import com.bxt.quickrent_management_be.dto.reponse.ItemResponse;
-import com.bxt.quickrent_management_be.dto.reponse.PageResponse;
+import com.bxt.quickrent_management_be.dto.response.ItemResponse;
+import com.bxt.quickrent_management_be.dto.response.PageResponse;
 import com.bxt.quickrent_management_be.dto.request.ItemRequest;
 import com.bxt.quickrent_management_be.mappers.ItemMapper;
 import com.bxt.quickrent_management_be.security.JwtPrincipal;
@@ -47,15 +47,19 @@ public class ApiItemController {
     @PatchMapping("/items/{id}")
     public ResponseEntity<?> updateItem(
             @PathVariable("id") Long id,
-            @ModelAttribute ItemRequest itemRequest
+            @ModelAttribute ItemRequest itemRequest,
+            @AuthenticationPrincipal JwtPrincipal principal
     ) {
-        ItemResponse newItem = itemService.editItem(id, itemRequest);
+        ItemResponse newItem = itemService.editItem(id, itemRequest, principal.userId());
         return ResponseEntity.ok(newItem);
     }
 
     @DeleteMapping("/items/{id}")
-    public ResponseEntity<?> deleteItem(@PathVariable("id") Long id) {
-        itemService.deleteItem(id);
+    public ResponseEntity<?> deleteItem(
+            @PathVariable("id") Long id,
+            @AuthenticationPrincipal JwtPrincipal principal
+    ) {
+        itemService.deleteItem(id, principal.userId());
         return ResponseEntity.ok("Item deleted successfully");
     }
 

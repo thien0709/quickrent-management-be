@@ -1,7 +1,7 @@
 package com.bxt.quickrent_management_be.services;
 
 import com.bxt.quickrent_management_be.dto.enums.PaymentStatus;
-import com.bxt.quickrent_management_be.dto.reponse.RentalTransactionResponse;
+import com.bxt.quickrent_management_be.dto.response.RentalTransactionResponse;
 import com.bxt.quickrent_management_be.security.JwtPrincipal;
 
 public interface RentalTransactionService {

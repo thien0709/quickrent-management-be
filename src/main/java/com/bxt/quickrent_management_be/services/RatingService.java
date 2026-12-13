@@ -1,6 +1,6 @@
 package com.bxt.quickrent_management_be.services;
 
-import com.bxt.quickrent_management_be.dto.reponse.RatingResponse;
+import com.bxt.quickrent_management_be.dto.response.RatingResponse;
 import com.bxt.quickrent_management_be.dto.request.RatingRequest;
 import com.bxt.quickrent_management_be.entities.Rating;
 

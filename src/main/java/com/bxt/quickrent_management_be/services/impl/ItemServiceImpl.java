@@ -2,7 +2,7 @@ package com.bxt.quickrent_management_be.services.impl;
 
 import com.bxt.quickrent_management_be.dto.enums.ItemAvailability;
 import com.bxt.quickrent_management_be.dto.enums.ItemCondition;
-import com.bxt.quickrent_management_be.dto.reponse.ItemResponse;
+import com.bxt.quickrent_management_be.dto.response.ItemResponse;
 import com.bxt.quickrent_management_be.dto.request.ItemRequest;
 import com.bxt.quickrent_management_be.entities.Category;
 import com.bxt.quickrent_management_be.entities.Item;
@@ -71,6 +71,16 @@ public class ItemServiceImpl implements ItemService {
     }
 
     @Override
+    public ItemResponse editItem(Long id, ItemRequest itemRequest, Long currentUserId) {
+        Item existingItem = itemRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Item not found"));
+        if (!existingItem.getOwner().getId().equals(currentUserId)) {
+            throw new BusinessException(ErrorCode.INSUFFICIENT_PERMISSIONS, "Bạn không có quyền chỉnh sửa sản phẩm này");
+        }
+        return editItem(id, itemRequest);
+    }
+
+    @Override
     public ItemResponse editItem(Long id, ItemRequest itemRequest) {
         Item existingItem = itemRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Item not found"));
@@ -98,6 +108,16 @@ public class ItemServiceImpl implements ItemService {
         existingItem.setUpdatedAt(Instant.now());
 
         return itemMapper.toResponse(itemRepository.save(existingItem));
+    }
+
+    @Override
+    public void deleteItem(Long id, Long currentUserId) {
+        Item existingItem = itemRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Item not found"));
+        if (!existingItem.getOwner().getId().equals(currentUserId)) {
+            throw new BusinessException(ErrorCode.INSUFFICIENT_PERMISSIONS, "Bạn không có quyền xóa sản phẩm này");
+        }
+        itemRepository.delete(existingItem);
     }
 
     @Override

@@ -1,7 +1,7 @@
 package com.bxt.quickrent_management_be.services.impl;
 
 import com.bxt.quickrent_management_be.dto.enums.NotificationType;
-import com.bxt.quickrent_management_be.dto.reponse.RatingResponse;
+import com.bxt.quickrent_management_be.dto.response.RatingResponse;
 import com.bxt.quickrent_management_be.dto.request.RatingRequest;
 import com.bxt.quickrent_management_be.entities.Rating;
 import com.bxt.quickrent_management_be.entities.User;
@@ -124,10 +124,10 @@ public class RatingServiceImpl implements RatingService {
 
     @Override
     public double calculateAverageRating(Long userId) {
-        List<Rating> ratings = getRatingsByUserId(userId);
-        if (ratings.isEmpty()) return 0.0;
-        double total = ratings.stream().mapToDouble(Rating::getRatingScore).sum();
-        return total / ratings.size();
+        if (!userRepository.existsById(userId)) {
+            throw new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found with id: " + userId);
+        }
+        return ratingRepository.calculateAverageScoreByRatedUserId(userId);
     }
 
     @Override

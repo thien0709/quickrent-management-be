@@ -5,7 +5,7 @@ import com.bxt.quickrent_management_be.exception.BusinessException;
 import com.bxt.quickrent_management_be.exception.ErrorCode;
 import com.bxt.quickrent_management_be.mappers.UserMapper;
 import com.bxt.quickrent_management_be.services.AuthService;
-import com.bxt.quickrent_management_be.dto.reponse.LoginResponse;
+import com.bxt.quickrent_management_be.dto.response.LoginResponse;
 import com.bxt.quickrent_management_be.dto.request.LoginRequest;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
 import com.bxt.quickrent_management_be.security.utils.JwtUtils;

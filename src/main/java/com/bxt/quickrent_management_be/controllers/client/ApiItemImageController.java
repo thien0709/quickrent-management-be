@@ -1,6 +1,6 @@
 package com.bxt.quickrent_management_be.controllers.client;
 
-import com.bxt.quickrent_management_be.dto.reponse.ItemImageResponse;
+import com.bxt.quickrent_management_be.dto.response.ItemImageResponse;
 import com.bxt.quickrent_management_be.entities.ItemImage;
 import com.bxt.quickrent_management_be.services.ItemImageService;
 import org.springframework.beans.factory.annotation.Autowired;

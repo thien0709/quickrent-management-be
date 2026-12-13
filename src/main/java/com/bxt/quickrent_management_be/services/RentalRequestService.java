@@ -1,6 +1,6 @@
 package com.bxt.quickrent_management_be.services;
 
-import com.bxt.quickrent_management_be.dto.reponse.RentalRequestResponse;
+import com.bxt.quickrent_management_be.dto.response.RentalRequestResponse;
 import com.bxt.quickrent_management_be.dto.request.RentalRequestRequest;
 import com.bxt.quickrent_management_be.security.JwtPrincipal;
 import org.springframework.data.domain.Page;

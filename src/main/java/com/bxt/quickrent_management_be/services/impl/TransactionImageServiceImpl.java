@@ -3,7 +3,7 @@ package com.bxt.quickrent_management_be.services.impl;
 import com.bxt.quickrent_management_be.dto.enums.NotificationType;
 import com.bxt.quickrent_management_be.dto.enums.RentalStatus;
 import com.bxt.quickrent_management_be.dto.enums.TransactionImageType;
-import com.bxt.quickrent_management_be.dto.reponse.TransactionImageResponse;
+import com.bxt.quickrent_management_be.dto.response.TransactionImageResponse;
 import com.bxt.quickrent_management_be.dto.request.TransactionImageRequest;
 import com.bxt.quickrent_management_be.entities.RentalRequest;
 import com.bxt.quickrent_management_be.entities.RentalTransaction;
