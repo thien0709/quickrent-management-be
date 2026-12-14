@@ -39,3 +39,8 @@ secrets/
 **/*firebase*.json
 **/*service-account*.json
 **/*-sa.json
+
+# Local AI guidelines & internal audit/plan notes
+AGENTS.md
+AUDIT_AND_PLAN.md
+API_REVIEW_REPORT.md

@@ -219,7 +219,7 @@ Tests run completely offline using the `test` profile (H2 in-memory DB) and are 
 
 ## Branching & Contribution Workflow
 
-This repository follows **GitHub Flow** and **Conventional Commits** (see [AGENTS.md](AGENTS.md)):
+This repository follows **GitHub Flow** and **Conventional Commits**:
 
 1. Branch off `main` using descriptive prefixes (`feat/...`, `fix/...`, `refactor/...`, `chore/...`, `docs/...`).
 2. Keep changes scoped to a single concern and ensure `./mvnw clean test` passes with 0 warnings.
