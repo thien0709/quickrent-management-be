@@ -3,9 +3,10 @@
 [![Java](https://img.shields.io/badge/Java-21-orange.svg)](https://openjdk.org/projects/jdk/21/)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.3-brightgreen.svg)](https://spring.io/projects/spring-boot)
 [![MySQL / TiDB](https://img.shields.io/badge/MySQL-8.0%20%7C%20TiDB%20Cloud-blue.svg)](https://www.mysql.com/)
+[![Flyway](https://img.shields.io/badge/Flyway-11.7-cc0200.svg)](https://flywaydb.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Enterprise-grade RESTful backend & admin management portal for **QuickRent** — a peer-to-peer item rental, local delivery/transport coordination, transaction tracking, and AI-assisted customer support platform.
+Enterprise-grade RESTful backend & admin management portal for **QuickRent** — a peer-to-peer item rental, local delivery/transport coordination, deposit & transaction settlement, real-time notification, and AI-assisted support platform.
 
 ---
 
@@ -18,10 +19,11 @@ Enterprise-grade RESTful backend & admin management portal for **QuickRent** —
 - [Environment Configuration](#environment-configuration)
 - [Getting Started](#getting-started)
   - [Run Locally](#run-locally)
-  - [Run with Docker](#run-with-docker)
-- [API Documentation & Observability](#api-documentation--observability)
+  - [Run with Docker Compose](#run-with-docker-compose)
+  - [Spring Profiles (`dev` / `prod` / `test`)](#spring-profiles-dev--prod--test)
+- [API Contract & Documentation](#api-contract--documentation)
 - [Security Overview](#security-overview)
-- [Testing](#testing)
+- [Testing & CI](#testing--ci)
 - [Branching & Contribution Workflow](#branching--contribution-workflow)
 - [License](#license)
 
@@ -29,14 +31,14 @@ Enterprise-grade RESTful backend & admin management portal for **QuickRent** —
 
 ## Key Features
 
-- **Authentication & RBAC:** Stateless JWT authentication (Access & Refresh tokens with token-type validation) using `nimbus-jose-jwt`, BCrypt password hashing, and role-based access control (`ROLE_USER`, `ROLE_ADMIN`) for REST APIs plus form-based session auth for the `/admin/**` portal.
-- **Item & Category Management:** Full CRUD, dynamic multi-criteria search & geolocation filtering via JPA `Specification`, and multi-image upload backed by **Cloudinary**.
-- **Rental Lifecycle & Transactions:** End-to-end rental request workflow (`PENDING` → `CONFIRMED` → `RENTING` → `RETURNED` → `COMPLETED` / `CANCELLED` / `REJECTED`), automatic conflict rejection, unique transaction codes (`TX-...`), and pickup/payment confirmation.
-- **Transport & Delivery Services:** Driver transport listings, package delivery requests, and passenger ride coordination.
-- **Real-Time Notifications:** Persistent in-app notifications paired with optional **Firebase Cloud Messaging (FCM)** multi-device push delivery.
-- **Ratings & Reviews:** User/service ratings with database-aggregated average score calculation.
-- **AI Assistant:** Optional **Google Gemini** integration (`models/gemini-2.5-flash`) for concise in-app Q&A.
-- **Admin Dashboard:** Server-side rendered **Thymeleaf** portal (`/admin/dashboard`) with analytics charts and management views for users, items, categories, rental requests, and transport services.
+- **Authentication, RBAC & Token Revocation:** Stateless JWT authentication (`ACCESS` + `REFRESH` tokens via `nimbus-jose-jwt`), BCrypt password hashing, persistent SHA-256 `refresh_tokens` table with `POST /api/logout` and automatic revocation on password change, account block, or soft delete.
+- **Item & Category Management:** Full CRUD with soft delete (`deleted_at`), dynamic multi-criteria search & bounding-box geolocation filtering via JPA `Specification`, multi-image upload backed by **Cloudinary**, and public item rating summaries (`GET /api/items/{itemId}/ratings`).
+- **Financial Integrity & Double-Booking Prevention:** Server-side rental price calculation from `item.rentalPricePerHour`, overlapping time-slot validation, `@Lock(PESSIMISTIC_WRITE)` pessimistic locking during confirmation, strict state-machine enforcement (`PENDING → CONFIRMED → READY_FOR_PICKUP → RENTING → RETURNED → COMPLETED / CANCELLED / REJECTED`), payment confirmation (`PATCH /api/rental-transactions/{id}/confirm-payment`), and deposit/penalty settlement (`PATCH /api/rental-transactions/{id}/settle-deposit`).
+- **Transport & Delivery Services:** Driver trip listings with strict `PATCH` workflow transitions (`confirm`, `start`, `complete`, `cancel`), package delivery requests (`rental_request_id` linkage), and passenger ride bookings with seat-limit and duplicate checks.
+- **Asynchronous Notifications:** In-app notifications (`PATCH /{id}/read`, `PATCH /read-all`, `GET /unread-count`, `DELETE /{id}`) paired with asynchronous **Firebase Cloud Messaging (FCM)** push dispatch (`@Async` + `@TransactionalEventListener(AFTER_COMMIT)`) and batch cleanup of unregistered device tokens.
+- **Verified Ratings & Reviews:** Ratings restricted to `COMPLETED` transactions and verified transaction participants, preventing duplicate or self-ratings, with DB-aggregated user and item averages.
+- **AI Assistant:** Optional **Google Gemini** integration (`models/gemini-2.5-flash`) via `POST /api/chat-gemini`.
+- **Admin Dashboard:** Server-side rendered **Thymeleaf** portal (`/admin/dashboard`) backed by `DashboardService` (`GROUP BY` monthly analytics queries) and management views for users, items, categories, rental requests, and transport services.
 
 ---
 
@@ -46,37 +48,42 @@ Enterprise-grade RESTful backend & admin management portal for **QuickRent** —
 |---|---|
 | **Language & Runtime** | Java 21 (LTS) |
 | **Framework** | Spring Boot 3.5.3 (Web, Data JPA, Security, Validation, Thymeleaf, Actuator) |
-| **Database** | MySQL 8.0 / TiDB Cloud Serverless (HikariCP + Hibernate ORM 6.6) |
-| **Authentication** | Nimbus JOSE + JWT (`HS256`), Spring Security 6 |
-| **Object Mapping** | MapStruct 1.6.3 + Lombok 1.18.38 |
+| **Database & Migrations** | MySQL 8.0 / TiDB Cloud Serverless, Flyway 11.7 (`V1`–`V3`), H2 (isolated test profile) |
+| **Authentication** | Nimbus JOSE + JWT (`HS256`), Spring Security 6 (`@PreAuthorize`, `JwtPrincipal`) |
+| **Object Mapping** | MapStruct 1.6.3 (0 compiler warnings) + Lombok 1.18.38 |
 | **Media Storage** | Cloudinary SDK (`cloudinary-http44`) |
-| **Push Notifications** | Firebase Admin SDK 9.6.0 (optional toggle) |
+| **Push Notifications** | Firebase Admin SDK 9.6.0 (async after-commit, optional toggle) |
 | **Generative AI** | Google GenAI SDK 1.16.0 (optional toggle) |
 | **API Docs** | Springdoc OpenAPI / Swagger UI (`2.8.8`) |
-| **Build & Container** | Maven Wrapper (`./mvnw`), Multi-stage Docker (`eclipse-temurin:21`) |
+| **Build, CI & Container** | Maven Wrapper (`./mvnw`), GitHub Actions CI, Multi-stage Docker & Docker Compose |
 
 ---
 
 ## Architecture & Project Structure
 
-The codebase follows a layered architecture (`Controller` → `Service` → `Repository` → `Entity`) with DTOs and MapStruct mappers isolating persistence models from API contracts.
+The codebase enforces **100% Constructor Injection** (`@RequiredArgsConstructor`), **Strict Layering** (`Controller → Service → Repository → Entity`), `spring.jpa.open-in-view=false`, and `@EntityGraph` fetch plans.
 
 ```text
 src/main/java/com/bxt/quickrent_management_be/
-├── configs/            # Security, OpenAPI, Cloudinary, Firebase (optional), Gemini (optional), Constants
+├── common/
+│   ├── dto/            # Unified ApiResponse<T> envelope
+│   ├── events/         # Domain events (NotificationPushEvent)
+│   ├── utils/          # EnumUtils, PaginationUtils
+│   └── validation/     # Validation groups (OnCreate)
+├── configs/            # Security, Async, Flyway (TiDB-compatible), OpenAPI, Cloudinary, Firebase, Gemini
 ├── controllers/
-│   ├── client/         # Stateless REST APIs (/api/**)
+│   ├── client/         # 13 stateless REST APIs (/api/**)
 │   └── server/         # Admin SSR Thymeleaf controllers (/admin/**)
 ├── dto/
-│   ├── enums/          # Domain enums (Role, RentalStatus, PaymentStatus, TransportStatus, ...)
-│   ├── request/        # Validated inbound request payloads
-│   └── response/       # Outbound response DTOs
+│   ├── enums/          # Domain enums (Role, RentalStatus, PaymentStatus, DepositStatus, ...)
+│   ├── request/        # Jakarta-validated inbound request DTOs
+│   └── response/       # Outbound response DTOs & PageResponse<T>
 ├── entities/           # JPA entities & relational mappings
 ├── exception/          # BusinessException, ErrorCode catalog, GlobalExceptionHandler
-├── mappers/            # MapStruct mappers
-├── repositories/       # Spring Data JPA repositories & Specifications
-├── security/           # JwtUtils, JwtAuthenticationFilter, JwtPrincipal
-└── services/           # Business service interfaces & implementations
+├── mappers/            # MapStruct mappers (0 warnings)
+├── repositories/       # Spring Data JPA repositories, @EntityGraph & Specifications
+├── security/           # JwtUtils, JwtAuthenticationFilter, JwtPrincipal, SecurityUtils
+└── services/           # Business service interfaces & @Transactional implementations
 ```
 
 ---
@@ -103,19 +110,22 @@ All sensitive credentials are externalized via `.env` (loaded via `spring.config
 
 | Variable | Required | Default | Description |
 |---|---|---|---|
+| `SPRING_PROFILES_ACTIVE` | No | `dev` | Active Spring profile (`dev`, `prod`, or `test`) |
 | `DB_URL` | Yes | — | JDBC URL (e.g. `jdbc:mysql://localhost:3306/quickrent_management` or TiDB Cloud SSL URL) |
 | `DB_USERNAME` | Yes | — | Database username |
 | `DB_PASSWORD` | Yes | — | Database password |
+| `JPA_DDL_AUTO` | No | `update` (`validate` in `prod`) | Hibernate DDL strategy |
+| `JPA_SHOW_SQL` | No | `false` | Enable SQL logging (`true`/`false`) |
+| `FLYWAY_ENABLED` | No | `true` | Enable Flyway schema migrations (`V1`–`V3`) |
 | `JWT_SECRET` | Yes | — | HMAC-SHA256 signing secret (**minimum 32 characters**) |
+| `APP_CORS_ALLOWED_ORIGINS` | No | `http://localhost:3000,...` | Comma-separated allowed CORS origins |
 | `CLOUDINARY_CLOUD_NAME` | Yes | — | Cloudinary cloud name |
 | `CLOUDINARY_API_KEY` | Yes | — | Cloudinary API key |
 | `CLOUDINARY_API_SECRET` | Yes | — | Cloudinary API secret |
-| `GEMINI_API_KEY` | No | `""` | Google Gemini API key (leave empty to disable AI client at startup) |
+| `GEMINI_API_KEY` | No | `""` | Google Gemini API key (leave empty to disable AI client) |
 | `GEMINI_MODEL` | No | `models/gemini-2.5-flash` | Gemini model identifier |
 | `APP_FIREBASE_ENABLED` | No | `false` | Set `true` to enable Firebase Admin SDK |
 | `APP_FIREBASE_CREDENTIALS_PATH` | No | `""` | Path to Firebase service account JSON (e.g. `secrets/firebase-sa.json`) |
-| `JPA_SHOW_SQL` | No | `false` | Enable SQL logging (`true`/`false`) |
-| `JPA_DDL_AUTO` | No | `update` | Hibernate DDL strategy (`validate`, `update`, etc.) |
 
 ---
 
@@ -127,11 +137,11 @@ All sensitive credentials are externalized via `.env` (loaded via `spring.config
 # Ensure Java 21 is active
 java -version
 
-# Run the application
+# Run the application (dev profile)
 ./mvnw spring-boot:run
 ```
 
-If your system default JDK is newer/older than 21, specify `JAVA_HOME` explicitly:
+If your system default JDK differs from Java 21, specify `JAVA_HOME` explicitly:
 
 ```bash
 JAVA_HOME=/path/to/jdk-21 ./mvnw spring-boot:run
@@ -139,25 +149,42 @@ JAVA_HOME=/path/to/jdk-21 ./mvnw spring-boot:run
 
 The server starts on `http://localhost:8080`.
 
-### Run with Docker
+### Run with Docker Compose
 
 ```bash
-# Build the image
-docker build -t quickrent-management-be:latest .
+# Build and start in background (loads .env and mounts ./secrets read-only)
+docker compose up -d --build
 
-# Run the container with your .env file
-docker run -d \
-  --name quickrent-be \
-  -p 8080:8080 \
-  --env-file .env \
-  quickrent-management-be:latest
+# Follow logs
+docker compose logs -f
+
+# Stop and remove containers
+docker compose down
 ```
 
-*(If `APP_FIREBASE_ENABLED=true`, mount your `secrets/` folder with `-v $(pwd)/secrets:/app/secrets:ro`.)*
+### Spring Profiles (`dev` / `prod` / `test`)
+
+- `dev` (`application-dev.properties`): verbose app logging and flexible DDL (`update`).
+- `prod` (`application-prod.properties`): enforces `spring.jpa.hibernate.ddl-auto=validate`, `spring.flyway.enabled=true`, `spring.jpa.open-in-view=false`, and hides error details/stack traces.
+- `test` (`src/test/resources/application-test.properties`): isolated in-memory **H2** database (MySQL compatibility mode) requiring zero external network or secrets.
 
 ---
 
-## API Documentation & Observability
+## API Contract & Documentation
+
+All REST endpoints (`/api/**`) wrap responses consistently in `ApiResponse<T>`:
+
+```json
+{
+  "success": true,
+  "code": "SUCCESS",
+  "message": "Operation completed successfully",
+  "data": {},
+  "timestamp": "2026-12-14T08:00:00Z"
+}
+```
+
+All paginated list endpoints accept `page` (default `0`) and `size` (default `10`, clamped to max `50`) and return `ApiResponse<PageResponse<T>>`.
 
 | Endpoint | Purpose |
 |---|---|
@@ -170,17 +197,19 @@ docker run -d \
 
 ## Security Overview
 
-- **Public REST Endpoints:** `POST /api/login`, `POST /api/register`, `POST /api/refresh-token`, and read-only `GET` endpoints for public items, item images, categories, and user locations.
-- **Protected REST Endpoints:** All other `/api/**` routes require a valid `ACCESS` JWT in `Authorization: Bearer <token>`.
-- **Role & Ownership Enforcement:**
-  - Public registration always enforces `ROLE_USER` (prevents privilege escalation).
-  - Administrative routes (e.g., category mutations) are guarded with `@PreAuthorize("hasRole('ADMIN')")`.
-  - Resource mutations (profile, password change, item edit/delete, rental status transitions, FCM token registration) verify ownership against `@AuthenticationPrincipal JwtPrincipal`.
-- **Error Handling:** `GlobalExceptionHandler` logs unexpected exceptions internally via SLF4J and returns sanitized JSON error responses without exposing stack traces.
+- **Public REST Endpoints:** `POST /api/login`, `POST /api/register`, `POST /api/refresh-token`, and read-only `GET` endpoints for public items (`/api/items/*`, `/api/items/*/images`, `/api/items/*/ratings`, `/api/items/categories/*`) and categories (`/api/categories`).
+- **Protected REST Endpoints:** All other `/api/**` routes (including `GET /api/users/{id}/location` and `POST /api/logout`) require a valid `ACCESS` JWT in `Authorization: Bearer <token>`.
+- **Anti-IDOR & RBAC Enforcement:**
+  - Public registration always enforces `ROLE_USER`.
+  - Administrative routes (`POST/PATCH/DELETE /api/categories`, `POST /api/notifications`, `GET /api/ratings`, `GET /api/transport-packages`) require `@PreAuthorize("hasRole('ADMIN')")`.
+  - All user-owned or participant resources verify ownership/participation against `@AuthenticationPrincipal JwtPrincipal` via `SecurityUtils`.
+- **Error Handling:** `GlobalExceptionHandler` logs unexpected exceptions internally via SLF4J and returns sanitized `ApiResponse<Void>` error payloads without exposing stack traces.
 
 ---
 
-## Testing
+## Testing & CI
+
+Tests run completely offline using the `test` profile (H2 in-memory DB) and are automatically verified on every push/PR to `main` via [`.github/workflows/ci.yml`](.github/workflows/ci.yml):
 
 ```bash
 ./mvnw clean test
@@ -190,10 +219,10 @@ docker run -d \
 
 ## Branching & Contribution Workflow
 
-This repository follows **GitHub Flow**:
+This repository follows **GitHub Flow** and **Conventional Commits** (see [AGENTS.md](AGENTS.md)):
 
-1. Branch off `main` using descriptive prefixes (`feat/...`, `fix/...`, `refactor/...`, `docs/...`).
-2. Keep changes scoped to a single concern and ensure `./mvnw clean test` passes.
+1. Branch off `main` using descriptive prefixes (`feat/...`, `fix/...`, `refactor/...`, `chore/...`, `docs/...`).
+2. Keep changes scoped to a single concern and ensure `./mvnw clean test` passes with 0 warnings.
 3. Open a Pull Request into `main`, review, merge, and delete the short-lived branch.
 
 ---
