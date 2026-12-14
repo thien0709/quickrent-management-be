@@ -3,6 +3,7 @@ package com.bxt.quickrent_management_be.services;
 import com.bxt.quickrent_management_be.dto.enums.TransportStatus;
 import com.bxt.quickrent_management_be.dto.request.TransportPackageRequest;
 import com.bxt.quickrent_management_be.dto.response.TransportPackageResponse;
+import com.bxt.quickrent_management_be.entities.RentalRequest;
 import com.bxt.quickrent_management_be.entities.TransportPackage;
 import com.bxt.quickrent_management_be.entities.TransportService;
 import com.bxt.quickrent_management_be.entities.User;
@@ -10,6 +11,7 @@ import com.bxt.quickrent_management_be.exception.BusinessException;
 import com.bxt.quickrent_management_be.exception.ErrorCode;
 import com.bxt.quickrent_management_be.mappers.TransportPackageMapper;
 import com.bxt.quickrent_management_be.mappers.TransportServiceMapper;
+import com.bxt.quickrent_management_be.repositories.RentalRequestRepository;
 import com.bxt.quickrent_management_be.repositories.TransportPackageRepository;
 import com.bxt.quickrent_management_be.repositories.TransportServiceRepository;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
@@ -39,6 +41,7 @@ class TransportPackageServiceImplTest {
     @Mock private TransportServiceMapper transportServiceMapper;
     @Mock private UserRepository userRepository;
     @Mock private TransportServiceRepository transportServiceRepository;
+    @Mock private RentalRequestRepository rentalRequestRepository;
     @Mock private NotificationPushService notificationPushService;
 
     @InjectMocks
@@ -95,7 +98,51 @@ class TransportPackageServiceImplTest {
         assertThat(saved.getTransportService()).isSameAs(trip);
         assertThat(saved.getSender()).isSameAs(sender);
         assertThat(saved.getReceipt()).isSameAs(receiver);
+        assertThat(saved.getRentalRequest()).isNull();
         assertThat(saved.getCreatedAt()).isNotNull();
+    }
+
+    @Test
+    void requestDelivery_shouldLinkRentalRequest_whenRentalRequestIdProvided() {
+        RentalRequest rentalRequest = new RentalRequest();
+        rentalRequest.setId(88L);
+        request.setRentalRequestId(88L);
+
+        TransportPackage mapped = new TransportPackage();
+        TransportPackageResponse expected = new TransportPackageResponse();
+        expected.setId(56L);
+        expected.setRentalRequestId(88L);
+
+        when(transportServiceRepository.findById(1L)).thenReturn(Optional.of(trip));
+        when(userRepository.findById(20L)).thenReturn(Optional.of(sender));
+        when(userRepository.findById(30L)).thenReturn(Optional.of(receiver));
+        when(rentalRequestRepository.findById(88L)).thenReturn(Optional.of(rentalRequest));
+        when(transportPackageMapper.toEntity(request)).thenReturn(mapped);
+        when(transportPackageRepository.save(any(TransportPackage.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(transportPackageMapper.toResponse(any(TransportPackage.class))).thenReturn(expected);
+
+        TransportPackageResponse result = packageService.requestDelivery(request);
+
+        ArgumentCaptor<TransportPackage> captor = ArgumentCaptor.forClass(TransportPackage.class);
+        verify(transportPackageRepository).save(captor.capture());
+
+        assertThat(result.getRentalRequestId()).isEqualTo(88L);
+        assertThat(captor.getValue().getRentalRequest()).isSameAs(rentalRequest);
+    }
+
+    @Test
+    void requestDelivery_shouldThrowRentalRequestNotFound_whenRentalRequestIdMissing() {
+        request.setRentalRequestId(999L);
+
+        when(transportServiceRepository.findById(1L)).thenReturn(Optional.of(trip));
+        when(userRepository.findById(20L)).thenReturn(Optional.of(sender));
+        when(userRepository.findById(30L)).thenReturn(Optional.of(receiver));
+        when(rentalRequestRepository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> packageService.requestDelivery(request))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.RENTAL_REQUEST_NOT_FOUND);
     }
 
     @Test

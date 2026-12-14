@@ -97,7 +97,7 @@ class ItemServiceImplTest {
         ItemResponse expected = new ItemResponse();
         expected.setId(10L);
 
-        when(itemRepository.findById(10L)).thenReturn(Optional.of(existing));
+        when(itemRepository.findByIdAndDeletedAtIsNull(10L)).thenReturn(Optional.of(existing));
         when(itemRepository.save(existing)).thenReturn(existing);
         when(itemMapper.toResponse(existing)).thenReturn(expected);
 
@@ -106,6 +106,27 @@ class ItemServiceImplTest {
         assertThat(result.getId()).isEqualTo(10L);
         assertThat(existing.getConditionStatus()).isEqualTo(ItemCondition.GOOD);
         assertThat(existing.getAvailabilityStatus()).isEqualTo(ItemAvailability.AVAILABLE);
+    }
+
+    @Test
+    void deleteItem_shouldSoftDeleteItem_whenOwnerMatches() {
+        User owner = new User();
+        owner.setId(1L);
+        Item existing = new Item();
+        existing.setId(10L);
+        existing.setOwner(owner);
+        existing.setIsActive(true);
+        existing.setAvailabilityStatus(ItemAvailability.AVAILABLE);
+
+        when(itemRepository.findByIdAndDeletedAtIsNull(10L)).thenReturn(Optional.of(existing));
+        when(itemRepository.save(existing)).thenReturn(existing);
+
+        itemService.deleteItem(10L, 1L);
+
+        assertThat(existing.getIsActive()).isFalse();
+        assertThat(existing.getAvailabilityStatus()).isEqualTo(ItemAvailability.UNAVAILABLE);
+        assertThat(existing.getDeletedAt()).isNotNull();
+        verify(itemRepository).save(existing);
     }
 
     @Test
@@ -122,8 +143,11 @@ class ItemServiceImplTest {
         Path categoryPath = mock(Path.class);
         Path categoryIdPath = mock(Path.class);
         Path conditionPath = mock(Path.class);
+        Path deletedAtPath = mock(Path.class);
 
         when(cb.conjunction()).thenReturn(conj);
+        when(root.get("deletedAt")).thenReturn(deletedAtPath);
+        when(cb.isNull(deletedAtPath)).thenReturn(conj);
         when(root.get("category")).thenReturn(categoryPath);
         when(categoryPath.get("id")).thenReturn(categoryIdPath);
         when(root.get("conditionStatus")).thenReturn(conditionPath);
@@ -132,12 +156,13 @@ class ItemServiceImplTest {
 
         ItemSpecification.filterByRequest(req).toPredicate(root, query, cb);
 
+        verify(cb).isNull(deletedAtPath);
         verify(cb).equal(categoryIdPath, 5L);
         verify(cb).equal(conditionPath, ItemCondition.NEW);
     }
 
     @Test
-    @SuppressWarnings("unchecked")
+    @SuppressWarnings({"unchecked", "rawtypes"})
     void itemSpecification_shouldThrowBusinessException_whenConditionStatusInvalid() {
         ItemRequest req = new ItemRequest();
         req.setConditionStatus("NOT_A_CONDITION");
@@ -145,6 +170,8 @@ class ItemServiceImplTest {
         Root<Item> root = mock(Root.class);
         CriteriaQuery<?> query = mock(CriteriaQuery.class);
         CriteriaBuilder cb = mock(CriteriaBuilder.class);
+        Path deletedAtPath = mock(Path.class);
+        when(root.get("deletedAt")).thenReturn(deletedAtPath);
 
         assertThatThrownBy(() -> ItemSpecification.filterByRequest(req).toPredicate(root, query, cb))
                 .isInstanceOf(BusinessException.class)
