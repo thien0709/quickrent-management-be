@@ -1,5 +1,6 @@
 package com.bxt.quickrent_management_be.services.impl;
 
+import com.bxt.quickrent_management_be.common.utils.EnumUtils;
 import com.bxt.quickrent_management_be.dto.enums.ItemAvailability;
 import com.bxt.quickrent_management_be.dto.enums.ItemCondition;
 import com.bxt.quickrent_management_be.dto.response.ItemResponse;
@@ -13,13 +14,14 @@ import com.bxt.quickrent_management_be.mappers.ItemMapper;
 import com.bxt.quickrent_management_be.repositories.*;
 import com.bxt.quickrent_management_be.services.ItemImageService;
 import com.bxt.quickrent_management_be.services.ItemService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -27,20 +29,22 @@ import java.time.Instant;
 import java.util.List;
 
 @Service
+@Transactional
+@RequiredArgsConstructor
 public class ItemServiceImpl implements ItemService {
 
-    @Autowired private ItemRepository itemRepository;
-    @Autowired private UserRepository userRepository;
-    @Autowired private CategoryRepository categoryRepository;
-    @Autowired private ItemImageService itemImageService;
-    @Autowired private ItemMapper itemMapper;
+    private final ItemRepository itemRepository;
+    private final UserRepository userRepository;
+    private final CategoryRepository categoryRepository;
+    private final ItemImageService itemImageService;
+    private final ItemMapper itemMapper;
 
     @Override
     public ItemResponse addItem(ItemRequest req, List<MultipartFile> images, Long userId) {
         User owner = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "Owner not found"));
         Category category = categoryRepository.findById(req.getCategoryId())
-                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Category not found"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.CATEGORY_NOT_FOUND, "Category not found"));
 
         Item newItem = itemMapper.toEntity(req);
         newItem.setOwner(owner);
@@ -50,12 +54,13 @@ public class ItemServiceImpl implements ItemService {
         newItem.setLat(owner.getLatitude());
         newItem.setLng(owner.getLongitude());
 
-        // Cập nhật để gán Enum một cách an toàn
         if (StringUtils.hasText(req.getConditionStatus())) {
-            newItem.setConditionStatus(ItemCondition.valueOf(req.getConditionStatus().toUpperCase()));
+            newItem.setConditionStatus(EnumUtils.parseOrThrow(
+                    ItemCondition.class, req.getConditionStatus(), ErrorCode.INVALID_REQUEST));
         }
         if (StringUtils.hasText(req.getAvailabilityStatus())) {
-            newItem.setAvailabilityStatus(ItemAvailability.valueOf(req.getAvailabilityStatus().toUpperCase()));
+            newItem.setAvailabilityStatus(EnumUtils.parseOrThrow(
+                    ItemAvailability.class, req.getAvailabilityStatus(), ErrorCode.INVALID_REQUEST));
         }
 
         // Lưu item trước để có ID cho việc upload ảnh
@@ -99,10 +104,12 @@ public class ItemServiceImpl implements ItemService {
         }
 
         if (StringUtils.hasText(itemRequest.getConditionStatus())) {
-            existingItem.setConditionStatus(ItemCondition.valueOf(itemRequest.getConditionStatus().toUpperCase()));
+            existingItem.setConditionStatus(EnumUtils.parseOrThrow(
+                    ItemCondition.class, itemRequest.getConditionStatus(), ErrorCode.INVALID_REQUEST));
         }
         if (StringUtils.hasText(itemRequest.getAvailabilityStatus())) {
-            existingItem.setAvailabilityStatus(ItemAvailability.valueOf(itemRequest.getAvailabilityStatus().toUpperCase()));
+            existingItem.setAvailabilityStatus(EnumUtils.parseOrThrow(
+                    ItemAvailability.class, itemRequest.getAvailabilityStatus(), ErrorCode.INVALID_REQUEST));
         }
 
         existingItem.setUpdatedAt(Instant.now());
@@ -129,6 +136,7 @@ public class ItemServiceImpl implements ItemService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public ItemResponse getItemById(Long id) {
         Item item = itemRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Item not found"));
@@ -136,6 +144,7 @@ public class ItemServiceImpl implements ItemService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Page<ItemResponse> searchItems(ItemRequest request, int page, int size, Double centerLat, Double centerLng, Double radiusKm) {
         Pageable pageable = PageRequest.of(page, size);
         Specification<Item> spec = Specification.allOf(
@@ -147,18 +156,19 @@ public class ItemServiceImpl implements ItemService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Page<ItemResponse> getAvailableItems(int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
-        // SỬA LỖI Ở ĐÂY: Truyền vào Enum thay vì String
         Page<Item> itemPage = itemRepository.findByAvailabilityStatus(ItemAvailability.AVAILABLE, pageable);
         return itemPage.map(itemMapper::toResponse);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Page<ItemResponse> getItemsByCategory(Long categoryId, int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
         Category category = categoryRepository.findById(categoryId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Category not found"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.CATEGORY_NOT_FOUND, "Category not found"));
         Page<Item> itemPage = itemRepository.findByCategory(category, pageable);
         return itemPage.map(itemMapper::toResponse);
     }
