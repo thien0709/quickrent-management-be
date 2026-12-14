@@ -54,7 +54,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     role = "USER";
                 }
 
-                JwtPrincipal principal = new JwtPrincipal(userId, username);
+                JwtPrincipal principal = new JwtPrincipal(userId, username, role);
 
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(

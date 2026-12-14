@@ -72,7 +72,7 @@ public class SpringSecurityConfigs {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/actuator/health").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/login", "/api/register", "/api/refresh-token").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/items/*", "/api/items/*/images", "/api/categories", "/api/items/categories/*", "/api/users/*/location").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/items/*", "/api/items/*/images", "/api/categories", "/api/items/categories/*").permitAll()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

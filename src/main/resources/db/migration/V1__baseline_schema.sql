@@ -99,7 +99,7 @@ CREATE TABLE IF NOT EXISTS rental_transactions (
 CREATE TABLE IF NOT EXISTS transactions_images (
     id BIGINT NOT NULL AUTO_INCREMENT,
     transaction_id BIGINT NOT NULL,
-    image_type ENUM('AFTER', 'BEFORE') NOT NULL,
+    image_type ENUM('PICKUP', 'RETURN') NOT NULL,
     image_url VARCHAR(255) NOT NULL,
     PRIMARY KEY (id),
     INDEX transaction_id (transaction_id),
