@@ -11,7 +11,10 @@ import com.nimbusds.jwt.SignedJWT;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.Date;
+import java.util.HexFormat;
 
 @Component
 public class JwtUtils {
@@ -81,5 +84,15 @@ public class JwtUtils {
     public static boolean validateRefreshToken(String token) throws Exception {
         JWTClaimsSet claims = getClaimsFromToken(token);
         return claims != null && TOKEN_TYPE_REFRESH.equals(claims.getStringClaim("type"));
+    }
+
+    public static String hashToken(String rawToken) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hashed = digest.digest(rawToken.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hashed);
+        } catch (Exception e) {
+            throw new IllegalStateException("Failed to hash token", e);
+        }
     }
 }

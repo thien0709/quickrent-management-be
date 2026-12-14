@@ -9,6 +9,7 @@ import com.bxt.quickrent_management_be.entities.User;
 import com.bxt.quickrent_management_be.exception.BusinessException;
 import com.bxt.quickrent_management_be.exception.ErrorCode;
 import com.bxt.quickrent_management_be.mappers.UserMapper;
+import com.bxt.quickrent_management_be.repositories.RefreshTokenRepository;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
 import com.bxt.quickrent_management_be.services.CloudinaryService;
 import com.bxt.quickrent_management_be.services.UserService;
@@ -35,6 +36,7 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
     private final UserRepository userRepo;
+    private final RefreshTokenRepository refreshTokenRepository;
     private final CloudinaryService cloudinaryService;
     private final BCryptPasswordEncoder passwordEncoder;
     private final UserMapper userMapper;
@@ -108,9 +110,11 @@ public class UserServiceImpl implements UserService {
     @Override
     public boolean deleteUser(Long id) {
         User user = findActiveUserById(id);
+        Instant now = Instant.now();
         user.setIsActive(false);
-        user.setDeletedAt(Instant.now());
+        user.setDeletedAt(now);
         userRepo.save(user);
+        refreshTokenRepository.revokeAllActiveByUserId(id, now);
         return true;
     }
 
@@ -128,6 +132,7 @@ public class UserServiceImpl implements UserService {
         }
         user.setIsActive(false);
         userRepo.save(user);
+        refreshTokenRepository.revokeAllActiveByUserId(userId, Instant.now());
         return true;
     }
 
@@ -147,6 +152,7 @@ public class UserServiceImpl implements UserService {
         }
         user.setPassword(passwordEncoder.encode(newPassword));
         userRepo.save(user);
+        refreshTokenRepository.revokeAllActiveByUserId(userId, Instant.now());
         return true;
     }
 

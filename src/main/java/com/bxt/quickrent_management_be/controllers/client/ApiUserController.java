@@ -3,6 +3,7 @@ package com.bxt.quickrent_management_be.controllers.client;
 import com.bxt.quickrent_management_be.common.dto.ApiResponse;
 import com.bxt.quickrent_management_be.dto.request.ChangePasswordRequest;
 import com.bxt.quickrent_management_be.dto.request.LoginRequest;
+import com.bxt.quickrent_management_be.dto.request.LogoutRequest;
 import com.bxt.quickrent_management_be.dto.request.RegisterRequest;
 import com.bxt.quickrent_management_be.dto.response.LoginResponse;
 import com.bxt.quickrent_management_be.dto.response.RegisterResponse;
@@ -76,6 +77,14 @@ public class ApiUserController {
             @RequestHeader(value = "Authorization", required = false) String authorizationHeader) {
         String newAccessToken = authService.refreshAccessToken(authorizationHeader);
         return ResponseEntity.ok(ApiResponse.ok("Làm mới token thành công", Map.of("accessToken", newAccessToken)));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<ApiResponse<Void>> logout(
+            @RequestBody(required = false) LogoutRequest request,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        authService.logout(request, principal);
+        return ResponseEntity.ok(ApiResponse.ok("Đăng xuất thành công", null));
     }
 
     @GetMapping("/users/profile")
