@@ -16,7 +16,8 @@ import java.time.Instant;
 @Entity
 @Table(name = "rental_requests", indexes = {
         @Index(name = "item_id", columnList = "item_id"),
-        @Index(name = "renter_id", columnList = "renter_id")
+        @Index(name = "renter_id", columnList = "renter_id"),
+        @Index(name = "idx_rental_item_status_time", columnList = "item_id, status, rental_start_time, rental_end_time")
 })
 public class RentalRequest {
     @Id

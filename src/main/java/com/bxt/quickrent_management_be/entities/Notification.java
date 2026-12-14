@@ -15,7 +15,8 @@ import java.time.Instant;
 @Setter
 @Entity
 @Table(name = "notifications", indexes = {
-        @Index(name = "user_id", columnList = "user_id")
+        @Index(name = "user_id", columnList = "user_id"),
+        @Index(name = "idx_notification_user_read_created", columnList = "user_id, is_read, created_at")
 })
 public class Notification {
     @Id

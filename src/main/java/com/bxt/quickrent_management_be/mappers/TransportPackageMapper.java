@@ -12,14 +12,16 @@ import java.util.List;
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public interface TransportPackageMapper {
 
-    @Mapping(target = "sender" ,ignore = true)
-    @Mapping(target = "receipt" ,ignore = true)
+    @Mapping(target = "sender", ignore = true)
+    @Mapping(target = "receipt", ignore = true)
     @Mapping(target = "transportService", ignore = true)
+    @Mapping(target = "rentalRequest", ignore = true)
     TransportPackage toEntity(TransportPackageRequest transportPackageRequest);
 
     @Mapping(target = "senderId", source = "sender.id")
     @Mapping(target = "receiptId", source = "receipt.id")
     @Mapping(target = "transportServiceId", source = "transportService.id")
+    @Mapping(target = "rentalRequestId", source = "rentalRequest.id")
     TransportPackageResponse toResponse(TransportPackage transportPackage);
 
     List<TransportPackageResponse> toResponseList(List<TransportPackage> transportPackages);

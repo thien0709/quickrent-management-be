@@ -14,7 +14,8 @@ import java.time.Instant;
 @Table(name = "transport_packages", indexes = {
         @Index(name = "transport_service_id", columnList = "transport_service_id"),
         @Index(name = "sender_id", columnList = "sender_id"),
-        @Index(name = "receipt_id", columnList = "receipt_id")
+        @Index(name = "receipt_id", columnList = "receipt_id"),
+        @Index(name = "rental_request_id", columnList = "rental_request_id")
 })
 public class TransportPackage {
     @Id
@@ -33,6 +34,10 @@ public class TransportPackage {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "receipt_id", nullable = false)
     private User receipt;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "rental_request_id")
+    private RentalRequest rentalRequest;
 
     @Column(name = "from_latitude", nullable = false, precision = 10, scale = 8)
     private BigDecimal fromLatitude;

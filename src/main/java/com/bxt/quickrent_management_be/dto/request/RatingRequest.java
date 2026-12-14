@@ -10,6 +10,7 @@ public class RatingRequest {
     private Long transactionId;
     private Long raterId;
     private Long ratedUserId;
+    private Long itemId;
     private Integer ratingScore;
     private String reviewComment;
 

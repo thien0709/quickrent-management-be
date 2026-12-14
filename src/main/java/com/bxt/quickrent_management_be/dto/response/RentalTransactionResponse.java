@@ -15,5 +15,8 @@ public class RentalTransactionResponse {
     private String paymentStatus;
     private BigDecimal amount;
     private BigDecimal depositAmount;
+    private String depositStatus;
+    private BigDecimal penaltyAmount;
     private String createdAt;
+    private String updatedAt;
 }

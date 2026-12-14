@@ -11,10 +11,16 @@ import java.time.Instant;
 @Getter
 @Setter
 @Entity
-@Table(name = "ratings", indexes = {
-        @Index(name = "rater_id", columnList = "rater_id"),
-        @Index(name = "rated_user_id", columnList = "rated_user_id")
-})
+@Table(name = "ratings",
+        indexes = {
+                @Index(name = "rater_id", columnList = "rater_id"),
+                @Index(name = "rated_user_id", columnList = "rated_user_id"),
+                @Index(name = "item_id", columnList = "item_id")
+        },
+        uniqueConstraints = {
+                @UniqueConstraint(name = "uk_rating_tx_rater", columnNames = {"transaction_type", "transaction_id", "rater_id"})
+        }
+)
 public class Rating {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -35,6 +41,10 @@ public class Rating {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "rated_user_id", nullable = false)
     private User ratedUser;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "item_id")
+    private Item item;
 
     @Column(name = "rating_score")
     private Integer ratingScore;

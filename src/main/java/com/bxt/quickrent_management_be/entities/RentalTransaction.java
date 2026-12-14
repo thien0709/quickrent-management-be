@@ -1,5 +1,6 @@
 package com.bxt.quickrent_management_be.entities;
 
+import com.bxt.quickrent_management_be.dto.enums.DepositStatus;
 import com.bxt.quickrent_management_be.dto.enums.PaymentMethod;
 import com.bxt.quickrent_management_be.dto.enums.PaymentStatus;
 import jakarta.persistence.*;
@@ -47,8 +48,21 @@ public class RentalTransaction {
     @Column(name = "deposit_amount", precision = 10, scale = 2)
     private BigDecimal depositAmount;
 
+    @Enumerated(EnumType.STRING)
+    @ColumnDefault("'NOT_REQUIRED'")
+    @Column(name = "deposit_status")
+    private DepositStatus depositStatus;
+
+    @ColumnDefault("0.00")
+    @Column(name = "penalty_amount", precision = 10, scale = 2)
+    private BigDecimal penaltyAmount;
+
     @ColumnDefault("CURRENT_TIMESTAMP(6)")
     @Column(name = "created_at")
     private Instant createdAt;
+
+    @ColumnDefault("CURRENT_TIMESTAMP(6)")
+    @Column(name = "updated_at")
+    private Instant updatedAt;
 
 }

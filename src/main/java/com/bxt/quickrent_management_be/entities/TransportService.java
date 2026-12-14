@@ -13,7 +13,8 @@ import java.time.Instant;
 @Setter
 @Entity
 @Table(name = "transport_services", indexes = {
-        @Index(name = "driver_id", columnList = "driver_id")
+        @Index(name = "driver_id", columnList = "driver_id"),
+        @Index(name = "idx_transport_status_depart", columnList = "status, depart_time")
 })
 public class TransportService {
     @Id

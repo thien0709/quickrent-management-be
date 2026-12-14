@@ -11,6 +11,7 @@ public class TransportPackageRequest {
     private Long transportServiceId;
     private Long senderId;
     private Long receiptId;
+    private Long rentalRequestId;
     private BigDecimal fromLatitude;
     private BigDecimal fromLongitude;
     private BigDecimal toLatitude;
