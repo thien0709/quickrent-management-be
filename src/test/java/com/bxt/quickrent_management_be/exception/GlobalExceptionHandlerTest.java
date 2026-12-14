@@ -81,15 +81,18 @@ class GlobalExceptionHandlerTest {
     void shouldReturnMappedStatusForBusinessException() throws Exception {
         mockMvc.perform(get("/test/business"))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.errorCode").value("NOT_FOUND_006"))
-                .andExpect(jsonPath("$.message").value("Trip not found"));
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value("NOT_FOUND_006"))
+                .andExpect(jsonPath("$.message").value("Trip not found"))
+                .andExpect(jsonPath("$.timestamp").exists());
     }
 
     @Test
     void shouldReturn400ForIllegalArgumentException() throws Exception {
         mockMvc.perform(get("/test/illegal-arg"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errorCode").value("BAD_REQUEST_001"))
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value("BAD_REQUEST_001"))
                 .andExpect(jsonPath("$.message").value("Bad enum value"));
     }
 
@@ -97,45 +100,52 @@ class GlobalExceptionHandlerTest {
     void shouldReturn403ForAccessDeniedException() throws Exception {
         mockMvc.perform(get("/test/access-denied"))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.errorCode").value("AUTH_003"));
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value("AUTH_003"));
     }
 
     @Test
     void shouldReturn409ForDataIntegrityViolation() throws Exception {
         mockMvc.perform(get("/test/conflict"))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.errorCode").value("CONFLICT_003"));
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value("CONFLICT_003"));
     }
 
     @Test
     void shouldReturn413ForMaxUploadSizeExceeded() throws Exception {
         mockMvc.perform(get("/test/too-large"))
                 .andExpect(status().isPayloadTooLarge())
-                .andExpect(jsonPath("$.errorCode").value("BAD_REQUEST_002"));
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value("BAD_REQUEST_002"));
     }
 
     @Test
     void shouldReturn400ForMissingParamTypeMismatchAndBadJson() throws Exception {
         mockMvc.perform(get("/test/missing-param"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errorCode").value("BAD_REQUEST_001"));
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value("BAD_REQUEST_001"));
 
         mockMvc.perform(get("/test/type-mismatch").param("id", "abc"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errorCode").value("BAD_REQUEST_001"));
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value("BAD_REQUEST_001"));
 
         mockMvc.perform(post("/test/bad-json")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{invalid-json"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errorCode").value("BAD_REQUEST_001"));
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value("BAD_REQUEST_001"));
     }
 
     @Test
     void shouldReturn500WithoutStackTraceForUnexpectedException() throws Exception {
         mockMvc.perform(get("/test/unexpected"))
                 .andExpect(status().isInternalServerError())
-                .andExpect(jsonPath("$.errorCode").value("SERVER_999"))
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value("SERVER_999"))
                 .andExpect(jsonPath("$.trace").doesNotExist());
     }
 }
