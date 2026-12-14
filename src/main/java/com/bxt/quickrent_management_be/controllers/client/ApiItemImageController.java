@@ -1,5 +1,6 @@
 package com.bxt.quickrent_management_be.controllers.client;
 
+import com.bxt.quickrent_management_be.common.dto.ApiResponse;
 import com.bxt.quickrent_management_be.security.JwtPrincipal;
 import com.bxt.quickrent_management_be.services.ItemImageService;
 import lombok.RequiredArgsConstructor;
@@ -8,7 +9,6 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api")
@@ -18,17 +18,17 @@ public class ApiItemImageController {
     private final ItemImageService itemImageService;
 
     @GetMapping("/items/{itemId}/images")
-    public ResponseEntity<List<String>> findAllByItemId(@PathVariable Long itemId) {
+    public ResponseEntity<ApiResponse<List<String>>> findAllByItemId(@PathVariable Long itemId) {
         List<String> images = itemImageService.getImagesByItem(itemId);
-        return ResponseEntity.ok(images);
+        return ResponseEntity.ok(ApiResponse.ok(images));
     }
 
     @DeleteMapping("/items/{itemId}/images/{imageId}")
-    public ResponseEntity<Map<String, String>> deleteImage(
+    public ResponseEntity<ApiResponse<Void>> deleteImage(
             @PathVariable Long itemId,
             @PathVariable Long imageId,
             @AuthenticationPrincipal JwtPrincipal principal) {
         itemImageService.deleteImage(itemId, imageId, principal);
-        return ResponseEntity.ok(Map.of("message", "Image deleted successfully"));
+        return ResponseEntity.ok(ApiResponse.ok("Image deleted successfully", null));
     }
 }

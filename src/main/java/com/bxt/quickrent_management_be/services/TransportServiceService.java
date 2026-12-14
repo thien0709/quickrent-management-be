@@ -2,6 +2,7 @@ package com.bxt.quickrent_management_be.services;
 
 import com.bxt.quickrent_management_be.dto.enums.TransportStatus;
 import com.bxt.quickrent_management_be.dto.request.TransportServiceRequest;
+import com.bxt.quickrent_management_be.dto.response.PageResponse;
 import com.bxt.quickrent_management_be.dto.response.TransportPackageResponse;
 import com.bxt.quickrent_management_be.dto.response.TransportPassengerResponse;
 import com.bxt.quickrent_management_be.dto.response.TransportServiceResponse;
@@ -19,6 +20,7 @@ public interface TransportServiceService {
     void deleteTransportService(Long id);
     void deleteTransportService(Long id, JwtPrincipal principal);
     List<TransportServiceResponse> getAllTransportServices();
+    PageResponse<TransportServiceResponse> getTransportServicesPage(int page, int size);
 
     // Workflow methods
     TransportServiceResponse confirmTrip(Long serviceId, Long driverId);

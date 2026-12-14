@@ -1,9 +1,11 @@
 package com.bxt.quickrent_management_be.services.impl;
 
 import com.bxt.quickrent_management_be.common.utils.EnumUtils;
+import com.bxt.quickrent_management_be.common.utils.PaginationUtils;
 import com.bxt.quickrent_management_be.dto.enums.NotificationType;
 import com.bxt.quickrent_management_be.dto.enums.TransactionType;
 import com.bxt.quickrent_management_be.dto.request.RatingRequest;
+import com.bxt.quickrent_management_be.dto.response.PageResponse;
 import com.bxt.quickrent_management_be.dto.response.RatingResponse;
 import com.bxt.quickrent_management_be.entities.Item;
 import com.bxt.quickrent_management_be.entities.Rating;
@@ -18,6 +20,9 @@ import com.bxt.quickrent_management_be.security.JwtPrincipal;
 import com.bxt.quickrent_management_be.security.utils.SecurityUtils;
 import com.bxt.quickrent_management_be.services.RatingService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -110,8 +115,19 @@ public class RatingServiceImpl implements RatingService {
     }
 
     @Override
+    @Transactional
+    public RatingResponse updateRatingResponse(Long ratingId, RatingRequest request, JwtPrincipal principal) {
+        return ratingMapper.toResponse(updateRating(ratingId, request, principal));
+    }
+
+    @Override
     public Rating getRatingById(Long ratingId) {
         return findRatingById(ratingId);
+    }
+
+    @Override
+    public RatingResponse getRatingResponseById(Long ratingId) {
+        return ratingMapper.toResponse(findRatingById(ratingId));
     }
 
     @Override
@@ -141,6 +157,17 @@ public class RatingServiceImpl implements RatingService {
     }
 
     @Override
+    public PageResponse<RatingResponse> getRatingsPageByUserId(Long userId, int page, int size) {
+        User user = userRepository.findByIdAndDeletedAtIsNull(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found with id: " + userId));
+        Page<RatingResponse> result = ratingRepository.findByRatedUser(
+                user,
+                PageRequest.of(PaginationUtils.sanitizePage(page), PaginationUtils.sanitizeSize(size), Sort.by("createdAt").descending())
+        ).map(ratingMapper::toResponse);
+        return PageResponse.from(result);
+    }
+
+    @Override
     public double calculateAverageRating(Long userId) {
         if (userRepository.findByIdAndDeletedAtIsNull(userId).isEmpty()) {
             throw new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found with id: " + userId);
@@ -159,6 +186,14 @@ public class RatingServiceImpl implements RatingService {
     @Override
     public List<Rating> getAllRatings() {
         return ratingRepository.findAll();
+    }
+
+    @Override
+    public PageResponse<RatingResponse> getAllRatingsPage(int page, int size) {
+        Page<RatingResponse> result = ratingRepository.findAll(
+                PageRequest.of(PaginationUtils.sanitizePage(page), PaginationUtils.sanitizeSize(size), Sort.by("createdAt").descending())
+        ).map(ratingMapper::toResponse);
+        return PageResponse.from(result);
     }
 
     private Rating applyRatingUpdate(Rating existing, RatingRequest request) {

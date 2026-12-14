@@ -1,19 +1,22 @@
 package com.bxt.quickrent_management_be.controllers.client;
 
-import com.bxt.quickrent_management_be.configs.AppConstants;
+import com.bxt.quickrent_management_be.common.dto.ApiResponse;
+import com.bxt.quickrent_management_be.common.utils.PaginationUtils;
+import com.bxt.quickrent_management_be.common.validation.OnCreate;
+import com.bxt.quickrent_management_be.dto.request.ItemRequest;
 import com.bxt.quickrent_management_be.dto.response.ItemResponse;
 import com.bxt.quickrent_management_be.dto.response.PageResponse;
-import com.bxt.quickrent_management_be.dto.request.ItemRequest;
-import com.bxt.quickrent_management_be.mappers.ItemMapper;
 import com.bxt.quickrent_management_be.security.JwtPrincipal;
+import com.bxt.quickrent_management_be.security.utils.SecurityUtils;
 import com.bxt.quickrent_management_be.services.ItemService;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -21,81 +24,84 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api")
+@RequiredArgsConstructor
 public class ApiItemController {
 
-    @Autowired
-    private ItemService itemService;
-    @Autowired
-    private ItemMapper itemMapper;
+    private final ItemService itemService;
 
     @PostMapping(value = "/items", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<ItemResponse> addItem(
-            @RequestPart("req") @Valid ItemRequest req,
+    public ResponseEntity<ApiResponse<ItemResponse>> addItem(
+            @RequestPart("req") @Validated(OnCreate.class) ItemRequest req,
             @RequestPart(value = "images", required = false) List<MultipartFile> images,
-            @AuthenticationPrincipal JwtPrincipal principal
-    ) {
-        ItemResponse newItem = itemService.addItem(req, images, principal.userId());
-        return ResponseEntity.status(HttpStatus.CREATED).body(newItem);
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        ItemResponse newItem = itemService.addItem(req, images, SecurityUtils.requireUserId(principal));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.created("Tạo sản phẩm thành công", newItem));
     }
 
     @GetMapping("/items/{id}")
-    public ResponseEntity<ItemResponse> getItemById(@PathVariable("id") Long id) {
+    public ResponseEntity<ApiResponse<ItemResponse>> getItemById(@PathVariable("id") Long id) {
         ItemResponse item = itemService.getItemById(id);
-        return ResponseEntity.ok(item);
+        return ResponseEntity.ok(ApiResponse.ok(item));
     }
 
     @PatchMapping("/items/{id}")
-    public ResponseEntity<?> updateItem(
+    public ResponseEntity<ApiResponse<ItemResponse>> updateItem(
             @PathVariable("id") Long id,
-            @ModelAttribute ItemRequest itemRequest,
-            @AuthenticationPrincipal JwtPrincipal principal
-    ) {
-        ItemResponse newItem = itemService.editItem(id, itemRequest, principal.userId());
-        return ResponseEntity.ok(newItem);
+            @ModelAttribute @Valid ItemRequest itemRequest,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        ItemResponse updatedItem = itemService.editItem(id, itemRequest, SecurityUtils.requireUserId(principal));
+        return ResponseEntity.ok(ApiResponse.ok("Cập nhật sản phẩm thành công", updatedItem));
     }
 
     @DeleteMapping("/items/{id}")
-    public ResponseEntity<?> deleteItem(
+    public ResponseEntity<ApiResponse<Void>> deleteItem(
             @PathVariable("id") Long id,
-            @AuthenticationPrincipal JwtPrincipal principal
-    ) {
-        itemService.deleteItem(id, principal.userId());
-        return ResponseEntity.ok("Item deleted successfully");
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        itemService.deleteItem(id, SecurityUtils.requireUserId(principal));
+        return ResponseEntity.ok(ApiResponse.ok("Item deleted successfully", null));
     }
 
     @PostMapping("/items/search")
-    public ResponseEntity<Page<ItemResponse>> searchItems(
-            @RequestBody ItemRequest request,
-            @RequestParam(defaultValue = AppConstants.DEFAULT_PAGE_NUMBER) int page,
+    public ResponseEntity<ApiResponse<PageResponse<ItemResponse>>> searchItems(
+            @RequestBody @Valid ItemRequest request,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
             @RequestParam(required = false) Double centerLat,
             @RequestParam(required = false) Double centerLng,
-            @RequestParam(required = false) Double radiusKm
-    ) {
+            @RequestParam(required = false) Double radiusKm) {
         Page<ItemResponse> result = itemService.searchItems(
                 request,
-                page,
-                AppConstants.DEFAULT_PAGE_SIZE,
+                PaginationUtils.sanitizePage(page),
+                PaginationUtils.sanitizeSize(size),
                 centerLat,
                 centerLng,
                 radiusKm
         );
-        return ResponseEntity.ok(result);
+        return ResponseEntity.ok(ApiResponse.ok(PageResponse.from(result)));
     }
 
     @GetMapping("/items/categories/{categoryId}")
-    public ResponseEntity<PageResponse<ItemResponse>> getItemsByCategory(
+    public ResponseEntity<ApiResponse<PageResponse<ItemResponse>>> getItemsByCategory(
             @PathVariable Long categoryId,
-            @RequestParam(defaultValue = AppConstants.DEFAULT_PAGE_NUMBER) int page
-    ) {
-        Page<ItemResponse> result = itemService.getItemsByCategory(categoryId, page, AppConstants.DEFAULT_PAGE_SIZE);
-        return ResponseEntity.ok(itemMapper.toPageResponse(result));
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        Page<ItemResponse> result = itemService.getItemsByCategory(
+                categoryId,
+                PaginationUtils.sanitizePage(page),
+                PaginationUtils.sanitizeSize(size)
+        );
+        return ResponseEntity.ok(ApiResponse.ok(PageResponse.from(result)));
     }
 
     @GetMapping("/items/available")
-    public ResponseEntity<PageResponse<ItemResponse>> getActiveItems(
-            @RequestParam(defaultValue = AppConstants.DEFAULT_PAGE_NUMBER) int page
-    ) {
-        Page<ItemResponse> result = itemService.getAvailableItems(page, AppConstants.DEFAULT_PAGE_SIZE);
-        return ResponseEntity.ok(itemMapper.toPageResponse(result));
+    public ResponseEntity<ApiResponse<PageResponse<ItemResponse>>> getActiveItems(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        Page<ItemResponse> result = itemService.getAvailableItems(
+                PaginationUtils.sanitizePage(page),
+                PaginationUtils.sanitizeSize(size)
+        );
+        return ResponseEntity.ok(ApiResponse.ok(PageResponse.from(result)));
     }
 }

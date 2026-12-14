@@ -1,8 +1,10 @@
 package com.bxt.quickrent_management_be.services.impl;
 
+import com.bxt.quickrent_management_be.common.utils.PaginationUtils;
 import com.bxt.quickrent_management_be.dto.enums.NotificationType;
 import com.bxt.quickrent_management_be.dto.enums.TransportStatus;
 import com.bxt.quickrent_management_be.dto.request.TransportServiceRequest;
+import com.bxt.quickrent_management_be.dto.response.PageResponse;
 import com.bxt.quickrent_management_be.dto.response.TransportPackageResponse;
 import com.bxt.quickrent_management_be.dto.response.TransportPassengerResponse;
 import com.bxt.quickrent_management_be.dto.response.TransportServiceResponse;
@@ -165,6 +167,16 @@ public class TransportServiceServiceImpl implements TransportServiceService {
     @Override
     public List<TransportServiceResponse> getAllTransportServices() {
         return transportServiceMapper.toResponseList(transportServiceRepository.findAll());
+    }
+
+    @Override
+    public PageResponse<TransportServiceResponse> getTransportServicesPage(int page, int size) {
+        var pageable = org.springframework.data.domain.PageRequest.of(
+                PaginationUtils.sanitizePage(page),
+                PaginationUtils.sanitizeSize(size),
+                org.springframework.data.domain.Sort.by("createdAt").descending()
+        );
+        return PageResponse.from(transportServiceRepository.findAll(pageable).map(transportServiceMapper::toResponse));
     }
 
     @Override

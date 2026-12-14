@@ -12,6 +12,7 @@ public interface TransactionImageService {
     List<TransactionImageResponse> uploadImage(TransactionImageRequest images, Long transactionId, JwtPrincipal principal);
     List<TransactionsImage> getImageByTransactionId(Long transactionId);
     List<TransactionsImage> getImageByTransactionId(Long transactionId, JwtPrincipal principal);
+    List<TransactionImageResponse> getImageResponsesByTransactionId(Long transactionId, JwtPrincipal principal);
     void deleteImageByTransactionId(Long transactionId);
     void deleteImageByTransactionId(Long transactionId, JwtPrincipal principal);
 }

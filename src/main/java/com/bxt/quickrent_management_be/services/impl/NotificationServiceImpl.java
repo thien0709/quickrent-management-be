@@ -1,6 +1,12 @@
 package com.bxt.quickrent_management_be.services.impl;
 
+import com.bxt.quickrent_management_be.common.utils.EnumUtils;
+import com.bxt.quickrent_management_be.common.utils.PaginationUtils;
+import com.bxt.quickrent_management_be.dto.enums.NotificationReferenceType;
+import com.bxt.quickrent_management_be.dto.enums.NotificationType;
 import com.bxt.quickrent_management_be.dto.request.NotificationRequest;
+import com.bxt.quickrent_management_be.dto.response.NotificationResponse;
+import com.bxt.quickrent_management_be.dto.response.PageResponse;
 import com.bxt.quickrent_management_be.entities.Notification;
 import com.bxt.quickrent_management_be.entities.User;
 import com.bxt.quickrent_management_be.exception.BusinessException;
@@ -12,6 +18,9 @@ import com.bxt.quickrent_management_be.security.JwtPrincipal;
 import com.bxt.quickrent_management_be.security.utils.SecurityUtils;
 import com.bxt.quickrent_management_be.services.NotificationService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,11 +41,27 @@ public class NotificationServiceImpl implements NotificationService {
     public Notification createNotification(NotificationRequest notificationRequest) {
         User user = userRepository.findByIdAndDeletedAtIsNull(notificationRequest.getUserId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found with id: " + notificationRequest.getUserId()));
+        NotificationType type = EnumUtils.parseOrThrow(
+                NotificationType.class, notificationRequest.getNotificationType(), ErrorCode.INVALID_REQUEST);
+        NotificationReferenceType refType = null;
+        if (notificationRequest.getReferenceType() != null && !notificationRequest.getReferenceType().isBlank()) {
+            refType = EnumUtils.parseOrThrow(
+                    NotificationReferenceType.class, notificationRequest.getReferenceType(), ErrorCode.INVALID_REQUEST);
+        }
+
         Notification notification = notificationMapper.toEntity(notificationRequest);
         notification.setUser(user);
+        notification.setNotificationType(type);
+        notification.setReferenceType(refType);
         notification.setCreatedAt(Instant.now());
         notification.setIsRead(Boolean.FALSE);
         return notificationRepository.save(notification);
+    }
+
+    @Override
+    @Transactional
+    public NotificationResponse createNotificationResponse(NotificationRequest notificationRequest) {
+        return notificationMapper.toResponse(createNotification(notificationRequest));
     }
 
     @Override
@@ -61,6 +86,12 @@ public class NotificationServiceImpl implements NotificationService {
     }
 
     @Override
+    @Transactional
+    public NotificationResponse updateNotificationStatusResponse(Long id, Boolean isRead, JwtPrincipal principal) {
+        return notificationMapper.toResponse(updateNotificationStatus(id, isRead, principal));
+    }
+
+    @Override
     public Notification getNotificationById(Long id) {
         return findNotificationById(id);
     }
@@ -74,6 +105,11 @@ public class NotificationServiceImpl implements NotificationService {
                 "Bạn không có quyền xem thông báo của người khác"
         );
         return notification;
+    }
+
+    @Override
+    public NotificationResponse getNotificationResponseById(Long id, JwtPrincipal principal) {
+        return notificationMapper.toResponse(getNotificationById(id, principal));
     }
 
     @Override
@@ -116,6 +152,22 @@ public class NotificationServiceImpl implements NotificationService {
                 "Bạn không có quyền xem danh sách thông báo của người khác"
         );
         return getNotificationsByUserId(userId);
+    }
+
+    @Override
+    public PageResponse<NotificationResponse> getNotificationsPageByUserId(Long userId, int page, int size, JwtPrincipal principal) {
+        SecurityUtils.assertOwnerOrAdmin(
+                principal,
+                userId,
+                "Bạn không có quyền xem danh sách thông báo của người khác"
+        );
+        User user = userRepository.findByIdAndDeletedAtIsNull(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found with id: " + userId));
+        Page<NotificationResponse> result = notificationRepository.findByUser(
+                user,
+                PageRequest.of(PaginationUtils.sanitizePage(page), PaginationUtils.sanitizeSize(size), Sort.by("createdAt").descending())
+        ).map(notificationMapper::toResponse);
+        return PageResponse.from(result);
     }
 
     private Notification findNotificationById(Long id) {

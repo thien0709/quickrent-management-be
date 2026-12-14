@@ -1,5 +1,6 @@
 package com.bxt.quickrent_management_be.controllers.client;
 
+import com.bxt.quickrent_management_be.common.dto.ApiResponse;
 import com.bxt.quickrent_management_be.dto.request.ChangePasswordRequest;
 import com.bxt.quickrent_management_be.dto.request.LoginRequest;
 import com.bxt.quickrent_management_be.dto.request.RegisterRequest;
@@ -32,78 +33,79 @@ public class ApiUserController {
     private final AuthService authService;
 
     @PostMapping("/register")
-    public ResponseEntity<RegisterResponse> registerUser(
+    public ResponseEntity<ApiResponse<RegisterResponse>> registerUser(
             @RequestPart("request") @Valid RegisterRequest req,
             @RequestPart(value = "avatar", required = false) MultipartFile avatar) {
         req.setRole(null);
         RegisterResponse u = userService.addUser(req, avatar);
-        return ResponseEntity.status(HttpStatus.CREATED).body(u);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.created("Đăng ký tài khoản thành công", u));
     }
 
     @PatchMapping("/users/profile")
-    public ResponseEntity<RegisterResponse> updateProfile(
+    public ResponseEntity<ApiResponse<RegisterResponse>> updateProfile(
             @RequestPart("request") RegisterRequest request,
             @RequestPart(value = "avatar", required = false) MultipartFile avatar,
             @AuthenticationPrincipal JwtPrincipal principal) {
         Long userId = SecurityUtils.requireUserId(principal);
         RegisterResponse updatedUser = userService.editProfile(userId, request, avatar);
-        return ResponseEntity.ok(updatedUser);
+        return ResponseEntity.ok(ApiResponse.ok("Cập nhật hồ sơ thành công", updatedUser));
     }
 
     @PostMapping("/users/{id}/change-password")
-    public ResponseEntity<Map<String, String>> changePassword(
+    public ResponseEntity<ApiResponse<Void>> changePassword(
             @PathVariable Long id,
             @RequestBody @Valid ChangePasswordRequest request,
             @AuthenticationPrincipal JwtPrincipal principal) {
         SecurityUtils.assertOwnerOrAdmin(principal, id, "Bạn không có quyền đổi mật khẩu của tài khoản khác");
         boolean isChanged = userService.changePassword(id, request.getOldPassword(), request.getNewPassword());
         if (isChanged) {
-            return ResponseEntity.ok(Map.of("message", "Mật khẩu đã được thay đổi thành công"));
+            return ResponseEntity.ok(ApiResponse.ok("Mật khẩu đã được thay đổi thành công", null));
         }
         throw new BusinessException(ErrorCode.INVALID_REQUEST, "Thay đổi mật khẩu không thành công");
     }
 
     @PostMapping("/login")
-    public ResponseEntity<LoginResponse> login(@RequestBody @Valid LoginRequest request) {
+    public ResponseEntity<ApiResponse<LoginResponse>> login(@RequestBody @Valid LoginRequest request) {
         LoginResponse response = authService.login(request);
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(ApiResponse.ok("Đăng nhập thành công", response));
     }
 
     @PostMapping("/refresh-token")
-    public ResponseEntity<Map<String, String>> refreshToken(
+    public ResponseEntity<ApiResponse<Map<String, String>>> refreshToken(
             @RequestHeader(value = "Authorization", required = false) String authorizationHeader) {
         String newAccessToken = authService.refreshAccessToken(authorizationHeader);
-        return ResponseEntity.ok(Map.of("accessToken", newAccessToken));
+        return ResponseEntity.ok(ApiResponse.ok("Làm mới token thành công", Map.of("accessToken", newAccessToken)));
     }
 
     @GetMapping("/users/profile")
-    public ResponseEntity<UserResponse> getProfile(@AuthenticationPrincipal JwtPrincipal principal) {
+    public ResponseEntity<ApiResponse<UserResponse>> getProfile(@AuthenticationPrincipal JwtPrincipal principal) {
         Long userId = SecurityUtils.requireUserId(principal);
         UserResponse user = userService.getUserById(userId);
-        return ResponseEntity.ok(user);
+        return ResponseEntity.ok(ApiResponse.ok(user));
     }
 
     @PatchMapping("/users/location")
-    public ResponseEntity<Map<String, String>> updateLocation(
+    public ResponseEntity<ApiResponse<Void>> updateLocation(
             @AuthenticationPrincipal JwtPrincipal principal,
             @RequestBody Map<String, BigDecimal> location) {
         Long userId = SecurityUtils.requireUserId(principal);
         boolean updated = userService.updateLocation(userId, location);
         if (updated) {
-            return ResponseEntity.ok(Map.of("message", "Cập nhật vị trí thành công"));
+            return ResponseEntity.ok(ApiResponse.ok("Cập nhật vị trí thành công", null));
         }
         throw new BusinessException(ErrorCode.INVALID_REQUEST, "Cập nhật vị trí không thành công");
     }
 
     @GetMapping("/users/{id}/location")
-    public ResponseEntity<Map<String, BigDecimal>> getUserLocation(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<Map<String, BigDecimal>>> getUserLocation(@PathVariable Long id) {
         Map<String, BigDecimal> location = userService.getUserLocation(id);
-        return ResponseEntity.ok(location);
+        return ResponseEntity.ok(ApiResponse.ok(location));
     }
 
     @GetMapping("/users/{id}")
-    public ResponseEntity<UserResponse> getUserNameById(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<UserResponse>> getUserNameById(@PathVariable Long id) {
         UserResponse userName = userService.getUserNameById(id);
-        return ResponseEntity.ok(userName);
+        return ResponseEntity.ok(ApiResponse.ok(userName));
     }
 }

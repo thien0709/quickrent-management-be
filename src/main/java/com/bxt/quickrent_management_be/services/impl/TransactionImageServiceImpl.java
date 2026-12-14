@@ -149,6 +149,11 @@ public class TransactionImageServiceImpl implements TransactionImageService {
     }
 
     @Override
+    public List<TransactionImageResponse> getImageResponsesByTransactionId(Long transactionId, JwtPrincipal principal) {
+        return transactionImageMapper.toResponseList(getImageByTransactionId(transactionId, principal));
+    }
+
+    @Override
     @Transactional
     public void deleteImageByTransactionId(Long transactionId) {
         RentalTransaction rentalTransaction = findTransactionById(transactionId);
