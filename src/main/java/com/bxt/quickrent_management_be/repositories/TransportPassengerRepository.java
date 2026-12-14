@@ -10,15 +10,21 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface TransportPassengerRepository extends JpaRepository<TransportPassenger, Long> {
+
+    @Override
+    @EntityGraph(attributePaths = {"transportService", "transportService.driver", "user"})
+    Optional<TransportPassenger> findById(Long id);
+
+    @EntityGraph(attributePaths = {"transportService", "transportService.driver", "user"})
     Page<TransportPassenger> findByUser(User user, Pageable pageable);
 
-    @EntityGraph(attributePaths = {"transportService", "user"})
+    @EntityGraph(attributePaths = {"transportService", "transportService.driver", "user"})
     Page<TransportPassenger> findByUser_Id(Long userId, Pageable pageable);
 
-    // Tôi là owner/driver → liệt kê tất cả passenger trên các chuyến do tôi lái
-    @EntityGraph(attributePaths = {"transportService", "user"})
+    @EntityGraph(attributePaths = {"transportService", "transportService.driver", "user"})
     @Query("""
            SELECT p
            FROM TransportPassenger p
@@ -26,8 +32,10 @@ public interface TransportPassengerRepository extends JpaRepository<TransportPas
            """)
     Page<TransportPassenger> findByServiceDriverId(@Param("driverId") Long driverId, Pageable pageable);
 
-
     Long countByTransportServiceId(Long transportServiceId);
+
+    @EntityGraph(attributePaths = {"transportService", "transportService.driver", "user"})
     List<TransportPassenger> findByTransportServiceId(Long transportServiceId);
+
     boolean existsByTransportServiceIdAndUserId(Long transportServiceId, Long userId);
 }

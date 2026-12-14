@@ -399,10 +399,10 @@ public class RentalRequestServiceImpl implements RentalRequestService {
 
     @Override
     public List<RentalRequestResponse> getConfirmedRentalRequestsByRenter(Long renterId) {
-        User renter = findUserById(renterId);
-        List<RentalRequest> allRequestEntities = rentalRequestRepository.findAllByRenter(renter);
-        return allRequestEntities.stream()
-                .filter(request -> RentalStatus.READY_FOR_PICKUP.equals(request.getStatus()))
+        findUserById(renterId);
+        List<RentalRequest> readyRequests = rentalRequestRepository.findByRenterIdAndStatus(
+                renterId, RentalStatus.READY_FOR_PICKUP);
+        return readyRequests.stream()
                 .map(rentalRequestMapper::toResponse)
                 .collect(Collectors.toList());
     }

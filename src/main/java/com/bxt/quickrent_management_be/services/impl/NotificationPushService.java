@@ -1,5 +1,6 @@
 package com.bxt.quickrent_management_be.services.impl;
 
+import com.bxt.quickrent_management_be.common.events.NotificationPushEvent;
 import com.bxt.quickrent_management_be.dto.enums.NotificationReferenceType;
 import com.bxt.quickrent_management_be.dto.enums.NotificationType;
 import com.bxt.quickrent_management_be.entities.Notification;
@@ -11,19 +12,21 @@ import com.bxt.quickrent_management_be.repositories.UserRepository;
 import com.google.firebase.messaging.AndroidConfig;
 import com.google.firebase.messaging.FirebaseMessaging;
 import com.google.firebase.messaging.FirebaseMessagingException;
-import com.google.firebase.messaging.Message;
 import com.google.firebase.messaging.MessagingErrorCode;
+import com.google.firebase.messaging.MulticastMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-
 
 @Service
 @RequiredArgsConstructor
@@ -34,6 +37,7 @@ public class NotificationPushService {
     private final UserFcmTokenRepository tokenRepo;
     private final NotificationRepository notificationRepo;
     private final UserRepository userRepo;
+    private final ApplicationEventPublisher eventPublisher;
 
     private static final AndroidConfig ANDROID_HIGH =
             AndroidConfig.builder().setPriority(AndroidConfig.Priority.HIGH).build();
@@ -52,42 +56,53 @@ public class NotificationPushService {
         n.setNotificationType(type);
         n.setTitle(title);
         n.setMessage(body);
-        try {
-            if (referenceType != null && !referenceType.isBlank()) {
-                n.setReferenceType(NotificationReferenceType.valueOf(referenceType));
+        if (referenceType != null && !referenceType.isBlank()) {
+            try {
+                n.setReferenceType(NotificationReferenceType.valueOf(referenceType.trim().toUpperCase()));
+            } catch (IllegalArgumentException ex) {
+                log.debug("[FCM] Ignoring unknown referenceType '{}'", referenceType);
             }
-        } catch (IllegalArgumentException ignore) {}
+        }
         n.setReferenceId(referenceId);
         n.setIsRead(false);
         n.setCreatedAt(Instant.now());
         notificationRepo.save(n);
 
-        Map<String, String> data = new HashMap<>();
-        data.put("notification_type", type.name());
-        if (title != null)         data.put("title", title);
-        if (body != null)          data.put("message", body);
-        if (referenceType != null) data.put("reference_type", referenceType);
-        if (referenceId != null)   data.put("reference_id", String.valueOf(referenceId));
+        eventPublisher.publishEvent(new NotificationPushEvent(
+                userId, type, title, body, referenceType, referenceId
+        ));
+    }
 
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void dispatchFcmPush(NotificationPushEvent event) {
+        Long userId = event.userId();
         FirebaseMessaging firebaseMessaging = firebaseMessagingProvider.getIfAvailable();
         if (firebaseMessaging == null) {
-            log.warn("[FCM] FirebaseMessaging is disabled/unavailable. Skipping push for user {}", userId);
+            log.debug("[FCM] FirebaseMessaging is disabled/unavailable. Skipping push for user {}", userId);
             return;
         }
 
         List<UserFcmToken> tokens = tokenRepo.findAllByUserId(userId);
         if (tokens.isEmpty()) {
-            log.info("[FCM] No tokens for user {}", userId);
+            log.debug("[FCM] No tokens for user {}", userId);
             return;
         }
 
+        Map<String, String> data = new HashMap<>();
+        data.put("notification_type", event.type().name());
+        if (event.title() != null) data.put("title", event.title());
+        if (event.body() != null) data.put("message", event.body());
+        if (event.referenceType() != null) data.put("reference_type", event.referenceType());
+        if (event.referenceId() != null) data.put("reference_id", String.valueOf(event.referenceId()));
+
         List<String> rawTokens = tokens.stream().map(UserFcmToken::getFcmToken).toList();
+        List<String> invalidTokens = new ArrayList<>();
 
-        final int BATCH = 500;
-        for (int i = 0; i < rawTokens.size(); i += BATCH) {
-            List<String> chunk = rawTokens.subList(i, Math.min(i + BATCH, rawTokens.size()));
+        final int batchSize = 500;
+        for (int i = 0; i < rawTokens.size(); i += batchSize) {
+            List<String> chunk = rawTokens.subList(i, Math.min(i + batchSize, rawTokens.size()));
 
-            var msg = com.google.firebase.messaging.MulticastMessage.builder()
+            MulticastMessage msg = MulticastMessage.builder()
                     .addAllTokens(chunk)
                     .putAllData(data)
                     .setAndroidConfig(ANDROID_HIGH)
@@ -102,17 +117,18 @@ public class NotificationPushService {
                     var r = resp.getResponses().get(idx);
                     if (!r.isSuccessful() && r.getException() instanceof FirebaseMessagingException ex) {
                         if (ex.getMessagingErrorCode() == MessagingErrorCode.UNREGISTERED) {
-                            String bad = chunk.get(idx);
-                            tokenRepo.findAllByUserId(userId).stream()
-                                    .filter(t -> bad.equals(t.getFcmToken()))
-                                    .findFirst().ifPresent(tokenRepo::delete);
-                            log.info("[FCM] Removed invalid token {}", bad);
+                            invalidTokens.add(chunk.get(idx));
                         }
                     }
                 }
             } catch (FirebaseMessagingException e) {
                 log.warn("[FCM] Multicast sending failed for user {}: {}", userId, e.getMessage(), e);
             }
+        }
+
+        if (!invalidTokens.isEmpty()) {
+            tokenRepo.deleteByUserIdAndFcmTokenIn(userId, invalidTokens);
+            log.info("[FCM] Removed {} invalid token(s) in batch for user {}", invalidTokens.size(), userId);
         }
     }
 
