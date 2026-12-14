@@ -11,7 +11,8 @@ public interface RatingService {
     Rating updateRating(Long ratingId, RatingRequest request);
     Rating getRatingById(Long rating);
     void deleteRating(Long ratingId);
-   List<Rating> getRatingsByUserId(Long userId);
-    double calculateAverageRating(Long transportServiceId);
+    List<Rating> getRatingsByUserId(Long userId);
+    double calculateAverageRating(Long userId);
+    double calculateAverageRatingByItemId(Long itemId);
     List<Rating> getAllRatings();
 }

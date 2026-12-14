@@ -14,7 +14,7 @@ public class ItemSpecification {
 
     public static Specification<Item> filterByRequest(ItemRequest request) {
         return (root, query, cb) -> {
-            var predicates = cb.conjunction();
+            var predicates = cb.and(cb.conjunction(), cb.isNull(root.get("deletedAt")));
             if (request == null) {
                 return predicates;
             }

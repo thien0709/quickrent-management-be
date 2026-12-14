@@ -2,9 +2,9 @@ package com.bxt.quickrent_management_be.services.impl;
 
 import com.bxt.quickrent_management_be.common.utils.EnumUtils;
 import com.bxt.quickrent_management_be.dto.enums.Role;
+import com.bxt.quickrent_management_be.dto.request.RegisterRequest;
 import com.bxt.quickrent_management_be.dto.response.RegisterResponse;
 import com.bxt.quickrent_management_be.dto.response.UserResponse;
-import com.bxt.quickrent_management_be.dto.request.RegisterRequest;
 import com.bxt.quickrent_management_be.entities.User;
 import com.bxt.quickrent_management_be.exception.BusinessException;
 import com.bxt.quickrent_management_be.exception.ErrorCode;
@@ -12,13 +12,14 @@ import com.bxt.quickrent_management_be.mappers.UserMapper;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
 import com.bxt.quickrent_management_be.services.CloudinaryService;
 import com.bxt.quickrent_management_be.services.UserService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -30,11 +31,13 @@ import java.util.Map;
 import java.util.Set;
 
 @Service
+@Transactional
+@RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
-    @Autowired private UserRepository userRepo;
-    @Autowired private CloudinaryService cloudinaryService;
-    @Autowired private BCryptPasswordEncoder passwordEncoder;
-    @Autowired private UserMapper userMapper;
+    private final UserRepository userRepo;
+    private final CloudinaryService cloudinaryService;
+    private final BCryptPasswordEncoder passwordEncoder;
+    private final UserMapper userMapper;
 
     @Override
     public RegisterResponse addUser(RegisterRequest u, MultipartFile avatar) {
@@ -64,8 +67,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public RegisterResponse editProfile(Long id, RegisterRequest req, MultipartFile avatar) {
-        User user = userRepo.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "Tài khoản không tồn tại"));
+        User user = findActiveUserById(id);
 
         if (req.getUsername() != null && !req.getUsername().equals(user.getUsername()) && userRepo.existsByUsername(req.getUsername())) {
             throw new BusinessException(ErrorCode.USERNAME_EXISTED, "Username đã tồn tại");
@@ -85,6 +87,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<UserResponse> getUsers(Map<String, String> params) {
         String roleStr = params.get("role");
         String isActiveStr = params.get("isActive");
@@ -93,36 +96,34 @@ public class UserServiceImpl implements UserService {
             Role role = EnumUtils.parseOrThrow(Role.class, roleStr, ErrorCode.INVALID_REQUEST);
             if (StringUtils.hasText(isActiveStr)) {
                 boolean isActive = Boolean.parseBoolean(isActiveStr);
-                return userMapper.toResponseList(userRepo.findByRoleAndIsActive(role, isActive));
+                return userMapper.toResponseList(userRepo.findByRoleAndIsActiveAndDeletedAtIsNull(role, isActive));
             } else {
-                return userMapper.toResponseList(userRepo.findByRole(role));
+                return userMapper.toResponseList(userRepo.findByRoleAndDeletedAtIsNull(role));
             }
         }
 
-        return userMapper.toResponseList(userRepo.findAll());
+        return userMapper.toResponseList(userRepo.findAllByDeletedAtIsNull());
     }
 
     @Override
     public boolean deleteUser(Long id) {
-        if (!userRepo.existsById(id)) {
-            throw new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found");
-        }
-        userRepo.deleteById(id);
+        User user = findActiveUserById(id);
+        user.setIsActive(false);
+        user.setDeletedAt(Instant.now());
+        userRepo.save(user);
         return true;
     }
 
     @Override
+    @Transactional(readOnly = true)
     public UserResponse getUserById(Long id) {
-        User user = userRepo.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found"));
-        return userMapper.toResponse(user);
+        return userMapper.toResponse(findActiveUserById(id));
     }
 
     @Override
     public boolean blockUser(Long userId) {
-        User user = userRepo.findById(userId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found"));
-        if (!user.getIsActive()) {
+        User user = findActiveUserById(userId);
+        if (!Boolean.TRUE.equals(user.getIsActive())) {
             throw new BusinessException(ErrorCode.ACCOUNT_BLOCKED, "User is already blocked");
         }
         user.setIsActive(false);
@@ -132,8 +133,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public boolean unblockUser(Long userId) {
-        User user = userRepo.findById(userId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found"));
+        User user = findActiveUserById(userId);
         user.setIsActive(true);
         userRepo.save(user);
         return true;
@@ -141,8 +141,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public boolean changePassword(Long userId, String oldPassword, String newPassword) {
-        User user = userRepo.findById(userId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found"));
+        User user = findActiveUserById(userId);
         if (!passwordEncoder.matches(oldPassword, user.getPassword())) {
             throw new BusinessException(ErrorCode.INVALID_CREDENTIALS, "Mật khẩu cũ không đúng");
         }
@@ -152,16 +151,16 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public UserResponse getUserByUsername(String username) {
-        User user = userRepo.findByUsername(username)
+        User user = userRepo.findByUsernameAndDeletedAtIsNull(username)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found"));
         return userMapper.toResponse(user);
     }
 
     @Override
     public boolean updateLocation(Long id, Map<String, BigDecimal> location) {
-        User user = userRepo.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found"));
+        User user = findActiveUserById(id);
         BigDecimal latitude = location.get("lat");
         BigDecimal longitude = location.get("lng");
         if (latitude == null || longitude == null) {
@@ -174,15 +173,15 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public UserResponse getUserNameById(Long id) {
-        // SỬA LỖI toEntity(): Đơn giản là gọi lại phương thức getUserById
         return this.getUserById(id);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Map<String, BigDecimal> getUserLocation(Long id) {
-        User user = userRepo.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found"));
+        User user = findActiveUserById(id);
         if (user.getLatitude() == null || user.getLongitude() == null) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST, "Location data not available for this user");
         }
@@ -190,8 +189,9 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        User user = userRepo.findByUsername(username)
+        User user = userRepo.findByUsernameAndDeletedAtIsNull(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found with username: " + username));
 
         Set<GrantedAuthority> authorities = new HashSet<>();
@@ -200,7 +200,16 @@ public class UserServiceImpl implements UserService {
         return new org.springframework.security.core.userdetails.User(
                 user.getUsername(),
                 user.getPassword(),
+                Boolean.TRUE.equals(user.getIsActive()),
+                true,
+                true,
+                true,
                 authorities
         );
+    }
+
+    private User findActiveUserById(Long id) {
+        return userRepo.findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found"));
     }
 }

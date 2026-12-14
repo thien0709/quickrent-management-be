@@ -5,6 +5,7 @@ import com.bxt.quickrent_management_be.dto.enums.TransportStatus;
 import com.bxt.quickrent_management_be.dto.response.TransportPackageResponse;
 import com.bxt.quickrent_management_be.dto.response.TransportServiceResponse;
 import com.bxt.quickrent_management_be.dto.request.TransportPackageRequest;
+import com.bxt.quickrent_management_be.entities.RentalRequest;
 import com.bxt.quickrent_management_be.entities.TransportPackage;
 import com.bxt.quickrent_management_be.entities.TransportService;
 import com.bxt.quickrent_management_be.entities.User;
@@ -12,6 +13,7 @@ import com.bxt.quickrent_management_be.exception.BusinessException;
 import com.bxt.quickrent_management_be.exception.ErrorCode;
 import com.bxt.quickrent_management_be.mappers.TransportPackageMapper;
 import com.bxt.quickrent_management_be.mappers.TransportServiceMapper;
+import com.bxt.quickrent_management_be.repositories.RentalRequestRepository;
 import com.bxt.quickrent_management_be.repositories.TransportPackageRepository;
 import com.bxt.quickrent_management_be.repositories.TransportServiceRepository;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
@@ -35,6 +37,7 @@ public class TransportPackageServiceImpl implements TransportPackageService {
     private final TransportServiceMapper transportServiceMapper;
     private final UserRepository userRepository;
     private final TransportServiceRepository transportServiceRepository;
+    private final RentalRequestRepository rentalRequestRepository;
     private final NotificationPushService notificationPushService;
 
     @Override
@@ -42,11 +45,14 @@ public class TransportPackageServiceImpl implements TransportPackageService {
         User sender = findUserById(request.getSenderId());
         User receiver = findUserById(request.getReceiptId());
         TransportService service = findServiceById(request.getTransportServiceId());
+        RentalRequest rentalRequest = resolveOptionalRentalRequest(request.getRentalRequestId());
 
         TransportPackage transportPackage = transportPackageMapper.toEntity(request);
         transportPackage.setSender(sender);
         transportPackage.setReceipt(receiver);
         transportPackage.setTransportService(service);
+        transportPackage.setRentalRequest(rentalRequest);
+        transportPackage.setCreatedAt(Instant.now());
 
         TransportPackage saved = transportPackageRepository.save(transportPackage);
 
@@ -249,6 +255,15 @@ public class TransportPackageServiceImpl implements TransportPackageService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.TRANSPORT_NOT_FOUND, "Transport package not found with id: " + packageId));
     }
 
+    private RentalRequest resolveOptionalRentalRequest(Long rentalRequestId) {
+        if (rentalRequestId == null) {
+            return null;
+        }
+        return rentalRequestRepository.findById(rentalRequestId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RENTAL_REQUEST_NOT_FOUND,
+                        "RentalRequest not found with id: " + rentalRequestId));
+    }
+
     @Override
     public TransportPackageResponse requestDelivery(TransportPackageRequest request) {
         TransportService service = transportServiceRepository.findById(request.getTransportServiceId())
@@ -266,11 +281,13 @@ public class TransportPackageServiceImpl implements TransportPackageService {
 
         User sender = findUserById(request.getSenderId());
         User receiver = findUserById(request.getReceiptId());
+        RentalRequest rentalRequest = resolveOptionalRentalRequest(request.getRentalRequestId());
 
         TransportPackage pkg = transportPackageMapper.toEntity(request);
         pkg.setTransportService(service);
         pkg.setSender(sender);
         pkg.setReceipt(receiver);
+        pkg.setRentalRequest(rentalRequest);
         pkg.setCreatedAt(Instant.now());
         TransportPackage saved = transportPackageRepository.save(pkg);
 

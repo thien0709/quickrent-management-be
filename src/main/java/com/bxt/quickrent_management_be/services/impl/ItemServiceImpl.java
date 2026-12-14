@@ -77,7 +77,7 @@ public class ItemServiceImpl implements ItemService {
 
     @Override
     public ItemResponse editItem(Long id, ItemRequest itemRequest, Long currentUserId) {
-        Item existingItem = itemRepository.findById(id)
+        Item existingItem = itemRepository.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Item not found"));
         if (!existingItem.getOwner().getId().equals(currentUserId)) {
             throw new BusinessException(ErrorCode.INSUFFICIENT_PERMISSIONS, "Bạn không có quyền chỉnh sửa sản phẩm này");
@@ -87,7 +87,7 @@ public class ItemServiceImpl implements ItemService {
 
     @Override
     public ItemResponse editItem(Long id, ItemRequest itemRequest) {
-        Item existingItem = itemRepository.findById(id)
+        Item existingItem = itemRepository.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Item not found"));
 
         if (StringUtils.hasText(itemRequest.getTitle())) {
@@ -119,26 +119,34 @@ public class ItemServiceImpl implements ItemService {
 
     @Override
     public void deleteItem(Long id, Long currentUserId) {
-        Item existingItem = itemRepository.findById(id)
+        Item existingItem = itemRepository.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Item not found"));
         if (!existingItem.getOwner().getId().equals(currentUserId)) {
             throw new BusinessException(ErrorCode.INSUFFICIENT_PERMISSIONS, "Bạn không có quyền xóa sản phẩm này");
         }
-        itemRepository.delete(existingItem);
+        softDeleteItem(existingItem);
     }
 
     @Override
     public void deleteItem(Long id) {
-        if (!itemRepository.existsById(id)) {
-            throw new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Item not found");
-        }
-        itemRepository.deleteById(id);
+        Item existingItem = itemRepository.findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Item not found"));
+        softDeleteItem(existingItem);
+    }
+
+    private void softDeleteItem(Item item) {
+        Instant now = Instant.now();
+        item.setIsActive(false);
+        item.setAvailabilityStatus(ItemAvailability.UNAVAILABLE);
+        item.setDeletedAt(now);
+        item.setUpdatedAt(now);
+        itemRepository.save(item);
     }
 
     @Override
     @Transactional(readOnly = true)
     public ItemResponse getItemById(Long id) {
-        Item item = itemRepository.findById(id)
+        Item item = itemRepository.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Item not found"));
         return itemMapper.toResponse(item);
     }
@@ -159,7 +167,7 @@ public class ItemServiceImpl implements ItemService {
     @Transactional(readOnly = true)
     public Page<ItemResponse> getAvailableItems(int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
-        Page<Item> itemPage = itemRepository.findByAvailabilityStatus(ItemAvailability.AVAILABLE, pageable);
+        Page<Item> itemPage = itemRepository.findByAvailabilityStatusAndDeletedAtIsNull(ItemAvailability.AVAILABLE, pageable);
         return itemPage.map(itemMapper::toResponse);
     }
 
@@ -169,7 +177,7 @@ public class ItemServiceImpl implements ItemService {
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
         Category category = categoryRepository.findById(categoryId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.CATEGORY_NOT_FOUND, "Category not found"));
-        Page<Item> itemPage = itemRepository.findByCategory(category, pageable);
+        Page<Item> itemPage = itemRepository.findByCategoryAndDeletedAtIsNull(category, pageable);
         return itemPage.map(itemMapper::toResponse);
     }
 }

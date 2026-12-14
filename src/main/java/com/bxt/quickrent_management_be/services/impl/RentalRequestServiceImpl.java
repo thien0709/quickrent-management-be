@@ -1,6 +1,7 @@
 package com.bxt.quickrent_management_be.services.impl;
 
 import com.bxt.quickrent_management_be.common.utils.EnumUtils;
+import com.bxt.quickrent_management_be.dto.enums.DepositStatus;
 import com.bxt.quickrent_management_be.dto.enums.ItemAvailability;
 import com.bxt.quickrent_management_be.dto.enums.NotificationType;
 import com.bxt.quickrent_management_be.dto.enums.PaymentMethod;
@@ -317,14 +318,24 @@ public class RentalRequestServiceImpl implements RentalRequestService {
         if (rentalTransactionRepository.findByRentalRequest(request).isPresent()) {
             return;
         }
+        Instant now = Instant.now();
+        java.math.BigDecimal deposit = request.getItem().getDepositAmount() != null
+                ? request.getItem().getDepositAmount()
+                : java.math.BigDecimal.ZERO;
+
         RentalTransaction transaction = new RentalTransaction();
         transaction.setRentalRequest(request);
         transaction.setTransactionCode(rentalTransactionService.generateTransactionCode());
         transaction.setPaymentMethod(request.getPaymentMethod());
         transaction.setPaymentStatus(PaymentStatus.PENDING);
         transaction.setAmount(request.getTotalPrice());
-        transaction.setDepositAmount(request.getItem().getDepositAmount());
-        transaction.setCreatedAt(Instant.now());
+        transaction.setDepositAmount(deposit);
+        transaction.setDepositStatus(deposit.compareTo(java.math.BigDecimal.ZERO) > 0
+                ? DepositStatus.HELD
+                : DepositStatus.NOT_REQUIRED);
+        transaction.setPenaltyAmount(java.math.BigDecimal.ZERO);
+        transaction.setCreatedAt(now);
+        transaction.setUpdatedAt(now);
         rentalTransactionRepository.save(transaction);
     }
 

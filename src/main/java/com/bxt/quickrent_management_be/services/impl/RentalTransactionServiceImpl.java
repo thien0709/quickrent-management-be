@@ -17,6 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.UUID;
 
 @Service
@@ -41,6 +42,7 @@ public class RentalTransactionServiceImpl implements RentalTransactionService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "RentalTransaction not found with id: " + transactionId));
 
         existingTransaction.setPaymentStatus(newStatus);
+        existingTransaction.setUpdatedAt(Instant.now());
         RentalTransaction saved = rentalTransactionRepository.save(existingTransaction);
 
         notifyPaymentUpdate(saved, newStatus);
@@ -103,6 +105,7 @@ public class RentalTransactionServiceImpl implements RentalTransactionService {
         }
 
         transaction.setPaymentStatus(statusEnum);
+        transaction.setUpdatedAt(Instant.now());
         RentalTransaction saved = rentalTransactionRepository.save(transaction);
 
         notifyPaymentUpdate(saved, statusEnum);
