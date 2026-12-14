@@ -8,6 +8,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
@@ -37,8 +38,5 @@ public interface UserService extends UserDetailsService {
 
     Map<String, BigDecimal> getUserLocation(Long id);
 
-    // Các phương thức không còn cần thiết hoặc đã được xử lý bởi các phương thức khác
-    // UserResponse getUserByUserName(String username);
-    // LoginResponse authenticateForClient(String username, String password) throws Exception;
-    // List<UserResponse> findByRole(String role);
+    Map<Long, UserResponse> getUsersByIds(Collection<Long> ids);
 }

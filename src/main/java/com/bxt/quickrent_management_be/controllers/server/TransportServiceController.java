@@ -1,12 +1,13 @@
 package com.bxt.quickrent_management_be.controllers.server;
 
 import com.bxt.quickrent_management_be.dto.enums.TransportStatus;
-import com.bxt.quickrent_management_be.dto.response.TransportServiceResponse;
 import com.bxt.quickrent_management_be.dto.request.TransportServiceRequest;
-import com.bxt.quickrent_management_be.entities.User;
+import com.bxt.quickrent_management_be.dto.response.TransportServiceResponse;
+import com.bxt.quickrent_management_be.dto.response.UserResponse;
 import com.bxt.quickrent_management_be.exception.BusinessException;
-import com.bxt.quickrent_management_be.repositories.UserRepository;
+import com.bxt.quickrent_management_be.exception.ErrorCode;
 import com.bxt.quickrent_management_be.services.TransportServiceService;
+import com.bxt.quickrent_management_be.services.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
@@ -29,32 +30,26 @@ import java.util.stream.Collectors;
 public class TransportServiceController {
 
     private final TransportServiceService transportServiceService;
-    private final UserRepository userRepository;
+    private final UserService userService;
 
     private static final DateTimeFormatter DATETIME_LOCAL_FMT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm");
 
-    /* -------------------- LIST -------------------- */
     @GetMapping
     public String list(Model model) {
         List<TransportServiceResponse> services = transportServiceService.getAllTransportServices();
         model.addAttribute("transportServices", services);
 
-        // Chuẩn bị map driverId -> User để list có thể hiển thị tên/email tài xế
         Set<Long> driverIds = services.stream()
                 .map(TransportServiceResponse::getDriverId)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
-        Map<Long, User> driversById = driverIds.isEmpty()
-                ? Collections.emptyMap()
-                : userRepository.findAllById(driverIds).stream()
-                .collect(Collectors.toMap(User::getId, u -> u));
+        Map<Long, UserResponse> driversById = userService.getUsersByIds(driverIds);
         model.addAttribute("driversById", driversById);
 
         return "pages/transport_services/list";
     }
 
-    /* -------------------- CREATE FORM -------------------- */
     @GetMapping("/new")
     public String showCreateForm(Model model) {
         TransportServiceRequest req = new TransportServiceRequest();
@@ -62,7 +57,6 @@ public class TransportServiceController {
         return "pages/transport_services/form";
     }
 
-    /* -------------------- CREATE SUBMIT -------------------- */
     @PostMapping
     public String create(@Valid @ModelAttribute("transportService") TransportServiceRequest request,
                          BindingResult bindingResult,
@@ -89,14 +83,11 @@ public class TransportServiceController {
         }
     }
 
-    /* -------------------- EDIT FORM -------------------- */
     @GetMapping("/{id}/edit")
     public String showEditForm(@PathVariable Long id, Model model, RedirectAttributes ra) {
         try {
             TransportServiceResponse resp = transportServiceService.getTransportServiceById(id);
-            // Bơm dữ liệu vào form (dùng response để hiển thị)
             prepareFormModel(model, resp, true, null);
-            // Nếu có departTime, format ra string cho input datetime-local
             if (resp.getDepartTime() != null) {
                 String departDateTime = DATETIME_LOCAL_FMT
                         .withZone(ZoneId.systemDefault())
@@ -113,7 +104,6 @@ public class TransportServiceController {
         }
     }
 
-    /* -------------------- EDIT SUBMIT -------------------- */
     @PostMapping("/{id}")
     public String update(@PathVariable Long id,
                          @Valid @ModelAttribute("transportService") TransportServiceRequest request,
@@ -143,7 +133,6 @@ public class TransportServiceController {
         }
     }
 
-    /* -------------------- DELETE -------------------- */
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id, RedirectAttributes ra) {
         try {
@@ -157,39 +146,32 @@ public class TransportServiceController {
         return "redirect:/admin/transport-services";
     }
 
-    /* -------------------- Helpers -------------------- */
-
     private void prepareFormModel(Model model, Object transportServiceObj, boolean isEdit, String departDateTimeRaw) {
         model.addAttribute("transportService", transportServiceObj);
         model.addAttribute("isEdit", isEdit);
         model.addAttribute("formAction",
                 isEdit ? "/admin/transport-services/" + getIdIfAny(transportServiceObj) : "/admin/transport-services");
 
-        // Drivers & statuses
-        List<User> drivers = userRepository.findAll();
+        List<UserResponse> drivers = userService.getUsers(Map.of());
         model.addAttribute("drivers", drivers);
         model.addAttribute("statuses", TransportStatus.values());
 
-        // currentDriverId dùng cho chọn tài xế (tránh truy cập nested driver trong template)
         Long currentDriverId = null;
         try {
             var m = transportServiceObj.getClass().getMethod("getDriverId");
             Object v = m.invoke(transportServiceObj);
             if (v instanceof Long l) currentDriverId = l;
-        } catch (Exception ignored) { /* không có phương thức getDriverId */ }
+        } catch (Exception ignored) {
+        }
         model.addAttribute("currentDriverId", currentDriverId);
 
-        // departDateTime string (yyyy-MM-dd'T'HH:mm) để bind vào input datetime-local
         if (departDateTimeRaw != null && !departDateTimeRaw.isBlank()) {
             model.addAttribute("departDateTime", departDateTimeRaw);
+        } else if (transportServiceObj instanceof TransportServiceResponse resp && resp.getDepartTime() != null) {
+            String s = DATETIME_LOCAL_FMT.withZone(ZoneId.systemDefault()).format(resp.getDepartTime());
+            model.addAttribute("departDateTime", s);
         } else {
-            // nếu object là response và có sẵn departTime, format ra string
-            if (transportServiceObj instanceof TransportServiceResponse resp && resp.getDepartTime() != null) {
-                String s = DATETIME_LOCAL_FMT.withZone(ZoneId.systemDefault()).format(resp.getDepartTime());
-                model.addAttribute("departDateTime", s);
-            } else {
-                model.addAttribute("departDateTime", "");
-            }
+            model.addAttribute("departDateTime", "");
         }
     }
 
@@ -203,7 +185,7 @@ public class TransportServiceController {
 
     private void setDepartInstantFromString(TransportServiceRequest request, String departDateTime) {
         if (departDateTime == null || departDateTime.isBlank()) {
-            request.setDepartTime((Instant) null);
+            request.setDepartTime(null);
             return;
         }
         try {
@@ -211,7 +193,7 @@ public class TransportServiceController {
             Instant instant = ldt.atZone(ZoneId.systemDefault()).toInstant();
             request.setDepartTime(instant);
         } catch (DateTimeParseException e) {
-            throw new BusinessException(null, "Định dạng ngày giờ khởi hành không hợp lệ (yyyy-MM-dd'T'HH:mm)");
+            throw new BusinessException(ErrorCode.INVALID_REQUEST, "Định dạng ngày giờ khởi hành không hợp lệ (yyyy-MM-dd'T'HH:mm)");
         }
     }
 }

@@ -14,12 +14,16 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface ItemRepository extends JpaRepository<Item, Long>, JpaSpecificationExecutor<Item> {
 
     @EntityGraph(attributePaths = {"owner", "category"})
     Optional<Item> findByIdAndDeletedAtIsNull(Long id);
+
+    @EntityGraph(attributePaths = {"owner", "category"})
+    List<Item> findAllByDeletedAtIsNull();
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT i FROM Item i WHERE i.id = :id AND i.deletedAt IS NULL")

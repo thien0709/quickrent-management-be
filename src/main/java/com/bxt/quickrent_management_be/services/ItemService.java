@@ -25,4 +25,5 @@ public interface ItemService {
     ItemResponse getItemById(Long id);
     Page<ItemResponse> getAvailableItems(int page, int size);
     Page<ItemResponse> getItemsByCategory(Long categoryId, int page, int size);
+    List<ItemResponse> getAllActiveItems();
 }

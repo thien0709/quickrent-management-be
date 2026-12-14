@@ -2,15 +2,16 @@ package com.bxt.quickrent_management_be.controllers.server;
 
 import com.bxt.quickrent_management_be.dto.enums.PaymentMethod;
 import com.bxt.quickrent_management_be.dto.enums.RentalStatus;
-import com.bxt.quickrent_management_be.dto.response.RentalRequestResponse;
 import com.bxt.quickrent_management_be.dto.request.RentalRequestRequest;
-import com.bxt.quickrent_management_be.entities.Item;
-import com.bxt.quickrent_management_be.entities.RentalRequest;
-import com.bxt.quickrent_management_be.entities.User;
+import com.bxt.quickrent_management_be.dto.response.ItemResponse;
+import com.bxt.quickrent_management_be.dto.response.RentalRequestResponse;
+import com.bxt.quickrent_management_be.dto.response.UserResponse;
 import com.bxt.quickrent_management_be.exception.BusinessException;
-import com.bxt.quickrent_management_be.repositories.ItemRepository;
-import com.bxt.quickrent_management_be.repositories.UserRepository;
+import com.bxt.quickrent_management_be.exception.ErrorCode;
+import com.bxt.quickrent_management_be.services.ItemService;
 import com.bxt.quickrent_management_be.services.RentalRequestService;
+import com.bxt.quickrent_management_be.services.UserService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Controller;
@@ -19,12 +20,12 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import jakarta.validation.Valid;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.List;
+import java.util.Map;
 
 @Controller
 @RequestMapping("/admin/rental-requests")
@@ -32,8 +33,8 @@ import java.util.List;
 public class RentalRequestController {
 
     private final RentalRequestService rentalRequestService;
-    private final UserRepository userRepository;
-    private final ItemRepository itemRepository;
+    private final UserService userService;
+    private final ItemService itemService;
 
     @GetMapping
     public String listRentalRequests(
@@ -152,9 +153,6 @@ public class RentalRequestController {
         }
     }
 
-    /**
-     * Xóa rental request
-     */
     @PostMapping("/{id}/delete")
     public String deleteRentalRequest(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         try {
@@ -168,11 +166,6 @@ public class RentalRequestController {
         return "redirect:/admin/rental-requests";
     }
 
-    // Helper methods
-
-    /**
-     * Parse và set datetime từ form input
-     */
     private void parseAndSetDateTime(RentalRequestRequest request, String startDateTime, String endDateTime) {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm");
 
@@ -187,31 +180,21 @@ public class RentalRequestController {
                 request.setRentalEndTime(localDateTime.atZone(ZoneId.systemDefault()).toInstant());
             }
         } catch (DateTimeParseException e) {
-            throw new BusinessException(null, "Định dạng ngày giờ không hợp lệ");
+            throw new BusinessException(ErrorCode.INVALID_REQUEST, "Định dạng ngày giờ không hợp lệ");
         }
     }
 
-    /**
-     * Validate business logic cho rental request
-     */
     private void validateRentalRequest(RentalRequestRequest request) {
         if (request.getRentalStartTime() != null && request.getRentalEndTime() != null) {
             if (request.getRentalStartTime().isAfter(request.getRentalEndTime())) {
-                throw new BusinessException(null, "Thời gian bắt đầu không thể sau thời gian kết thúc");
+                throw new BusinessException(ErrorCode.INVALID_REQUEST, "Thời gian bắt đầu không thể sau thời gian kết thúc");
             }
-        }
-
-        if (request.getTotalPrice() != null && request.getTotalPrice().compareTo(java.math.BigDecimal.ZERO) <= 0) {
-            throw new BusinessException(null, "Giá thuê phải lớn hơn 0");
         }
     }
 
-    /**
-     * Load dữ liệu cho form (users, items, enums)
-     */
     private void loadFormData(Model model) {
-        List<User> users = userRepository.findAll();
-        List<Item> items = itemRepository.findAll();
+        List<UserResponse> users = userService.getUsers(Map.of());
+        List<ItemResponse> items = itemService.getAllActiveItems();
 
         model.addAttribute("users", users);
         model.addAttribute("items", items);

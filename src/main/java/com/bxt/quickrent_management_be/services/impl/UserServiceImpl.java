@@ -26,10 +26,13 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -192,6 +195,18 @@ public class UserServiceImpl implements UserService {
             throw new BusinessException(ErrorCode.INVALID_REQUEST, "Location data not available for this user");
         }
         return Map.of("lat", user.getLatitude(), "lng", user.getLongitude());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, UserResponse> getUsersByIds(Collection<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        return userRepo.findAllById(ids).stream()
+                .filter(u -> u.getDeletedAt() == null)
+                .map(userMapper::toResponse)
+                .collect(Collectors.toMap(UserResponse::getId, u -> u));
     }
 
     @Override

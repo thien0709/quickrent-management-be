@@ -180,4 +180,12 @@ public class ItemServiceImpl implements ItemService {
         Page<Item> itemPage = itemRepository.findByCategoryAndDeletedAtIsNull(category, pageable);
         return itemPage.map(itemMapper::toResponse);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ItemResponse> getAllActiveItems() {
+        return itemRepository.findAllByDeletedAtIsNull().stream()
+                .map(itemMapper::toResponse)
+                .toList();
+    }
 }
