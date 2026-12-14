@@ -39,6 +39,9 @@ public interface RatingRepository extends JpaRepository<Rating, Long> {
     @EntityGraph(attributePaths = {"rater", "ratedUser", "item"})
     List<Rating> findByItemId(Long itemId);
 
+    @EntityGraph(attributePaths = {"rater", "ratedUser", "item"})
+    Page<Rating> findByItemId(Long itemId, Pageable pageable);
+
     boolean existsByTransactionTypeAndTransactionIdAndRaterId(
             TransactionType transactionType,
             Long transactionId,

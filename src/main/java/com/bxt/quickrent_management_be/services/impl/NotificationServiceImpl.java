@@ -92,6 +92,25 @@ public class NotificationServiceImpl implements NotificationService {
     }
 
     @Override
+    @Transactional
+    public NotificationResponse markAsReadResponse(Long id, JwtPrincipal principal) {
+        return notificationMapper.toResponse(updateNotificationStatus(id, Boolean.TRUE, principal));
+    }
+
+    @Override
+    @Transactional
+    public int markAllAsRead(JwtPrincipal principal) {
+        Long userId = SecurityUtils.requireUserId(principal);
+        return notificationRepository.markAllAsReadByUserId(userId);
+    }
+
+    @Override
+    public long getUnreadCount(JwtPrincipal principal) {
+        Long userId = SecurityUtils.requireUserId(principal);
+        return notificationRepository.countByUserIdAndIsReadFalse(userId);
+    }
+
+    @Override
     public Notification getNotificationById(Long id) {
         return findNotificationById(id);
     }
@@ -116,6 +135,18 @@ public class NotificationServiceImpl implements NotificationService {
     @Transactional
     public void deleteNotification(Long id) {
         Notification notification = findNotificationById(id);
+        notificationRepository.delete(notification);
+    }
+
+    @Override
+    @Transactional
+    public void deleteNotification(Long id, JwtPrincipal principal) {
+        Notification notification = findNotificationById(id);
+        SecurityUtils.assertOwnerOrAdmin(
+                principal,
+                notification.getUser().getId(),
+                "Bạn không có quyền xóa thông báo của người khác"
+        );
         notificationRepository.delete(notification);
     }
 

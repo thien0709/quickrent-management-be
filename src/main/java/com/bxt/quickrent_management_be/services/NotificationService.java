@@ -14,10 +14,14 @@ public interface NotificationService {
     Notification updateNotificationStatus(Long id, Boolean isRead);
     Notification updateNotificationStatus(Long id, Boolean isRead, JwtPrincipal principal);
     NotificationResponse updateNotificationStatusResponse(Long id, Boolean isRead, JwtPrincipal principal);
+    NotificationResponse markAsReadResponse(Long id, JwtPrincipal principal);
+    int markAllAsRead(JwtPrincipal principal);
+    long getUnreadCount(JwtPrincipal principal);
     Notification getNotificationById(Long id);
     Notification getNotificationById(Long id, JwtPrincipal principal);
     NotificationResponse getNotificationResponseById(Long id, JwtPrincipal principal);
     void deleteNotification(Long id);
+    void deleteNotification(Long id, JwtPrincipal principal);
     void sendNotification(Notification notification);
     void markAsRead(Long id);
     void markAsUnread(Long id);

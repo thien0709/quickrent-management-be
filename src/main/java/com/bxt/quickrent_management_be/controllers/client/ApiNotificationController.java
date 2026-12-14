@@ -16,6 +16,8 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 @RestController
 @RequestMapping("/api/notifications")
 @RequiredArgsConstructor
@@ -30,6 +32,20 @@ public class ApiNotificationController {
         NotificationResponse created = notificationService.createNotificationResponse(notificationRequest);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.created("Tạo thông báo thành công", created));
+    }
+
+    @GetMapping("/unread-count")
+    public ResponseEntity<ApiResponse<Map<String, Long>>> getUnreadCount(
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        long count = notificationService.getUnreadCount(principal);
+        return ResponseEntity.ok(ApiResponse.ok(Map.of("unreadCount", count)));
+    }
+
+    @PatchMapping("/read-all")
+    public ResponseEntity<ApiResponse<Map<String, Integer>>> markAllAsRead(
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        int updatedCount = notificationService.markAllAsRead(principal);
+        return ResponseEntity.ok(ApiResponse.ok("Đã đánh dấu tất cả thông báo là đã đọc", Map.of("updatedCount", updatedCount)));
     }
 
     @GetMapping("/{id}")
@@ -47,6 +63,22 @@ public class ApiNotificationController {
             @AuthenticationPrincipal JwtPrincipal principal) {
         NotificationResponse updated = notificationService.updateNotificationStatusResponse(id, isRead, principal);
         return ResponseEntity.ok(ApiResponse.ok("Cập nhật trạng thái thông báo thành công", updated));
+    }
+
+    @PatchMapping("/{id}/read")
+    public ResponseEntity<ApiResponse<NotificationResponse>> markNotificationAsRead(
+            @PathVariable Long id,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        NotificationResponse updated = notificationService.markAsReadResponse(id, principal);
+        return ResponseEntity.ok(ApiResponse.ok("Đã đánh dấu thông báo là đã đọc", updated));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<ApiResponse<Void>> deleteNotification(
+            @PathVariable Long id,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        notificationService.deleteNotification(id, principal);
+        return ResponseEntity.ok(ApiResponse.ok("Xóa thông báo thành công", null));
     }
 
     @GetMapping("/user/{userId}")

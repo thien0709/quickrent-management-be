@@ -4,11 +4,13 @@ import com.bxt.quickrent_management_be.common.dto.ApiResponse;
 import com.bxt.quickrent_management_be.common.utils.PaginationUtils;
 import com.bxt.quickrent_management_be.common.validation.OnCreate;
 import com.bxt.quickrent_management_be.dto.request.ItemRequest;
+import com.bxt.quickrent_management_be.dto.response.ItemRatingsResponse;
 import com.bxt.quickrent_management_be.dto.response.ItemResponse;
 import com.bxt.quickrent_management_be.dto.response.PageResponse;
 import com.bxt.quickrent_management_be.security.JwtPrincipal;
 import com.bxt.quickrent_management_be.security.utils.SecurityUtils;
 import com.bxt.quickrent_management_be.services.ItemService;
+import com.bxt.quickrent_management_be.services.RatingService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -28,6 +30,7 @@ import java.util.List;
 public class ApiItemController {
 
     private final ItemService itemService;
+    private final RatingService ratingService;
 
     @PostMapping(value = "/items", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApiResponse<ItemResponse>> addItem(
@@ -103,5 +106,18 @@ public class ApiItemController {
                 PaginationUtils.sanitizeSize(size)
         );
         return ResponseEntity.ok(ApiResponse.ok(PageResponse.from(result)));
+    }
+
+    @GetMapping("/items/{itemId}/ratings")
+    public ResponseEntity<ApiResponse<ItemRatingsResponse>> getItemRatings(
+            @PathVariable Long itemId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        ItemRatingsResponse result = ratingService.getItemRatings(
+                itemId,
+                PaginationUtils.sanitizePage(page),
+                PaginationUtils.sanitizeSize(size)
+        );
+        return ResponseEntity.ok(ApiResponse.ok(result));
     }
 }

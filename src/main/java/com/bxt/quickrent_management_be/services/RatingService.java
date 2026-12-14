@@ -1,6 +1,7 @@
 package com.bxt.quickrent_management_be.services;
 
 import com.bxt.quickrent_management_be.dto.request.RatingRequest;
+import com.bxt.quickrent_management_be.dto.response.ItemRatingsResponse;
 import com.bxt.quickrent_management_be.dto.response.PageResponse;
 import com.bxt.quickrent_management_be.dto.response.RatingResponse;
 import com.bxt.quickrent_management_be.entities.Rating;
@@ -22,6 +23,7 @@ public interface RatingService {
     PageResponse<RatingResponse> getRatingsPageByUserId(Long userId, int page, int size);
     double calculateAverageRating(Long userId);
     double calculateAverageRatingByItemId(Long itemId);
+    ItemRatingsResponse getItemRatings(Long itemId, int page, int size);
     List<Rating> getAllRatings();
     PageResponse<RatingResponse> getAllRatingsPage(int page, int size);
 }
