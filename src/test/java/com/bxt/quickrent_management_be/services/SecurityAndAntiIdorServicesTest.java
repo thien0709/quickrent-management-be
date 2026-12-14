@@ -38,7 +38,7 @@ import com.bxt.quickrent_management_be.repositories.TransportServiceRepository;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
 import com.bxt.quickrent_management_be.security.JwtPrincipal;
 import com.bxt.quickrent_management_be.services.impl.ItemImageServiceImpl;
-import com.bxt.quickrent_management_be.services.impl.NotificationPushService;
+import com.bxt.quickrent_management_be.services.NotificationPushService;
 import com.bxt.quickrent_management_be.services.impl.NotificationServiceImpl;
 import com.bxt.quickrent_management_be.services.impl.RatingServiceImpl;
 import com.bxt.quickrent_management_be.services.impl.TransactionImageServiceImpl;
@@ -143,7 +143,11 @@ class SecurityAndAntiIdorServicesTest {
 
     @Test
     void ratingService_shouldOverrideSpoofedRaterIdAndDenyNonRaterEditDelete() {
-        RatingServiceImpl service = new RatingServiceImpl(ratingRepository, ratingMapper, userRepository, itemRepository, notificationPushService);
+        RatingServiceImpl service = new RatingServiceImpl(
+                ratingRepository, ratingMapper, userRepository, itemRepository,
+                rentalRequestRepository, rentalTransactionRepository,
+                transportServiceRepository, transportPackageRepository, transportPassengerRepository,
+                notificationPushService);
 
         RatingRequest spoofedSelf = new RatingRequest();
         spoofedSelf.setTransactionType("RENTAL");

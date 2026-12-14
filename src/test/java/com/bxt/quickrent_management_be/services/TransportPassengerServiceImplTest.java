@@ -13,7 +13,7 @@ import com.bxt.quickrent_management_be.mappers.TransportServiceMapper;
 import com.bxt.quickrent_management_be.repositories.TransportPassengerRepository;
 import com.bxt.quickrent_management_be.repositories.TransportServiceRepository;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
-import com.bxt.quickrent_management_be.services.impl.NotificationPushService;
+import com.bxt.quickrent_management_be.services.NotificationPushService;
 import com.bxt.quickrent_management_be.services.impl.TransportPassengerServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

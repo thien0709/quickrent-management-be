@@ -14,7 +14,7 @@ import com.bxt.quickrent_management_be.repositories.UserFcmTokenRepository;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
 import com.bxt.quickrent_management_be.services.impl.DashboardServiceImpl;
 import com.bxt.quickrent_management_be.services.impl.FcmTokenServiceImpl;
-import com.bxt.quickrent_management_be.services.impl.NotificationPushService;
+import com.bxt.quickrent_management_be.services.impl.NotificationPushServiceImpl;
 import com.google.firebase.messaging.BatchResponse;
 import com.google.firebase.messaging.FirebaseMessaging;
 import com.google.firebase.messaging.FirebaseMessagingException;
@@ -94,7 +94,7 @@ class DashboardAndFcmServicesTest {
 
     @Test
     void notificationPushService_shouldPublishEventAndBatchDeleteUnregisteredTokens() throws Exception {
-        NotificationPushService pushService = new NotificationPushService(
+        NotificationPushService pushService = new NotificationPushServiceImpl(
                 firebaseMessagingProvider, tokenRepository, notificationRepository, userRepository, eventPublisher);
 
         User user = new User();

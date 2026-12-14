@@ -16,6 +16,7 @@ import com.bxt.quickrent_management_be.controllers.client.ApiTransportServiceCon
 import com.bxt.quickrent_management_be.controllers.client.ApiUserController;
 import com.bxt.quickrent_management_be.dto.request.SettleDepositRequest;
 import com.bxt.quickrent_management_be.dto.response.CategoryResponse;
+import com.bxt.quickrent_management_be.dto.response.ItemRatingsResponse;
 import com.bxt.quickrent_management_be.dto.response.NotificationResponse;
 import com.bxt.quickrent_management_be.dto.response.PageResponse;
 import com.bxt.quickrent_management_be.dto.response.RatingResponse;
@@ -369,5 +370,59 @@ class SecurityAndApiControllerMockMvcTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.code").value("AUTH_003"));
+    }
+
+    @Test
+    void productionNotificationLogoutAndItemRatingsEndpoints_shouldWorkAndEnforceAuth() throws Exception {
+        // Logout requires authentication
+        mockMvc.perform(post("/api/logout"))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/logout")
+                        .header("Authorization", "Bearer " + userToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"sample-refresh\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
+        verify(authService).logout(any(), any(JwtPrincipal.class));
+
+        // Notification read-all, unread-count, single read, delete
+        when(notificationService.markAllAsRead(any(JwtPrincipal.class))).thenReturn(3);
+        mockMvc.perform(patch("/api/notifications/read-all")
+                        .header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.updatedCount").value(3));
+
+        when(notificationService.getUnreadCount(any(JwtPrincipal.class))).thenReturn(5L);
+        mockMvc.perform(get("/api/notifications/unread-count")
+                        .header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.unreadCount").value(5));
+
+        NotificationResponse readDto = new NotificationResponse();
+        readDto.setId(7L);
+        readDto.setIsRead(true);
+        when(notificationService.markAsReadResponse(eq(7L), any(JwtPrincipal.class))).thenReturn(readDto);
+        mockMvc.perform(patch("/api/notifications/7/read")
+                        .header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.isRead").value(true));
+
+        mockMvc.perform(delete("/api/notifications/7")
+                        .header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
+
+        // Public GET /api/items/{itemId}/ratings
+        ItemRatingsResponse itemRatings = new ItemRatingsResponse(
+                10L, 4.75, 2L, new PageResponse<>(List.of(), 0, 10, 2L, 1, true));
+        when(ratingService.getItemRatings(10L, 0, 10)).thenReturn(itemRatings);
+
+        mockMvc.perform(get("/api/items/10/ratings"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.itemId").value(10))
+                .andExpect(jsonPath("$.data.averageRating").value(4.75));
     }
 }
