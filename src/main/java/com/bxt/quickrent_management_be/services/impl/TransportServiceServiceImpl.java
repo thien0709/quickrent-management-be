@@ -1,6 +1,7 @@
 package com.bxt.quickrent_management_be.services.impl;
 
 import com.bxt.quickrent_management_be.common.utils.PaginationUtils;
+import com.bxt.quickrent_management_be.dto.enums.NotificationReferenceType;
 import com.bxt.quickrent_management_be.dto.enums.NotificationType;
 import com.bxt.quickrent_management_be.dto.enums.TransportStatus;
 import com.bxt.quickrent_management_be.dto.request.TransportServiceRequest;
@@ -23,6 +24,7 @@ import com.bxt.quickrent_management_be.repositories.TransportServiceRepository;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
 import com.bxt.quickrent_management_be.security.JwtPrincipal;
 import com.bxt.quickrent_management_be.security.utils.SecurityUtils;
+import com.bxt.quickrent_management_be.services.NotificationPushService;
 import com.bxt.quickrent_management_be.services.TransportServiceService;
 import jakarta.persistence.PersistenceException;
 import jakarta.validation.ConstraintViolationException;
@@ -383,7 +385,7 @@ public class TransportServiceServiceImpl implements TransportServiceService {
                 NotificationType.TRANSPORT_UPDATE,
                 title,
                 message,
-                "TRANSPORT",
+                NotificationReferenceType.TRANSPORT,
                 serviceId
         ));
 
@@ -393,7 +395,7 @@ public class TransportServiceServiceImpl implements TransportServiceService {
                 NotificationType.TRANSPORT_UPDATE,
                 title,
                 message,
-                "TRANSPORT",
+                NotificationReferenceType.TRANSPORT,
                 p.getId()
         ));
     }

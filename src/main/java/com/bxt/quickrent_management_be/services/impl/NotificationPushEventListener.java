@@ -1,6 +1,7 @@
 package com.bxt.quickrent_management_be.services.impl;
 
 import com.bxt.quickrent_management_be.common.events.NotificationPushEvent;
+import com.bxt.quickrent_management_be.services.NotificationPushService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;

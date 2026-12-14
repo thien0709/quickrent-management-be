@@ -9,6 +9,7 @@ import com.bxt.quickrent_management_be.entities.UserFcmToken;
 import com.bxt.quickrent_management_be.repositories.NotificationRepository;
 import com.bxt.quickrent_management_be.repositories.UserFcmTokenRepository;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
+import com.bxt.quickrent_management_be.services.NotificationPushService;
 import com.google.firebase.messaging.AndroidConfig;
 import com.google.firebase.messaging.FirebaseMessaging;
 import com.google.firebase.messaging.FirebaseMessagingException;
@@ -31,7 +32,7 @@ import java.util.Map;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class NotificationPushService {
+public class NotificationPushServiceImpl implements NotificationPushService {
 
     private final ObjectProvider<FirebaseMessaging> firebaseMessagingProvider;
     private final UserFcmTokenRepository tokenRepo;
@@ -42,6 +43,37 @@ public class NotificationPushService {
     private static final AndroidConfig ANDROID_HIGH =
             AndroidConfig.builder().setPriority(AndroidConfig.Priority.HIGH).build();
 
+    @Override
+    @Transactional
+    public void notifyUser(Long userId,
+                           NotificationType type,
+                           String title,
+                           String body,
+                           NotificationReferenceType referenceType,
+                           Long referenceId) {
+        Notification n = new Notification();
+        User u = userRepo.getReferenceById(userId);
+        n.setUser(u);
+        n.setNotificationType(type);
+        n.setTitle(title);
+        n.setMessage(body);
+        n.setReferenceType(referenceType);
+        n.setReferenceId(referenceId);
+        n.setIsRead(false);
+        n.setCreatedAt(Instant.now());
+        notificationRepo.save(n);
+
+        eventPublisher.publishEvent(new NotificationPushEvent(
+                userId,
+                type,
+                title,
+                body,
+                referenceType != null ? referenceType.name() : null,
+                referenceId
+        ));
+    }
+
+    @Override
     @Transactional
     public void notifyUser(Long userId,
                            NotificationType type,
@@ -49,30 +81,18 @@ public class NotificationPushService {
                            String body,
                            String referenceType,
                            Long referenceId) {
-
-        Notification n = new Notification();
-        User u = userRepo.getReferenceById(userId);
-        n.setUser(u);
-        n.setNotificationType(type);
-        n.setTitle(title);
-        n.setMessage(body);
+        NotificationReferenceType parsedType = null;
         if (referenceType != null && !referenceType.isBlank()) {
             try {
-                n.setReferenceType(NotificationReferenceType.valueOf(referenceType.trim().toUpperCase()));
+                parsedType = NotificationReferenceType.valueOf(referenceType.trim().toUpperCase());
             } catch (IllegalArgumentException ex) {
                 log.debug("[FCM] Ignoring unknown referenceType '{}'", referenceType);
             }
         }
-        n.setReferenceId(referenceId);
-        n.setIsRead(false);
-        n.setCreatedAt(Instant.now());
-        notificationRepo.save(n);
-
-        eventPublisher.publishEvent(new NotificationPushEvent(
-                userId, type, title, body, referenceType, referenceId
-        ));
+        notifyUser(userId, type, title, body, parsedType, referenceId);
     }
 
+    @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void dispatchFcmPush(NotificationPushEvent event) {
         Long userId = event.userId();
@@ -132,6 +152,7 @@ public class NotificationPushService {
         }
     }
 
+    @Override
     @Transactional
     public void notifyUsers(List<Long> userIds,
                             NotificationType type,
