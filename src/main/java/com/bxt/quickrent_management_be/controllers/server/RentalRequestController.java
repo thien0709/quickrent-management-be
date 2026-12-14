@@ -9,14 +9,10 @@ import com.bxt.quickrent_management_be.entities.RentalRequest;
 import com.bxt.quickrent_management_be.entities.User;
 import com.bxt.quickrent_management_be.exception.BusinessException;
 import com.bxt.quickrent_management_be.repositories.ItemRepository;
-import com.bxt.quickrent_management_be.repositories.RentalRequestRepository;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
 import com.bxt.quickrent_management_be.services.RentalRequestService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -32,19 +28,12 @@ import java.util.List;
 
 @Controller
 @RequestMapping("/admin/rental-requests")
+@RequiredArgsConstructor
 public class RentalRequestController {
 
-    @Autowired
-    private RentalRequestService rentalRequestService;
-
-    @Autowired
-    private RentalRequestRepository rentalRequestRepository;
-
-    @Autowired
-    private UserRepository userRepository;
-
-    @Autowired
-    private ItemRepository itemRepository;
+    private final RentalRequestService rentalRequestService;
+    private final UserRepository userRepository;
+    private final ItemRepository itemRepository;
 
     @GetMapping
     public String listRentalRequests(

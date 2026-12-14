@@ -1,17 +1,13 @@
 package com.bxt.quickrent_management_be.controllers.server;
 
-import com.bxt.quickrent_management_be.dto.enums.ItemAvailability;
-import com.bxt.quickrent_management_be.dto.enums.PaymentStatus;
-import com.bxt.quickrent_management_be.dto.enums.RentalStatus;
-import com.bxt.quickrent_management_be.dto.enums.TransportStatus;
+import com.bxt.quickrent_management_be.dto.request.RegisterRequest;
 import com.bxt.quickrent_management_be.dto.response.RegisterResponse;
 import com.bxt.quickrent_management_be.dto.response.UserResponse;
-import com.bxt.quickrent_management_be.dto.request.RegisterRequest;
-import com.bxt.quickrent_management_be.repositories.*;
+import com.bxt.quickrent_management_be.services.DashboardService;
 import com.bxt.quickrent_management_be.services.UserService;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -19,33 +15,17 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.security.Principal;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.util.*;
+import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @Controller
 @RequestMapping("/admin")
+@RequiredArgsConstructor
 public class UserController {
 
     private final UserService userService;
-
-    @Autowired
-    private RentalRequestRepository rentalRequestRepository;
-    @Autowired
-    private RentalTransactionRepository rentalTransactionRepository;
-    @Autowired
-    private TransportServiceRepository transportServiceRepository;
-    @Autowired
-    private ItemRepository itemRepository;
-    @Autowired
-    private UserRepository userRepository;
-
-    public UserController(UserService userService) {
-        this.userService = userService;
-    }
+    private final DashboardService dashboardService;
 
     @GetMapping({"", "/"})
     public String root() {
@@ -56,137 +36,38 @@ public class UserController {
     public String dashboard(Model model, Principal principal) {
         model.addAttribute("pageTitle", "Admin Dashboard");
         model.addAttribute("displayName", principal != null ? principal.getName() : "Admin");
-
-        // Load real data from database
-        model.addAttribute("totalUsers", userRepository.count());
-        model.addAttribute("totalItems", itemRepository.count());
-        model.addAttribute("totalOrders", rentalRequestRepository.count());
-        model.addAttribute("totalTransports", transportServiceRepository.count());
-
+        model.addAllAttributes(dashboardService.getSummaryCounts());
         return "pages/dashboard";
     }
 
-    // API endpoints for chart data
     @GetMapping("/api/rental-status-stats")
     @ResponseBody
     public Map<String, Long> getRentalStatusStats() {
-        Map<String, Long> stats = new HashMap<>();
-        for (RentalStatus status : RentalStatus.values()) {
-            Long count = rentalRequestRepository.countByStatus(status);
-            stats.put(status.name(), count != null ? count : 0L);
-        }
-        return stats;
+        return dashboardService.getRentalStatusStats();
     }
 
     @GetMapping("/api/payment-status-stats")
     @ResponseBody
     public Map<String, Long> getPaymentStatusStats() {
-        Map<String, Long> stats = new HashMap<>();
-        for (PaymentStatus status : PaymentStatus.values()) {
-            Long count = rentalTransactionRepository.countByPaymentStatus(status);
-            stats.put(status.name(), count != null ? count : 0L);
-        }
-        return stats;
+        return dashboardService.getPaymentStatusStats();
     }
 
     @GetMapping("/api/transport-status-stats")
     @ResponseBody
     public Map<String, Long> getTransportStatusStats() {
-        Map<String, Long> stats = new HashMap<>();
-
-        try {
-            for (TransportStatus status : TransportStatus.values()) {
-                Long count = transportServiceRepository.countByStatus(status);
-                stats.put(status.name(), count != null ? count : 0L);
-            }
-
-            log.debug("Transport stats: {}", stats);
-
-            // Remove any null or invalid keys
-            stats.entrySet().removeIf(entry ->
-                    entry.getKey() == null ||
-                            entry.getKey().equals("null") ||
-                            entry.getKey().equals("undefined") ||
-                            entry.getKey().trim().isEmpty()
-            );
-
-        } catch (Exception e) {
-            log.error("Error getting transport stats: {}", e.getMessage(), e);
-
-            // Return safe empty stats on error
-            for (TransportStatus status : TransportStatus.values()) {
-                stats.put(status.name(), 0L);
-            }
-        }
-
-        return stats;
+        return dashboardService.getTransportStatusStats();
     }
 
     @GetMapping("/api/item-availability-stats")
     @ResponseBody
     public Map<String, Long> getItemAvailabilityStats() {
-        Map<String, Long> stats = new HashMap<>();
-        for (ItemAvailability availability : ItemAvailability.values()) {
-            Long count = itemRepository.countByAvailabilityStatus(availability);
-            stats.put(availability.name(), count != null ? count : 0L);
-        }
-        return stats;
+        return dashboardService.getItemAvailabilityStats();
     }
 
     @GetMapping("/api/revenue-stats")
     @ResponseBody
     public Map<String, Object> getRevenueStats() {
-        Map<String, Object> result = new HashMap<>();
-
-        try {
-
-            List<Map<String, Object>> rentalRevenue = new ArrayList<>();
-            List<Map<String, Object>> transportRevenue = new ArrayList<>();
-            List<String> labels = new ArrayList<>();
-
-
-            LocalDate now = LocalDate.now();
-            for (int i = 5; i >= 0; i--) {
-                LocalDate monthStart = now.minusMonths(i).withDayOfMonth(1);
-                LocalDate monthEnd = monthStart.withDayOfMonth(monthStart.lengthOfMonth());
-
-                Instant startInstant = monthStart.atStartOfDay(ZoneId.systemDefault()).toInstant();
-                Instant endInstant = monthEnd.atTime(23, 59, 59).atZone(ZoneId.systemDefault()).toInstant();
-
-                String monthLabel = monthStart.format(DateTimeFormatter.ofPattern("MM/yyyy"));
-                labels.add("Tháng " + monthStart.getMonthValue());
-
-                Double rentalAmount = rentalTransactionRepository.sumAmountByDateRange(startInstant, endInstant);
-                rentalRevenue.add(Map.of(
-                        "month", monthLabel,
-                        "amount", rentalAmount != null ? rentalAmount / 1000.0 : 0.0
-                ));
-
-
-                Double transportAmount = transportServiceRepository.sumDeliveryFeeByDateRange(startInstant, endInstant);
-                transportRevenue.add(Map.of(
-                        "month", monthLabel,
-                        "amount", transportAmount != null ? transportAmount / 1000.0 : 0.0
-                ));
-            }
-
-            result.put("labels", labels);
-            result.put("rentalRevenue", rentalRevenue.stream().map(m -> m.get("amount")).toArray());
-            result.put("transportRevenue", transportRevenue.stream().map(m -> m.get("amount")).toArray());
-            result.put("success", true);
-
-        } catch (Exception e) {
-            log.error("Error calculating revenue stats: {}", e.getMessage(), e);
-
-
-            result.put("labels", Arrays.asList("Tháng 1", "Tháng 2", "Tháng 3", "Tháng 4", "Tháng 5", "Tháng 6"));
-            result.put("rentalRevenue", Arrays.asList(0, 0, 0, 0, 0, 0));
-            result.put("transportRevenue", Arrays.asList(0, 0, 0, 0, 0, 0));
-            result.put("success", false);
-            result.put("error", e.getMessage());
-        }
-
-        return result;
+        return dashboardService.getRevenueStats();
     }
 
     @GetMapping("/login")

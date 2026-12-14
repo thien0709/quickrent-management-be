@@ -1,14 +1,11 @@
 package com.bxt.quickrent_management_be.configs;
 
-
 import com.bxt.quickrent_management_be.security.filters.JwtAuthenticationFilter;
-import com.cloudinary.Cloudinary;
-import com.cloudinary.utils.ObjectUtils;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
-import org.springframework.core.env.Environment;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -29,27 +26,23 @@ import java.util.List;
 @EnableWebSecurity
 @EnableMethodSecurity
 @EnableTransactionManagement
+@RequiredArgsConstructor
 public class SpringSecurityConfigs {
 
-    @Autowired
-    private Environment env;
+    private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
-//    @Autowired
-//    private UserDetailsService userDetailsService;
-
-    @Autowired
-    private JwtAuthenticationFilter jwtAuthenticationFilter;
+    @Value("${app.cors.allowed-origins:http://localhost:3000,http://localhost:8080,http://10.0.2.2:8080}")
+    private List<String> allowedOrigins;
 
     @Bean
     public BCryptPasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
-     @Bean
+    @Bean
     public CorsConfigurationSource corsConfigurationSource() {
-
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of("http://localhost:3000", "http://localhost:8080",  "http://10.0.2.2:8080"));
+        config.setAllowedOrigins(allowedOrigins);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         config.setExposedHeaders(List.of("Authorization"));
@@ -115,14 +108,5 @@ public class SpringSecurityConfigs {
                         .anyRequest().permitAll()
                 );
         return http.build();
-    }
-
-    @Bean
-    public Cloudinary cloudinary() {
-        return new Cloudinary(ObjectUtils.asMap(
-        "cloud_name", env.getProperty("cloudinary.cloud_name"),
-        "api_key", env.getProperty("cloudinary.api_key"),
-        "api_secret", env.getProperty("cloudinary.api_secret"),
-        "secure", true));
     }
 }

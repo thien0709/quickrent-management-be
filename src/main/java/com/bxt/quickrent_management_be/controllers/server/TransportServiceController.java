@@ -8,7 +8,7 @@ import com.bxt.quickrent_management_be.exception.BusinessException;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
 import com.bxt.quickrent_management_be.services.TransportServiceService;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -25,10 +25,11 @@ import java.util.stream.Collectors;
 
 @Controller
 @RequestMapping("/admin/transport-services")
+@RequiredArgsConstructor
 public class TransportServiceController {
 
-    @Autowired private TransportServiceService transportServiceService;
-    @Autowired private UserRepository userRepository;
+    private final TransportServiceService transportServiceService;
+    private final UserRepository userRepository;
 
     private static final DateTimeFormatter DATETIME_LOCAL_FMT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm");
