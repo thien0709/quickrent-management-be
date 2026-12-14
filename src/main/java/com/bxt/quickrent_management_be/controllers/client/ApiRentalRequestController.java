@@ -1,11 +1,12 @@
 package com.bxt.quickrent_management_be.controllers.client;
 
 import com.bxt.quickrent_management_be.configs.AppConstants;
-import com.bxt.quickrent_management_be.dto.response.RentalRequestResponse;
 import com.bxt.quickrent_management_be.dto.request.RentalRequestRequest;
+import com.bxt.quickrent_management_be.dto.response.RentalRequestResponse;
 import com.bxt.quickrent_management_be.security.JwtPrincipal;
+import com.bxt.quickrent_management_be.security.utils.SecurityUtils;
 import com.bxt.quickrent_management_be.services.RentalRequestService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -17,15 +18,17 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/rental-requests")
+@RequiredArgsConstructor
 public class ApiRentalRequestController {
 
-    @Autowired
-    private RentalRequestService rentalRequestService;
+    private final RentalRequestService rentalRequestService;
 
     @PostMapping
-    public ResponseEntity<RentalRequestResponse> createRentalRequest(@RequestBody RentalRequestRequest rentalRequest,
-                                                                     @AuthenticationPrincipal JwtPrincipal principal) {
-        RentalRequestResponse rental = this.rentalRequestService.createRentalRequest(rentalRequest, principal.userId());
+    public ResponseEntity<RentalRequestResponse> createRentalRequest(
+            @RequestBody RentalRequestRequest rentalRequest,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        Long userId = SecurityUtils.requireUserId(principal);
+        RentalRequestResponse rental = rentalRequestService.createRentalRequest(rentalRequest, userId);
         return ResponseEntity.status(HttpStatus.CREATED).body(rental);
     }
 
@@ -33,9 +36,9 @@ public class ApiRentalRequestController {
     public ResponseEntity<Page<RentalRequestResponse>> getRentalRequestByOwner(
             @AuthenticationPrincipal JwtPrincipal principal,
             @RequestParam(defaultValue = AppConstants.DEFAULT_PAGE_NUMBER) int page) {
-
+        Long userId = SecurityUtils.requireUserId(principal);
         Page<RentalRequestResponse> result = rentalRequestService.getRentalRequestByUser(
-                principal.userId(), page,  AppConstants.DEFAULT_PAGE_SIZE
+                userId, page, AppConstants.DEFAULT_PAGE_SIZE
         );
         return ResponseEntity.ok(result);
     }
@@ -44,32 +47,35 @@ public class ApiRentalRequestController {
     public ResponseEntity<Page<RentalRequestResponse>> getRentalRequestByRenter(
             @AuthenticationPrincipal JwtPrincipal principal,
             @RequestParam(defaultValue = AppConstants.DEFAULT_PAGE_NUMBER) int page) {
-
+        Long userId = SecurityUtils.requireUserId(principal);
         Page<RentalRequestResponse> result = rentalRequestService.getRentalRequestByRenterUser(
-                principal.userId(), page,  AppConstants.DEFAULT_PAGE_SIZE
+                userId, page, AppConstants.DEFAULT_PAGE_SIZE
         );
         return ResponseEntity.ok(result);
     }
 
-
     @GetMapping("/renter/on-confirm")
     public ResponseEntity<List<RentalRequestResponse>> getRentalRequestByRenterOnConfirm(
             @AuthenticationPrincipal JwtPrincipal principal) {
-        List<RentalRequestResponse> result = rentalRequestService.getConfirmedRentalRequestsByRenter(principal.userId());
-
+        Long userId = SecurityUtils.requireUserId(principal);
+        List<RentalRequestResponse> result = rentalRequestService.getConfirmedRentalRequestsByRenter(userId);
         return ResponseEntity.ok(result);
     }
+
     @GetMapping("/{id}")
-    public ResponseEntity<RentalRequestResponse> getRentalRequestById(@PathVariable Long id) {
-        RentalRequestResponse rentalRequest = this.rentalRequestService.getRentalRequestById(id);
+    public ResponseEntity<RentalRequestResponse> getRentalRequestById(
+            @PathVariable Long id,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        RentalRequestResponse rentalRequest = rentalRequestService.getRentalRequestById(id, principal);
         return ResponseEntity.ok(rentalRequest);
     }
 
     @PatchMapping("/{id}")
     public ResponseEntity<RentalRequestResponse> updateRentalRequest(
             @RequestBody RentalRequestRequest rentalRequest,
-            @PathVariable Long id) {
-        RentalRequestResponse updated = this.rentalRequestService.updateRentalRequest(id, rentalRequest);
+            @PathVariable Long id,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        RentalRequestResponse updated = rentalRequestService.updateRentalRequest(id, rentalRequest, principal);
         return ResponseEntity.ok(updated);
     }
 
@@ -114,8 +120,10 @@ public class ApiRentalRequestController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Map<String, String>> deleteRentalRequest(@PathVariable Long id) {
-        this.rentalRequestService.deleteRentalRequest(id);
+    public ResponseEntity<Map<String, String>> deleteRentalRequest(
+            @PathVariable Long id,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        rentalRequestService.deleteRentalRequest(id, principal);
         return ResponseEntity.ok(Map.of("message", "Xóa RentalRequest thành công"));
     }
 }

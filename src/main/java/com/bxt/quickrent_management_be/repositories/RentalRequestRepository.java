@@ -10,11 +10,26 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 
 public interface RentalRequestRepository extends JpaRepository<RentalRequest, Long> {
     Page<RentalRequest> findByRenter(User user, Pageable pageable);
     Page<RentalRequest> findByItemOwner(User user, Pageable pageable);
+
+    @Query("SELECT CASE WHEN COUNT(r) > 0 THEN true ELSE false END FROM RentalRequest r " +
+            "WHERE r.item.id = :itemId " +
+            "AND (:excludeRequestId IS NULL OR r.id <> :excludeRequestId) " +
+            "AND r.status IN :activeStatuses " +
+            "AND r.rentalStartTime < :endTime " +
+            "AND :startTime < r.rentalEndTime")
+    boolean existsOverlappingRequest(
+            @Param("itemId") Long itemId,
+            @Param("excludeRequestId") Long excludeRequestId,
+            @Param("activeStatuses") Collection<RentalStatus> activeStatuses,
+            @Param("startTime") Instant startTime,
+            @Param("endTime") Instant endTime
+    );
 
     @Query("SELECT r FROM RentalRequest r WHERE r.item.id = :itemId " +
             "AND r.id <> :confirmedRequestId " +
