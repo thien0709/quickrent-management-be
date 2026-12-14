@@ -1,5 +1,6 @@
 package com.bxt.quickrent_management_be.services.impl;
 
+import com.bxt.quickrent_management_be.common.utils.EnumUtils;
 import com.bxt.quickrent_management_be.dto.enums.NotificationType;
 import com.bxt.quickrent_management_be.dto.enums.PaymentStatus;
 import com.bxt.quickrent_management_be.dto.response.RentalTransactionResponse;
@@ -92,7 +93,7 @@ public class RentalTransactionServiceImpl implements RentalTransactionService {
             throw new BusinessException(ErrorCode.INSUFFICIENT_PERMISSIONS, "Bạn không có quyền xác nhận giao dịch này.");
         }
 
-        PaymentStatus statusEnum = PaymentStatus.valueOf(newStatus.toUpperCase());
+        PaymentStatus statusEnum = EnumUtils.parseOrThrow(PaymentStatus.class, newStatus, ErrorCode.INVALID_REQUEST);
 
         if (currentUserId.equals(ownerId) && statusEnum != PaymentStatus.PAID) {
             throw new BusinessException(ErrorCode.INSUFFICIENT_PERMISSIONS, "Chủ cho thuê chỉ được xác nhận thanh toán thành công (PAID).");

@@ -1,5 +1,6 @@
 package com.bxt.quickrent_management_be.services.impl;
 
+import com.bxt.quickrent_management_be.common.utils.EnumUtils;
 import com.bxt.quickrent_management_be.dto.enums.ItemAvailability;
 import com.bxt.quickrent_management_be.dto.enums.NotificationType;
 import com.bxt.quickrent_management_be.dto.enums.PaymentMethod;
@@ -77,7 +78,8 @@ public class RentalRequestServiceImpl implements RentalRequestService {
         rentalRequest.setLatFrom(item.getOwner().getLatitude());
         rentalRequest.setLngFrom(item.getOwner().getLongitude());
         rentalRequest.setCreatedAt(Instant.now());
-        rentalRequest.setPaymentMethod(PaymentMethod.valueOf(requestDto.getPaymentMethod().toUpperCase()));
+        rentalRequest.setPaymentMethod(EnumUtils.parseOrThrow(
+                PaymentMethod.class, requestDto.getPaymentMethod(), ErrorCode.INVALID_REQUEST));
 
         RentalRequest savedRequest = rentalRequestRepository.save(rentalRequest);
 

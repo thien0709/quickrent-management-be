@@ -1,10 +1,12 @@
 package com.bxt.quickrent_management_be.controllers.client;
 
+import com.bxt.quickrent_management_be.common.utils.EnumUtils;
 import com.bxt.quickrent_management_be.configs.AppConstants;
 import com.bxt.quickrent_management_be.dto.enums.TransportStatus;
 import com.bxt.quickrent_management_be.dto.response.TransportPackageResponse;
 import com.bxt.quickrent_management_be.dto.response.TransportServiceResponse;
 import com.bxt.quickrent_management_be.dto.request.TransportPackageRequest;
+import com.bxt.quickrent_management_be.exception.ErrorCode;
 import com.bxt.quickrent_management_be.security.JwtPrincipal;
 import com.bxt.quickrent_management_be.services.TransportPackageService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -52,7 +54,7 @@ public class ApiTransportPackageController {
             @PathVariable Long id,
             @RequestParam String status) {
 
-        TransportStatus statusEnum = TransportStatus.valueOf(status.toUpperCase());
+        TransportStatus statusEnum = EnumUtils.parseOrThrow(TransportStatus.class, status, ErrorCode.INVALID_REQUEST);
         TransportServiceResponse updated = transportPackageService.updateTransportPackageStatus(id, statusEnum);
         return ResponseEntity.ok(updated);
     }

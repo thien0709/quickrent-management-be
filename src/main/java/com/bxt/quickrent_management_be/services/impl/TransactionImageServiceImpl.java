@@ -1,5 +1,6 @@
 package com.bxt.quickrent_management_be.services.impl;
 
+import com.bxt.quickrent_management_be.common.utils.EnumUtils;
 import com.bxt.quickrent_management_be.dto.enums.NotificationType;
 import com.bxt.quickrent_management_be.dto.enums.RentalStatus;
 import com.bxt.quickrent_management_be.dto.enums.TransactionImageType;
@@ -45,7 +46,8 @@ public class TransactionImageServiceImpl implements TransactionImageService {
         if (request.getImages() == null || request.getImages().isEmpty()) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST, "No images provided for upload.");
         }
-        TransactionImageType imageType = TransactionImageType.valueOf(request.getImageType().toUpperCase());
+        TransactionImageType imageType = EnumUtils.parseOrThrow(
+                TransactionImageType.class, request.getImageType(), ErrorCode.INVALID_REQUEST);
 
         long existingImagesCount = transactionImageRepository.countByTransactionAndImageType(rentalTransaction, imageType);
         if (existingImagesCount + request.getImages().size() > MAX_IMAGES_PER_TYPE) {

@@ -1,5 +1,6 @@
 package com.bxt.quickrent_management_be.services.impl;
 
+import com.bxt.quickrent_management_be.common.utils.EnumUtils;
 import com.bxt.quickrent_management_be.dto.enums.Role;
 import com.bxt.quickrent_management_be.dto.response.RegisterResponse;
 import com.bxt.quickrent_management_be.dto.response.UserResponse;
@@ -53,7 +54,7 @@ public class UserServiceImpl implements UserService {
         user.setAvatarUrl(avatarUrl);
 
         if (StringUtils.hasText(u.getRole())) {
-            user.setRole(Role.valueOf(u.getRole().toUpperCase()));
+            user.setRole(EnumUtils.parseOrThrow(Role.class, u.getRole(), ErrorCode.INVALID_REQUEST));
         } else {
             user.setRole(Role.USER);
         }
@@ -89,7 +90,7 @@ public class UserServiceImpl implements UserService {
         String isActiveStr = params.get("isActive");
 
         if (StringUtils.hasText(roleStr)) {
-            Role role = Role.valueOf(roleStr.toUpperCase());
+            Role role = EnumUtils.parseOrThrow(Role.class, roleStr, ErrorCode.INVALID_REQUEST);
             if (StringUtils.hasText(isActiveStr)) {
                 boolean isActive = Boolean.parseBoolean(isActiveStr);
                 return userMapper.toResponseList(userRepo.findByRoleAndIsActive(role, isActive));

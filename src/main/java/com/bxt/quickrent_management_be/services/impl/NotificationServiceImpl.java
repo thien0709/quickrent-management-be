@@ -5,12 +5,11 @@ import com.bxt.quickrent_management_be.entities.Notification;
 import com.bxt.quickrent_management_be.entities.User;
 import com.bxt.quickrent_management_be.exception.BusinessException;
 import com.bxt.quickrent_management_be.exception.ErrorCode;
-import com.bxt.quickrent_management_be.mappers.ItemMapper;
 import com.bxt.quickrent_management_be.mappers.NotificationMapper;
 import com.bxt.quickrent_management_be.repositories.NotificationRepository;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
 import com.bxt.quickrent_management_be.services.NotificationService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,14 +18,12 @@ import java.util.List;
 
 @Service
 @Transactional
+@RequiredArgsConstructor
 public class NotificationServiceImpl implements NotificationService {
 
-    @Autowired
-    private NotificationMapper notificationMapper;
-    @Autowired
-    private NotificationRepository notificationRepository;
-    @Autowired
-    private UserRepository userRepository;
+    private final NotificationMapper notificationMapper;
+    private final NotificationRepository notificationRepository;
+    private final UserRepository userRepository;
 
     @Override
     public Notification createNotification(NotificationRequest notificationRequest) {
@@ -42,42 +39,45 @@ public class NotificationServiceImpl implements NotificationService {
     @Override
     public Notification updateNotificationStatus(Long id, Boolean isRead) {
         Notification notification = notificationRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Notification not found with id: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOTIFICATION_NOT_FOUND, "Notification not found with id: " + id));
         notification.setIsRead(isRead);
         return notificationRepository.save(notification);
     }
 
-
     @Override
+    @Transactional(readOnly = true)
     public Notification getNotificationById(Long id) {
         return notificationRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Notification not found with id: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOTIFICATION_NOT_FOUND, "Notification not found with id: " + id));
     }
 
     @Override
     public void deleteNotification(Long id) {
-
+        Notification notification = notificationRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOTIFICATION_NOT_FOUND, "Notification not found with id: " + id));
+        notificationRepository.delete(notification);
     }
 
     @Override
     public void sendNotification(Notification notification) {
-
+        notificationRepository.save(notification);
     }
 
     @Override
     public void markAsRead(Long id) {
-
+        updateNotificationStatus(id, Boolean.TRUE);
     }
 
     @Override
     public void markAsUnread(Long id) {
-
+        updateNotificationStatus(id, Boolean.FALSE);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<Notification> getNotificationsByUserId(Long userId) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found with id: " + userId));
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found with id: " + userId));
         return notificationRepository.findByUser(user);
     }
 }
