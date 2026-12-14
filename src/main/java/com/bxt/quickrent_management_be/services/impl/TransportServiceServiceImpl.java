@@ -2,10 +2,10 @@ package com.bxt.quickrent_management_be.services.impl;
 
 import com.bxt.quickrent_management_be.dto.enums.NotificationType;
 import com.bxt.quickrent_management_be.dto.enums.TransportStatus;
+import com.bxt.quickrent_management_be.dto.request.TransportServiceRequest;
 import com.bxt.quickrent_management_be.dto.response.TransportPackageResponse;
 import com.bxt.quickrent_management_be.dto.response.TransportPassengerResponse;
 import com.bxt.quickrent_management_be.dto.response.TransportServiceResponse;
-import com.bxt.quickrent_management_be.dto.request.TransportServiceRequest;
 import com.bxt.quickrent_management_be.entities.TransportPackage;
 import com.bxt.quickrent_management_be.entities.TransportPassenger;
 import com.bxt.quickrent_management_be.entities.TransportService;
@@ -19,12 +19,13 @@ import com.bxt.quickrent_management_be.repositories.TransportPackageRepository;
 import com.bxt.quickrent_management_be.repositories.TransportPassengerRepository;
 import com.bxt.quickrent_management_be.repositories.TransportServiceRepository;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
+import com.bxt.quickrent_management_be.security.JwtPrincipal;
+import com.bxt.quickrent_management_be.security.utils.SecurityUtils;
 import com.bxt.quickrent_management_be.services.TransportServiceService;
 import jakarta.persistence.PersistenceException;
 import jakarta.validation.ConstraintViolationException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -34,7 +35,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
-@Transactional
+@Transactional(readOnly = true)
 @RequiredArgsConstructor
 public class TransportServiceServiceImpl implements TransportServiceService {
     private final TransportServiceRepository transportServiceRepository;
@@ -52,8 +53,9 @@ public class TransportServiceServiceImpl implements TransportServiceService {
     }
 
     @Override
+    @Transactional
     public TransportServiceResponse createTransportService(TransportServiceRequest request) {
-        User driver = userRepository.findById(request.getDriverId())
+        User driver = userRepository.findByIdAndDeletedAtIsNull(request.getDriverId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found with id: " + request.getDriverId()));
 
         TransportService transportService = transportServiceMapper.toEntity(request);
@@ -76,6 +78,15 @@ public class TransportServiceServiceImpl implements TransportServiceService {
     }
 
     @Override
+    @Transactional
+    public TransportServiceResponse createTransportService(TransportServiceRequest request, JwtPrincipal principal) {
+        Long authenticatedUserId = SecurityUtils.requireUserId(principal);
+        request.setDriverId(authenticatedUserId);
+        return createTransportService(request);
+    }
+
+    @Override
+    @Transactional
     public TransportServiceResponse updateTransportServiceStatus(Long id, TransportStatus status) {
         TransportService transportService = findServiceById(id);
         transportService.setStatus(status);
@@ -116,61 +127,39 @@ public class TransportServiceServiceImpl implements TransportServiceService {
     }
 
     @Override
+    @Transactional
     public TransportServiceResponse updateTransportService(Long id, TransportServiceRequest request) {
         TransportService existingService = findServiceById(id);
-
-        if (request.getFromLatitude() != null) existingService.setFromLatitude(request.getFromLatitude());
-        if (request.getFromLongitude() != null) existingService.setFromLongitude(request.getFromLongitude());
-        if (request.getToLatitude() != null) existingService.setToLatitude(request.getToLatitude());
-        if (request.getToLongitude() != null) existingService.setToLongitude(request.getToLongitude());
-        if (request.getDeliveryFee() != null) existingService.setDeliveryFee(request.getDeliveryFee());
-        if (StringUtils.hasText(request.getDescription())) existingService.setDescription(request.getDescription());
-        if (request.getDepartTime() != null) existingService.setDepartTime(request.getDepartTime());
-
-        transportServiceRepository.save(existingService);
-
-        Long driverId = existingService.getDriver() != null ? existingService.getDriver().getId() : null;
-        if (driverId != null) {
-            notificationPushService.notifyUser(
-                    driverId,
-                    NotificationType.TRANSPORT_UPDATE,
-                    "Chuyến đi đã được cập nhật",
-                    "Thông tin chuyến đi #" + existingService.getId() + " vừa thay đổi",
-                    "TRANSPORT",
-                    existingService.getId()
-            );
-        }
-
-        return transportServiceMapper.toResponse(existingService);
+        return applyServiceUpdate(existingService, request);
     }
 
     @Override
+    @Transactional
+    public TransportServiceResponse updateTransportService(Long id, TransportServiceRequest request, JwtPrincipal principal) {
+        TransportService existingService = findServiceById(id);
+        Long driverId = existingService.getDriver() != null ? existingService.getDriver().getId() : null;
+        SecurityUtils.assertOwnerOrAdmin(principal, driverId, "Chỉ tài xế hoặc quản trị viên mới có quyền cập nhật chuyến đi này.");
+
+        if (existingService.getStatus() == TransportStatus.COMPLETED || existingService.getStatus() == TransportStatus.CANCELLED) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST, "Không thể chỉnh sửa chuyến đi đã hoàn thành hoặc đã hủy.");
+        }
+        return applyServiceUpdate(existingService, request);
+    }
+
+    @Override
+    @Transactional
     public void deleteTransportService(Long id) {
         TransportService service = findServiceById(id);
+        performDeleteTransportService(service);
+    }
 
-        try {
-            transportServiceRepository.delete(service);
-            transportServiceRepository.flush();
-
-            Long driverId = service.getDriver() != null ? service.getDriver().getId() : null;
-            if (driverId != null) {
-                notificationPushService.notifyUser(
-                        driverId,
-                        NotificationType.TRANSPORT_UPDATE,
-                        "Chuyến đi đã bị xoá",
-                        "Chuyến đi #" + service.getId() + " đã bị xoá",
-                        "TRANSPORT",
-                        service.getId()
-                );
-            }
-
-        } catch (DataIntegrityViolationException | ConstraintViolationException | PersistenceException ex) {
-            throw new BusinessException(
-                    ErrorCode.CONSTRAINT_VIOLATION,
-                    "Không thể xóa dịch vụ vì còn dữ liệu liên quan (gói hàng/hành khách). " +
-                            "Vui lòng xóa/cập nhật các bản ghi liên quan trước."
-            );
-        }
+    @Override
+    @Transactional
+    public void deleteTransportService(Long id, JwtPrincipal principal) {
+        TransportService service = findServiceById(id);
+        Long driverId = service.getDriver() != null ? service.getDriver().getId() : null;
+        SecurityUtils.assertOwnerOrAdmin(principal, driverId, "Chỉ tài xế hoặc quản trị viên mới có quyền xóa chuyến đi này.");
+        performDeleteTransportService(service);
     }
 
     @Override
@@ -178,12 +167,8 @@ public class TransportServiceServiceImpl implements TransportServiceService {
         return transportServiceMapper.toResponseList(transportServiceRepository.findAll());
     }
 
-    private TransportService findServiceById(Long id) {
-        return transportServiceRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.TRANSPORT_NOT_FOUND, "Transport service not found with id: " + id));
-    }
-
     @Override
+    @Transactional
     public TransportServiceResponse confirmTrip(Long serviceId, Long driverId) {
         TransportService service = findServiceById(serviceId);
 
@@ -212,6 +197,7 @@ public class TransportServiceServiceImpl implements TransportServiceService {
     }
 
     @Override
+    @Transactional
     public TransportServiceResponse startTrip(Long serviceId, Long driverId) {
         TransportService service = findServiceById(serviceId);
 
@@ -235,6 +221,7 @@ public class TransportServiceServiceImpl implements TransportServiceService {
     }
 
     @Override
+    @Transactional
     public TransportServiceResponse completeTrip(Long serviceId, Long driverId) {
         TransportService service = findServiceById(serviceId);
 
@@ -258,6 +245,7 @@ public class TransportServiceServiceImpl implements TransportServiceService {
     }
 
     @Override
+    @Transactional
     public TransportServiceResponse cancelTrip(Long serviceId, Long driverId, String reason) {
         TransportService service = findServiceById(serviceId);
 
@@ -296,6 +284,14 @@ public class TransportServiceServiceImpl implements TransportServiceService {
     }
 
     @Override
+    public List<TransportPackageResponse> getPackagesByServiceId(Long id, JwtPrincipal principal) {
+        TransportService service = findServiceById(id);
+        Long driverId = service.getDriver() != null ? service.getDriver().getId() : null;
+        SecurityUtils.assertOwnerOrAdmin(principal, driverId, "Chỉ tài xế hoặc quản trị viên mới có quyền xem danh sách gói hàng của chuyến đi này.");
+        return getPackagesByServiceId(id);
+    }
+
+    @Override
     public List<TransportPassengerResponse> getPassengersByServiceId(Long id) {
         List<TransportPassenger> passengers = transportPassengerRepository.findByTransportServiceId(id);
         return passengers.stream()
@@ -303,31 +299,90 @@ public class TransportServiceServiceImpl implements TransportServiceService {
                 .collect(Collectors.toList());
     }
 
-    private void notifyAllBookingUsers(Long serviceId, String title, String message) {
-        List<TransportPassenger> passengers = transportPassengerRepository.findByTransportServiceId(serviceId);
-        passengers.forEach(p -> {
-            notificationPushService.notifyUser(
-                    p.getUser().getId(),
-                    NotificationType.TRANSPORT_UPDATE,
-                    title,
-                    message,
-                    "TRANSPORT",
-                    serviceId
-            );
-        });
-
-        List<TransportPackage> packages = transportPackageRepository.findByTransportServiceId(serviceId);
-        packages.forEach(p -> {
-            notificationPushService.notifyUser(
-                    p.getSender().getId(),
-                    NotificationType.TRANSPORT_UPDATE,
-                    title,
-                    message,
-                    "TRANSPORT_PACKAGE",
-                    p.getId()
-            );
-        });
+    @Override
+    public List<TransportPassengerResponse> getPassengersByServiceId(Long id, JwtPrincipal principal) {
+        TransportService service = findServiceById(id);
+        Long driverId = service.getDriver() != null ? service.getDriver().getId() : null;
+        SecurityUtils.assertOwnerOrAdmin(principal, driverId, "Chỉ tài xế hoặc quản trị viên mới có quyền xem danh sách hành khách của chuyến đi này.");
+        return getPassengersByServiceId(id);
     }
 
+    private TransportServiceResponse applyServiceUpdate(TransportService existingService, TransportServiceRequest request) {
+        if (request.getFromLatitude() != null) existingService.setFromLatitude(request.getFromLatitude());
+        if (request.getFromLongitude() != null) existingService.setFromLongitude(request.getFromLongitude());
+        if (request.getToLatitude() != null) existingService.setToLatitude(request.getToLatitude());
+        if (request.getToLongitude() != null) existingService.setToLongitude(request.getToLongitude());
+        if (request.getDeliveryFee() != null) existingService.setDeliveryFee(request.getDeliveryFee());
+        if (StringUtils.hasText(request.getDescription())) existingService.setDescription(request.getDescription());
+        if (request.getDepartTime() != null) existingService.setDepartTime(request.getDepartTime());
 
+        transportServiceRepository.save(existingService);
+
+        Long driverId = existingService.getDriver() != null ? existingService.getDriver().getId() : null;
+        if (driverId != null) {
+            notificationPushService.notifyUser(
+                    driverId,
+                    NotificationType.TRANSPORT_UPDATE,
+                    "Chuyến đi đã được cập nhật",
+                    "Thông tin chuyến đi #" + existingService.getId() + " vừa thay đổi",
+                    "TRANSPORT",
+                    existingService.getId()
+            );
+        }
+
+        return transportServiceMapper.toResponse(existingService);
+    }
+
+    private void performDeleteTransportService(TransportService service) {
+        try {
+            transportServiceRepository.delete(service);
+            transportServiceRepository.flush();
+
+            Long driverId = service.getDriver() != null ? service.getDriver().getId() : null;
+            if (driverId != null) {
+                notificationPushService.notifyUser(
+                        driverId,
+                        NotificationType.TRANSPORT_UPDATE,
+                        "Chuyến đi đã bị xoá",
+                        "Chuyến đi #" + service.getId() + " đã bị xoá",
+                        "TRANSPORT",
+                        service.getId()
+                );
+            }
+
+        } catch (DataIntegrityViolationException | ConstraintViolationException | PersistenceException ex) {
+            throw new BusinessException(
+                    ErrorCode.CONSTRAINT_VIOLATION,
+                    "Không thể xóa dịch vụ vì còn dữ liệu liên quan (gói hàng/hành khách). " +
+                            "Vui lòng xóa/cập nhật các bản ghi liên quan trước."
+            );
+        }
+    }
+
+    private TransportService findServiceById(Long id) {
+        return transportServiceRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.TRANSPORT_NOT_FOUND, "Transport service not found with id: " + id));
+    }
+
+    private void notifyAllBookingUsers(Long serviceId, String title, String message) {
+        List<TransportPassenger> passengers = transportPassengerRepository.findByTransportServiceId(serviceId);
+        passengers.forEach(p -> notificationPushService.notifyUser(
+                p.getUser().getId(),
+                NotificationType.TRANSPORT_UPDATE,
+                title,
+                message,
+                "TRANSPORT",
+                serviceId
+        ));
+
+        List<TransportPackage> packages = transportPackageRepository.findByTransportServiceId(serviceId);
+        packages.forEach(p -> notificationPushService.notifyUser(
+                p.getSender().getId(),
+                NotificationType.TRANSPORT_UPDATE,
+                title,
+                message,
+                "TRANSPORT",
+                p.getId()
+        ));
+    }
 }

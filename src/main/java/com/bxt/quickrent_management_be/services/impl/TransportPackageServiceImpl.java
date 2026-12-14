@@ -2,9 +2,9 @@ package com.bxt.quickrent_management_be.services.impl;
 
 import com.bxt.quickrent_management_be.dto.enums.NotificationType;
 import com.bxt.quickrent_management_be.dto.enums.TransportStatus;
+import com.bxt.quickrent_management_be.dto.request.TransportPackageRequest;
 import com.bxt.quickrent_management_be.dto.response.TransportPackageResponse;
 import com.bxt.quickrent_management_be.dto.response.TransportServiceResponse;
-import com.bxt.quickrent_management_be.dto.request.TransportPackageRequest;
 import com.bxt.quickrent_management_be.entities.RentalRequest;
 import com.bxt.quickrent_management_be.entities.TransportPackage;
 import com.bxt.quickrent_management_be.entities.TransportService;
@@ -17,6 +17,8 @@ import com.bxt.quickrent_management_be.repositories.RentalRequestRepository;
 import com.bxt.quickrent_management_be.repositories.TransportPackageRepository;
 import com.bxt.quickrent_management_be.repositories.TransportServiceRepository;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
+import com.bxt.quickrent_management_be.security.JwtPrincipal;
+import com.bxt.quickrent_management_be.security.utils.SecurityUtils;
 import com.bxt.quickrent_management_be.services.TransportPackageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -29,7 +31,7 @@ import java.time.Instant;
 import java.util.List;
 
 @Service
-@Transactional
+@Transactional(readOnly = true)
 @RequiredArgsConstructor
 public class TransportPackageServiceImpl implements TransportPackageService {
     private final TransportPackageRepository transportPackageRepository;
@@ -41,6 +43,7 @@ public class TransportPackageServiceImpl implements TransportPackageService {
     private final NotificationPushService notificationPushService;
 
     @Override
+    @Transactional
     public TransportPackageResponse createTransportPackage(TransportPackageRequest request) {
         User sender = findUserById(request.getSenderId());
         User receiver = findUserById(request.getReceiptId());
@@ -88,51 +91,30 @@ public class TransportPackageServiceImpl implements TransportPackageService {
     }
 
     @Override
+    @Transactional
     public TransportPackageResponse updateTransportPackage(Long id, TransportPackageRequest request) {
         TransportPackage existingPackage = findPackageById(id);
-
-        if (request.getFromLatitude() != null) existingPackage.setFromLatitude(request.getFromLatitude());
-        if (request.getFromLongitude() != null) existingPackage.setFromLongitude(request.getFromLongitude());
-        if (request.getToLatitude() != null) existingPackage.setToLatitude(request.getToLatitude());
-        if (request.getToLongitude() != null) existingPackage.setToLongitude(request.getToLongitude());
-        if (StringUtils.hasText(request.getPackageDescription())) existingPackage.setPackageDescription(request.getPackageDescription());
-        if (request.getPackageWeight() != null) existingPackage.setPackageWeight(request.getPackageWeight());
-
-        TransportPackage saved = transportPackageRepository.save(existingPackage);
-
-        TransportService service = saved.getTransportService();
-        Long driverId = service.getDriver() != null ? service.getDriver().getId() : null;
-        if (driverId != null) {
-            notificationPushService.notifyUser(
-                    driverId,
-                    NotificationType.TRANSPORT_UPDATE,
-                    "Cập nhật gói hàng",
-                    "Gói hàng #" + saved.getId() + " đã được cập nhật trong chuyến #" + service.getId(),
-                    "TRANSPORT",
-                    service.getId()
-            );
-        }
-        notificationPushService.notifyUser(
-                saved.getSender().getId(),
-                NotificationType.TRANSPORT_UPDATE,
-                "Cập nhật gói hàng",
-                "Gói hàng #" + saved.getId() + " đã được cập nhật.",
-                "TRANSPORT",
-                service.getId()
-        );
-        notificationPushService.notifyUser(
-                saved.getReceipt().getId(),
-                NotificationType.TRANSPORT_UPDATE,
-                "Cập nhật gói hàng",
-                "Gói hàng #" + saved.getId() + " đã được cập nhật.",
-                "TRANSPORT",
-                service.getId()
-        );
-
-        return transportPackageMapper.toResponse(saved);
+        return applyPackageUpdate(existingPackage, request);
     }
 
     @Override
+    @Transactional
+    public TransportPackageResponse updateTransportPackage(Long id, TransportPackageRequest request, JwtPrincipal principal) {
+        TransportPackage existingPackage = findPackageById(id);
+        SecurityUtils.assertOwnerOrAdmin(
+                principal,
+                existingPackage.getSender().getId(),
+                "Chỉ người gửi hoặc quản trị viên mới có quyền cập nhật gói hàng này."
+        );
+        TransportStatus serviceStatus = existingPackage.getTransportService().getStatus();
+        if (serviceStatus == TransportStatus.COMPLETED || serviceStatus == TransportStatus.CANCELLED) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST, "Không thể chỉnh sửa gói hàng khi chuyến đi đã hoàn thành hoặc đã hủy.");
+        }
+        return applyPackageUpdate(existingPackage, request);
+    }
+
+    @Override
+    @Transactional
     public TransportServiceResponse updateTransportPackageStatus(Long id, TransportStatus status) {
         TransportPackage transportPackage = findPackageById(id);
         TransportService transportService = transportPackage.getTransportService();
@@ -142,80 +124,43 @@ public class TransportPackageServiceImpl implements TransportPackageService {
 
         Long driverId = savedService.getDriver() != null ? savedService.getDriver().getId() : null;
         String title = switch (status) {
-            case PENDING     -> "Chuyến đang chờ";
-            case CONFIRMED   -> "Chuyến đã xác nhận";
+            case PENDING -> "Chuyến đang chờ";
+            case CONFIRMED -> "Chuyến đã xác nhận";
             case IN_PROGRESS -> "Đang vận chuyển";
-            case COMPLETED   -> "Đã giao xong";
-            case CANCELLED   -> "Chuyến đã hủy";
+            case COMPLETED -> "Đã giao xong";
+            case CANCELLED -> "Chuyến đã hủy";
         };
         String body = "Trạng thái chuyến #" + savedService.getId() + ": " + status;
 
         if (driverId != null) {
-            notificationPushService.notifyUser(
-                    driverId,
-                    NotificationType.TRANSPORT_UPDATE,
-                    title,
-                    body,
-                    "TRANSPORT",
-                    savedService.getId()
-            );
+            notificationPushService.notifyUser(driverId, NotificationType.TRANSPORT_UPDATE, title, body, "TRANSPORT", savedService.getId());
         }
-        notificationPushService.notifyUser(
-                transportPackage.getSender().getId(),
-                NotificationType.TRANSPORT_UPDATE,
-                title,
-                body,
-                "TRANSPORT",
-                savedService.getId()
-        );
-        notificationPushService.notifyUser(
-                transportPackage.getReceipt().getId(),
-                NotificationType.TRANSPORT_UPDATE,
-                title,
-                body,
-                "TRANSPORT",
-                savedService.getId()
-        );
+        notificationPushService.notifyUser(transportPackage.getSender().getId(), NotificationType.TRANSPORT_UPDATE, title, body, "TRANSPORT", savedService.getId());
+        notificationPushService.notifyUser(transportPackage.getReceipt().getId(), NotificationType.TRANSPORT_UPDATE, title, body, "TRANSPORT", savedService.getId());
 
         return transportServiceMapper.toResponse(savedService);
     }
 
     @Override
+    @Transactional
     public void deleteTransportPackage(Long id) {
         TransportPackage p = findPackageById(id);
-        TransportService s = p.getTransportService();
-        Long driverId = s.getDriver() != null ? s.getDriver().getId() : null;
-        Long senderId = p.getSender().getId();
-        Long receiverId = p.getReceipt().getId();
+        performDeletePackage(p);
+    }
 
-        transportPackageRepository.delete(p);
-
-        if (driverId != null) {
-            notificationPushService.notifyUser(
-                    driverId,
-                    NotificationType.TRANSPORT_UPDATE,
-                    "Gói hàng đã bị xóa",
-                    "Một gói hàng trong chuyến #" + s.getId() + " đã bị xóa",
-                    "TRANSPORT",
-                    s.getId()
-            );
+    @Override
+    @Transactional
+    public void deleteTransportPackage(Long id, JwtPrincipal principal) {
+        TransportPackage p = findPackageById(id);
+        SecurityUtils.assertOwnerOrAdmin(
+                principal,
+                p.getSender().getId(),
+                "Chỉ người gửi hoặc quản trị viên mới có quyền xóa gói hàng này."
+        );
+        if (p.getTransportService().getStatus() == TransportStatus.COMPLETED) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST, "Không thể xóa gói hàng của chuyến đi đã hoàn thành.");
         }
-        notificationPushService.notifyUser(
-                senderId,
-                NotificationType.TRANSPORT_UPDATE,
-                "Gói hàng đã bị xóa",
-                "Gói hàng trong chuyến #" + s.getId() + " đã bị xóa",
-                "TRANSPORT",
-                s.getId()
-        );
-        notificationPushService.notifyUser(
-                receiverId,
-                NotificationType.TRANSPORT_UPDATE,
-                "Gói hàng đã bị xóa",
-                "Gói hàng trong chuyến #" + s.getId() + " đã bị xóa",
-                "TRANSPORT",
-                s.getId()
-        );
+        performDeletePackage(p);
     }
 
     @Override
@@ -229,42 +174,35 @@ public class TransportPackageServiceImpl implements TransportPackageService {
     }
 
     @Override
-    public Page<TransportPackageResponse> getPackagesBySender(Long aLong, int page, int defaultPageSize) {
-        return transportPackageRepository.findBySender_Id(aLong, PageRequest.of(page, defaultPageSize))
+    public TransportPackageResponse getTransportPackageById(Long id, JwtPrincipal principal) {
+        TransportPackage pkg = findPackageById(id);
+        Long driverId = pkg.getTransportService() != null && pkg.getTransportService().getDriver() != null
+                ? pkg.getTransportService().getDriver().getId()
+                : null;
+        SecurityUtils.assertParticipantOrAdmin(
+                principal,
+                "Bạn không có quyền xem thông tin gói hàng này.",
+                pkg.getSender().getId(),
+                pkg.getReceipt().getId(),
+                driverId
+        );
+        return transportPackageMapper.toResponse(pkg);
+    }
+
+    @Override
+    public Page<TransportPackageResponse> getPackagesBySender(Long senderId, int page, int defaultPageSize) {
+        return transportPackageRepository.findBySender_Id(senderId, PageRequest.of(page, defaultPageSize))
                 .map(transportPackageMapper::toResponse);
     }
 
     @Override
-    public Page<TransportPackageResponse> getPackagesByReceiver(Long aLong, int page, int defaultPageSize) {
-        return transportPackageRepository.findByReceipt_Id(aLong, PageRequest.of(page, defaultPageSize))
+    public Page<TransportPackageResponse> getPackagesByReceiver(Long receiverId, int page, int defaultPageSize) {
+        return transportPackageRepository.findByReceipt_Id(receiverId, PageRequest.of(page, defaultPageSize))
                 .map(transportPackageMapper::toResponse);
     }
 
-    private User findUserById(Long userId) {
-        return userRepository.findById(userId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found with id: " + userId));
-    }
-
-    private TransportService findServiceById(Long serviceId) {
-        return transportServiceRepository.findById(serviceId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.TRANSPORT_NOT_FOUND, "Transport service not found with id: " + serviceId));
-    }
-
-    private TransportPackage findPackageById(Long packageId) {
-        return transportPackageRepository.findById(packageId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.TRANSPORT_NOT_FOUND, "Transport package not found with id: " + packageId));
-    }
-
-    private RentalRequest resolveOptionalRentalRequest(Long rentalRequestId) {
-        if (rentalRequestId == null) {
-            return null;
-        }
-        return rentalRequestRepository.findById(rentalRequestId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.RENTAL_REQUEST_NOT_FOUND,
-                        "RentalRequest not found with id: " + rentalRequestId));
-    }
-
     @Override
+    @Transactional
     public TransportPackageResponse requestDelivery(TransportPackageRequest request) {
         TransportService service = transportServiceRepository.findById(request.getTransportServiceId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.TRANSPORT_NOT_FOUND, "Chuyến đi không tồn tại"));
@@ -304,6 +242,7 @@ public class TransportPackageServiceImpl implements TransportPackageService {
     }
 
     @Override
+    @Transactional
     public void cancelDeliveryRequest(Long packageId, Long userId) {
         TransportPackage pkg = transportPackageRepository.findById(packageId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.TRANSPORT_NOT_FOUND, "Yêu cầu vận chuyển không tồn tại"));
@@ -331,5 +270,71 @@ public class TransportPackageServiceImpl implements TransportPackageService {
                 "TRANSPORT",
                 service.getId()
         );
+    }
+
+    private TransportPackageResponse applyPackageUpdate(TransportPackage existingPackage, TransportPackageRequest request) {
+        if (request.getFromLatitude() != null) existingPackage.setFromLatitude(request.getFromLatitude());
+        if (request.getFromLongitude() != null) existingPackage.setFromLongitude(request.getFromLongitude());
+        if (request.getToLatitude() != null) existingPackage.setToLatitude(request.getToLatitude());
+        if (request.getToLongitude() != null) existingPackage.setToLongitude(request.getToLongitude());
+        if (StringUtils.hasText(request.getPackageDescription())) existingPackage.setPackageDescription(request.getPackageDescription());
+        if (request.getPackageWeight() != null) existingPackage.setPackageWeight(request.getPackageWeight());
+
+        TransportPackage saved = transportPackageRepository.save(existingPackage);
+
+        TransportService service = saved.getTransportService();
+        Long driverId = service.getDriver() != null ? service.getDriver().getId() : null;
+        if (driverId != null) {
+            notificationPushService.notifyUser(driverId, NotificationType.TRANSPORT_UPDATE, "Cập nhật gói hàng",
+                    "Gói hàng #" + saved.getId() + " đã được cập nhật trong chuyến #" + service.getId(), "TRANSPORT", service.getId());
+        }
+        notificationPushService.notifyUser(saved.getSender().getId(), NotificationType.TRANSPORT_UPDATE, "Cập nhật gói hàng",
+                "Gói hàng #" + saved.getId() + " đã được cập nhật.", "TRANSPORT", service.getId());
+        notificationPushService.notifyUser(saved.getReceipt().getId(), NotificationType.TRANSPORT_UPDATE, "Cập nhật gói hàng",
+                "Gói hàng #" + saved.getId() + " đã được cập nhật.", "TRANSPORT", service.getId());
+
+        return transportPackageMapper.toResponse(saved);
+    }
+
+    private void performDeletePackage(TransportPackage p) {
+        TransportService s = p.getTransportService();
+        Long driverId = s.getDriver() != null ? s.getDriver().getId() : null;
+        Long senderId = p.getSender().getId();
+        Long receiverId = p.getReceipt().getId();
+
+        transportPackageRepository.delete(p);
+
+        if (driverId != null) {
+            notificationPushService.notifyUser(driverId, NotificationType.TRANSPORT_UPDATE, "Gói hàng đã bị xóa",
+                    "Một gói hàng trong chuyến #" + s.getId() + " đã bị xóa", "TRANSPORT", s.getId());
+        }
+        notificationPushService.notifyUser(senderId, NotificationType.TRANSPORT_UPDATE, "Gói hàng đã bị xóa",
+                "Gói hàng trong chuyến #" + s.getId() + " đã bị xóa", "TRANSPORT", s.getId());
+        notificationPushService.notifyUser(receiverId, NotificationType.TRANSPORT_UPDATE, "Gói hàng đã bị xóa",
+                "Gói hàng trong chuyến #" + s.getId() + " đã bị xóa", "TRANSPORT", s.getId());
+    }
+
+    private User findUserById(Long userId) {
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found with id: " + userId));
+    }
+
+    private TransportService findServiceById(Long serviceId) {
+        return transportServiceRepository.findById(serviceId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.TRANSPORT_NOT_FOUND, "Transport service not found with id: " + serviceId));
+    }
+
+    private TransportPackage findPackageById(Long packageId) {
+        return transportPackageRepository.findById(packageId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.TRANSPORT_NOT_FOUND, "Transport package not found with id: " + packageId));
+    }
+
+    private RentalRequest resolveOptionalRentalRequest(Long rentalRequestId) {
+        if (rentalRequestId == null) {
+            return null;
+        }
+        return rentalRequestRepository.findById(rentalRequestId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RENTAL_REQUEST_NOT_FOUND,
+                        "RentalRequest not found with id: " + rentalRequestId));
     }
 }

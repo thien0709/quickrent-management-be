@@ -1,15 +1,13 @@
 package com.bxt.quickrent_management_be.controllers.client;
 
-import com.bxt.quickrent_management_be.common.utils.EnumUtils;
 import com.bxt.quickrent_management_be.configs.AppConstants;
-import com.bxt.quickrent_management_be.dto.enums.TransportStatus;
-import com.bxt.quickrent_management_be.dto.response.TransportPassengerResponse;
-import com.bxt.quickrent_management_be.dto.response.TransportServiceResponse;
 import com.bxt.quickrent_management_be.dto.request.TransportPassengerRequest;
-import com.bxt.quickrent_management_be.exception.ErrorCode;
+import com.bxt.quickrent_management_be.dto.response.TransportPassengerResponse;
 import com.bxt.quickrent_management_be.security.JwtPrincipal;
+import com.bxt.quickrent_management_be.security.utils.SecurityUtils;
 import com.bxt.quickrent_management_be.services.TransportPassengerService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -19,66 +17,70 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/transport-passengers")
+@RequiredArgsConstructor
 public class ApiTransportPassengerController {
 
-    @Autowired
-    private TransportPassengerService transportPassengerService;
+    private final TransportPassengerService transportPassengerService;
 
     @PostMapping
-    public ResponseEntity<TransportPassengerResponse> createTransportPassenger(@RequestBody TransportPassengerRequest transportPassenger) {
-        TransportPassengerResponse createdTransportPassenger = transportPassengerService.createTransportPassenger(transportPassenger);
+    public ResponseEntity<TransportPassengerResponse> createTransportPassenger(
+            @RequestBody TransportPassengerRequest transportPassenger,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        transportPassenger.setUserId(SecurityUtils.requireUserId(principal));
+        TransportPassengerResponse createdTransportPassenger = transportPassengerService.bookRide(transportPassenger);
         return ResponseEntity.status(HttpStatus.CREATED).body(createdTransportPassenger);
     }
 
     @PatchMapping("/{id}")
-    public ResponseEntity<TransportPassengerResponse> updateTransportPassenger(@PathVariable Long id, @RequestBody TransportPassengerRequest transportPassenger) {
-        TransportPassengerResponse updatedTransportPassenger = transportPassengerService.updateTransportPassenger(id, transportPassenger);
+    public ResponseEntity<TransportPassengerResponse> updateTransportPassenger(
+            @PathVariable Long id,
+            @RequestBody TransportPassengerRequest transportPassenger,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        TransportPassengerResponse updatedTransportPassenger = transportPassengerService.updateTransportPassenger(id, transportPassenger, principal);
         return ResponseEntity.ok(updatedTransportPassenger);
     }
 
-    @PatchMapping("/{id}/status")
-    public ResponseEntity<TransportServiceResponse> updateTransportPassengerStatus(
-            @PathVariable Long id,
-            @RequestParam String status) {
-
-        TransportStatus statusEnum = EnumUtils.parseOrThrow(TransportStatus.class, status, ErrorCode.INVALID_REQUEST);
-        TransportServiceResponse updated = transportPassengerService.updateTransportPassengerStatus(id, statusEnum);
-        return ResponseEntity.ok(updated);
-    }
-
     @GetMapping("/{id}")
-    public ResponseEntity<TransportPassengerResponse> getTransportPassengerById(@PathVariable Long id) {
-        TransportPassengerResponse transportPassenger = transportPassengerService.getTransportPassengerById(id);
+    public ResponseEntity<TransportPassengerResponse> getTransportPassengerById(
+            @PathVariable Long id,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        TransportPassengerResponse transportPassenger = transportPassengerService.getTransportPassengerById(id, principal);
         return ResponseEntity.ok(transportPassenger);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Map<String, String>> deleteTransportPassenger(@PathVariable Long id) {
-        transportPassengerService.deleteTransportPassenger(id);
+    public ResponseEntity<Map<String, String>> deleteTransportPassenger(
+            @PathVariable Long id,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        transportPassengerService.deleteTransportPassenger(id, principal);
         return ResponseEntity.ok(Map.of("message", "Xóa TransportPassenger thành công"));
     }
 
     @GetMapping("/owner")
-    public ResponseEntity<?> getTransportPassengersOwner(
+    public ResponseEntity<Page<TransportPassengerResponse>> getTransportPassengersOwner(
             @AuthenticationPrincipal JwtPrincipal principal,
-            @RequestParam(defaultValue = AppConstants.DEFAULT_PAGE_NUMBER) int page
-    ) {
-        return ResponseEntity.ok(transportPassengerService.getTransportPassengersOwner(principal.userId(), page,AppConstants.DEFAULT_PAGE_SIZE));
+            @RequestParam(defaultValue = AppConstants.DEFAULT_PAGE_NUMBER) int page) {
+        Long userId = SecurityUtils.requireUserId(principal);
+        return ResponseEntity.ok(
+                transportPassengerService.getTransportPassengersOwner(userId, page, AppConstants.DEFAULT_PAGE_SIZE)
+        );
     }
 
     @GetMapping("/rental")
-    public ResponseEntity<?> getTransportPassengersRental(
+    public ResponseEntity<Page<TransportPassengerResponse>> getTransportPassengersRental(
             @AuthenticationPrincipal JwtPrincipal principal,
             @RequestParam(defaultValue = AppConstants.DEFAULT_PAGE_NUMBER) int page) {
-        return ResponseEntity.ok(transportPassengerService.getTransportPassengersRental(principal.userId(), page, AppConstants.DEFAULT_PAGE_SIZE));
+        Long userId = SecurityUtils.requireUserId(principal);
+        return ResponseEntity.ok(
+                transportPassengerService.getTransportPassengersRental(userId, page, AppConstants.DEFAULT_PAGE_SIZE)
+        );
     }
-    // === BOOKING METHODS - THÊM VÀO CUỐI CLASS ===
 
     @PostMapping("/book")
     public ResponseEntity<TransportPassengerResponse> bookRide(
             @RequestBody TransportPassengerRequest request,
             @AuthenticationPrincipal JwtPrincipal principal) {
-        request.setUserId(principal.userId());
+        request.setUserId(SecurityUtils.requireUserId(principal));
         TransportPassengerResponse result = transportPassengerService.bookRide(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }
@@ -87,7 +89,7 @@ public class ApiTransportPassengerController {
     public ResponseEntity<Map<String, String>> cancelBooking(
             @PathVariable Long id,
             @AuthenticationPrincipal JwtPrincipal principal) {
-        transportPassengerService.cancelBooking(id, principal.userId());
+        transportPassengerService.cancelBooking(id, SecurityUtils.requireUserId(principal));
         return ResponseEntity.ok(Map.of("message", "Hủy booking thành công"));
     }
 }

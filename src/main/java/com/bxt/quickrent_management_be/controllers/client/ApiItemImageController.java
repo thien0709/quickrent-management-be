@@ -1,23 +1,21 @@
 package com.bxt.quickrent_management_be.controllers.client;
 
-import com.bxt.quickrent_management_be.dto.response.ItemImageResponse;
-import com.bxt.quickrent_management_be.entities.ItemImage;
+import com.bxt.quickrent_management_be.security.JwtPrincipal;
 import com.bxt.quickrent_management_be.services.ItemImageService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Optional;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api")
+@RequiredArgsConstructor
 public class ApiItemImageController {
 
-    @Autowired
-    private ItemImageService itemImageService;
-
+    private final ItemImageService itemImageService;
 
     @GetMapping("/items/{itemId}/images")
     public ResponseEntity<List<String>> findAllByItemId(@PathVariable Long itemId) {
@@ -26,15 +24,11 @@ public class ApiItemImageController {
     }
 
     @DeleteMapping("/items/{itemId}/images/{imageId}")
-    public ResponseEntity<String> deleteImage(@PathVariable Long itemId, @PathVariable Long imageId) {
-        Optional<ItemImage> itemImage = itemImageService.getImageById(imageId);
-
-        if (itemImage.isPresent() && itemImage.get().getItem().getId().equals(itemId)) {
-            itemImageService.deleteImage(imageId);
-            return ResponseEntity.ok("Image deleted successfully");
-        } else {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body("Image not found or does not belong to the specified item");
-        }
+    public ResponseEntity<Map<String, String>> deleteImage(
+            @PathVariable Long itemId,
+            @PathVariable Long imageId,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        itemImageService.deleteImage(itemId, imageId, principal);
+        return ResponseEntity.ok(Map.of("message", "Image deleted successfully"));
     }
 }

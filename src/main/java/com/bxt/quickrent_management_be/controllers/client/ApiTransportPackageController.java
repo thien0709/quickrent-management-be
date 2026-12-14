@@ -1,18 +1,16 @@
 package com.bxt.quickrent_management_be.controllers.client;
 
-import com.bxt.quickrent_management_be.common.utils.EnumUtils;
 import com.bxt.quickrent_management_be.configs.AppConstants;
-import com.bxt.quickrent_management_be.dto.enums.TransportStatus;
-import com.bxt.quickrent_management_be.dto.response.TransportPackageResponse;
-import com.bxt.quickrent_management_be.dto.response.TransportServiceResponse;
 import com.bxt.quickrent_management_be.dto.request.TransportPackageRequest;
-import com.bxt.quickrent_management_be.exception.ErrorCode;
+import com.bxt.quickrent_management_be.dto.response.TransportPackageResponse;
 import com.bxt.quickrent_management_be.security.JwtPrincipal;
+import com.bxt.quickrent_management_be.security.utils.SecurityUtils;
 import com.bxt.quickrent_management_be.services.TransportPackageService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,57 +19,59 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/transport-packages")
+@RequiredArgsConstructor
 public class ApiTransportPackageController {
-    @Autowired
-    private TransportPackageService transportPackageService;
+
+    private final TransportPackageService transportPackageService;
 
     @GetMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<TransportPackageResponse>> getAllTransportPackages() {
         List<TransportPackageResponse> transportPackages = transportPackageService.getAllTransportPackages();
         return ResponseEntity.ok(transportPackages);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<TransportPackageResponse> getTransportPackageById(@PathVariable Long id) {
-        TransportPackageResponse transportPackage = transportPackageService.getTransportPackageById(id);
+    public ResponseEntity<TransportPackageResponse> getTransportPackageById(
+            @PathVariable Long id,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        TransportPackageResponse transportPackage = transportPackageService.getTransportPackageById(id, principal);
         return ResponseEntity.ok(transportPackage);
     }
 
     @PostMapping
-    public ResponseEntity<TransportPackageResponse> createTransportPackage(@RequestBody TransportPackageRequest transportPackageRequest) {
-        TransportPackageResponse createdTransportPackage = transportPackageService.createTransportPackage(transportPackageRequest);
+    public ResponseEntity<TransportPackageResponse> createTransportPackage(
+            @RequestBody TransportPackageRequest transportPackageRequest,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        transportPackageRequest.setSenderId(SecurityUtils.requireUserId(principal));
+        TransportPackageResponse createdTransportPackage = transportPackageService.requestDelivery(transportPackageRequest);
         return ResponseEntity.status(HttpStatus.CREATED).body(createdTransportPackage);
     }
 
     @PatchMapping("/{id}")
-    public ResponseEntity<TransportPackageResponse> updateTransportPackage(@PathVariable Long id, @RequestBody TransportPackageRequest transportPackageRequest) {
-        TransportPackageResponse updatedTransportPackage = transportPackageService.updateTransportPackage(id, transportPackageRequest);
+    public ResponseEntity<TransportPackageResponse> updateTransportPackage(
+            @PathVariable Long id,
+            @RequestBody TransportPackageRequest transportPackageRequest,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        TransportPackageResponse updatedTransportPackage = transportPackageService.updateTransportPackage(id, transportPackageRequest, principal);
         return ResponseEntity.ok(updatedTransportPackage);
     }
 
-    @PatchMapping("/{id}/status")
-    public ResponseEntity<TransportServiceResponse> updateTransportPackageStatus(
-            @PathVariable Long id,
-            @RequestParam String status) {
-
-        TransportStatus statusEnum = EnumUtils.parseOrThrow(TransportStatus.class, status, ErrorCode.INVALID_REQUEST);
-        TransportServiceResponse updated = transportPackageService.updateTransportPackageStatus(id, statusEnum);
-        return ResponseEntity.ok(updated);
-    }
-
     @DeleteMapping("/{id}")
-    public ResponseEntity<Map<String, String>> deleteTransportPackage(@PathVariable Long id) {
-        transportPackageService.deleteTransportPackage(id);
+    public ResponseEntity<Map<String, String>> deleteTransportPackage(
+            @PathVariable Long id,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        transportPackageService.deleteTransportPackage(id, principal);
         return ResponseEntity.ok(Map.of("message", "Xóa TransportPackage thành công"));
     }
-
 
     @GetMapping("/owner")
     public ResponseEntity<Page<TransportPackageResponse>> getTransportPackagesOwner(
             @AuthenticationPrincipal JwtPrincipal principal,
             @RequestParam(defaultValue = AppConstants.DEFAULT_PAGE_NUMBER) int page) {
+        Long userId = SecurityUtils.requireUserId(principal);
         return ResponseEntity.ok(
-                transportPackageService.getPackagesBySender(principal.userId(), page, AppConstants.DEFAULT_PAGE_SIZE)
+                transportPackageService.getPackagesBySender(userId, page, AppConstants.DEFAULT_PAGE_SIZE)
         );
     }
 
@@ -79,17 +79,17 @@ public class ApiTransportPackageController {
     public ResponseEntity<Page<TransportPackageResponse>> getTransportPackagesRental(
             @AuthenticationPrincipal JwtPrincipal principal,
             @RequestParam(defaultValue = AppConstants.DEFAULT_PAGE_NUMBER) int page) {
+        Long userId = SecurityUtils.requireUserId(principal);
         return ResponseEntity.ok(
-                transportPackageService.getPackagesByReceiver(principal.userId(), page, AppConstants.DEFAULT_PAGE_SIZE)
+                transportPackageService.getPackagesByReceiver(userId, page, AppConstants.DEFAULT_PAGE_SIZE)
         );
     }
-
 
     @PostMapping("/request-delivery")
     public ResponseEntity<TransportPackageResponse> requestDelivery(
             @RequestBody TransportPackageRequest request,
             @AuthenticationPrincipal JwtPrincipal principal) {
-        request.setSenderId(principal.userId());
+        request.setSenderId(SecurityUtils.requireUserId(principal));
         TransportPackageResponse result = transportPackageService.requestDelivery(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }
@@ -98,7 +98,7 @@ public class ApiTransportPackageController {
     public ResponseEntity<Map<String, String>> cancelDeliveryRequest(
             @PathVariable Long id,
             @AuthenticationPrincipal JwtPrincipal principal) {
-        transportPackageService.cancelDeliveryRequest(id, principal.userId());
+        transportPackageService.cancelDeliveryRequest(id, SecurityUtils.requireUserId(principal));
         return ResponseEntity.ok(Map.of("message", "Hủy yêu cầu vận chuyển thành công"));
     }
 }

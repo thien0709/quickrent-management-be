@@ -1,17 +1,13 @@
 package com.bxt.quickrent_management_be.controllers.client;
 
-import com.bxt.quickrent_management_be.common.utils.EnumUtils;
-import com.bxt.quickrent_management_be.configs.AppConstants;
-import com.bxt.quickrent_management_be.dto.enums.TransportStatus;
+import com.bxt.quickrent_management_be.dto.request.TransportServiceRequest;
 import com.bxt.quickrent_management_be.dto.response.TransportPackageResponse;
 import com.bxt.quickrent_management_be.dto.response.TransportPassengerResponse;
 import com.bxt.quickrent_management_be.dto.response.TransportServiceResponse;
-import com.bxt.quickrent_management_be.dto.request.TransportServiceRequest;
-import com.bxt.quickrent_management_be.exception.ErrorCode;
 import com.bxt.quickrent_management_be.security.JwtPrincipal;
+import com.bxt.quickrent_management_be.security.utils.SecurityUtils;
 import com.bxt.quickrent_management_be.services.TransportServiceService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -21,10 +17,11 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/transport-services") // Gom chung mapping cho gọn
+@RequestMapping("/api/transport-services")
+@RequiredArgsConstructor
 public class ApiTransportServiceController {
-    @Autowired
-    private TransportServiceService transportServiceService;
+
+    private final TransportServiceService transportServiceService;
 
     @GetMapping("/{id}")
     public ResponseEntity<TransportServiceResponse> getTransportServiceById(@PathVariable Long id) {
@@ -33,36 +30,32 @@ public class ApiTransportServiceController {
     }
 
     @GetMapping
-    public ResponseEntity<?> getAllTransportServices() {
+    public ResponseEntity<List<TransportServiceResponse>> getAllTransportServices() {
         return ResponseEntity.ok(transportServiceService.getAllTransportServices());
     }
 
     @PostMapping
-    public ResponseEntity<TransportServiceResponse> createTransportService(@RequestBody TransportServiceRequest transportService) {
-        TransportServiceResponse created = transportServiceService.createTransportService(transportService);
+    public ResponseEntity<TransportServiceResponse> createTransportService(
+            @RequestBody TransportServiceRequest transportService,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        TransportServiceResponse created = transportServiceService.createTransportService(transportService, principal);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
-    }
-    @PostMapping("/{id}/status")
-    public ResponseEntity<TransportServiceResponse> updateTransportServiceStatus(
-            @PathVariable Long id,
-            @RequestParam String status) {
-        TransportStatus statusEnum = EnumUtils.parseOrThrow(TransportStatus.class, status, ErrorCode.INVALID_REQUEST);
-        TransportServiceResponse updated = transportServiceService.updateTransportServiceStatus(id, statusEnum);
-
-        return ResponseEntity.ok(updated);
     }
 
     @PatchMapping("/{id}")
     public ResponseEntity<TransportServiceResponse> updateTransportService(
             @PathVariable Long id,
-            @RequestBody TransportServiceRequest transportService) {
-        TransportServiceResponse updated = transportServiceService.updateTransportService(id, transportService);
+            @RequestBody TransportServiceRequest transportService,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        TransportServiceResponse updated = transportServiceService.updateTransportService(id, transportService, principal);
         return ResponseEntity.ok(updated);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteTransportService(@PathVariable Long id) {
-        transportServiceService.deleteTransportService(id);
+    public ResponseEntity<Map<String, String>> deleteTransportService(
+            @PathVariable Long id,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        transportServiceService.deleteTransportService(id, principal);
         return ResponseEntity.ok(Map.of("message", "Xóa TransportService thành công"));
     }
 
@@ -70,7 +63,8 @@ public class ApiTransportServiceController {
     public ResponseEntity<TransportServiceResponse> confirmTrip(
             @PathVariable Long id,
             @AuthenticationPrincipal JwtPrincipal principal) {
-        TransportServiceResponse result = transportServiceService.confirmTrip(id, principal.userId());
+        Long driverId = SecurityUtils.requireUserId(principal);
+        TransportServiceResponse result = transportServiceService.confirmTrip(id, driverId);
         return ResponseEntity.ok(result);
     }
 
@@ -78,7 +72,8 @@ public class ApiTransportServiceController {
     public ResponseEntity<TransportServiceResponse> startTrip(
             @PathVariable Long id,
             @AuthenticationPrincipal JwtPrincipal principal) {
-        TransportServiceResponse result = transportServiceService.startTrip(id, principal.userId());
+        Long driverId = SecurityUtils.requireUserId(principal);
+        TransportServiceResponse result = transportServiceService.startTrip(id, driverId);
         return ResponseEntity.ok(result);
     }
 
@@ -86,7 +81,8 @@ public class ApiTransportServiceController {
     public ResponseEntity<TransportServiceResponse> completeTrip(
             @PathVariable Long id,
             @AuthenticationPrincipal JwtPrincipal principal) {
-        TransportServiceResponse result = transportServiceService.completeTrip(id, principal.userId());
+        Long driverId = SecurityUtils.requireUserId(principal);
+        TransportServiceResponse result = transportServiceService.completeTrip(id, driverId);
         return ResponseEntity.ok(result);
     }
 
@@ -95,7 +91,8 @@ public class ApiTransportServiceController {
             @PathVariable Long id,
             @RequestParam(required = false) String reason,
             @AuthenticationPrincipal JwtPrincipal principal) {
-        TransportServiceResponse result = transportServiceService.cancelTrip(id, principal.userId(), reason);
+        Long driverId = SecurityUtils.requireUserId(principal);
+        TransportServiceResponse result = transportServiceService.cancelTrip(id, driverId, reason);
         return ResponseEntity.ok(result);
     }
 
@@ -109,14 +106,16 @@ public class ApiTransportServiceController {
     }
 
     @GetMapping("/{id}/packages")
-    public ResponseEntity<List<TransportPackageResponse>> getPackagesByService(@PathVariable Long id) {
-        return ResponseEntity.ok(transportServiceService.getPackagesByServiceId(id));
+    public ResponseEntity<List<TransportPackageResponse>> getPackagesByService(
+            @PathVariable Long id,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        return ResponseEntity.ok(transportServiceService.getPackagesByServiceId(id, principal));
     }
 
     @GetMapping("/{id}/passengers")
-    public ResponseEntity<List<TransportPassengerResponse>> getPassengersByService(@PathVariable Long id) {
-        return ResponseEntity.ok(transportServiceService.getPassengersByServiceId(id));
+    public ResponseEntity<List<TransportPassengerResponse>> getPassengersByService(
+            @PathVariable Long id,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        return ResponseEntity.ok(transportServiceService.getPassengersByServiceId(id, principal));
     }
-
-
 }

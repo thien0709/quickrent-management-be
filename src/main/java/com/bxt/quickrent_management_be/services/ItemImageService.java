@@ -1,8 +1,8 @@
 package com.bxt.quickrent_management_be.services;
 
-import com.bxt.quickrent_management_be.dto.response.ItemImageResponse;
 import com.bxt.quickrent_management_be.entities.Item;
 import com.bxt.quickrent_management_be.entities.ItemImage;
+import com.bxt.quickrent_management_be.security.JwtPrincipal;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
@@ -11,6 +11,7 @@ import java.util.Optional;
 public interface ItemImageService {
     List<String> getImagesByItem(Long itemId);
     void deleteImage(Long imageId);
+    void deleteImage(Long itemId, Long imageId, JwtPrincipal principal);
     String uploadImages(List<MultipartFile> files, Item item);
     Optional<ItemImage> getImageById(Long imageId);
 }

@@ -1,30 +1,29 @@
 package com.bxt.quickrent_management_be.services.impl;
 
-import com.bxt.quickrent_management_be.dto.response.ItemImageResponse;
 import com.bxt.quickrent_management_be.entities.Item;
 import com.bxt.quickrent_management_be.entities.ItemImage;
-import com.bxt.quickrent_management_be.mappers.ItemImageMapper;
+import com.bxt.quickrent_management_be.exception.BusinessException;
+import com.bxt.quickrent_management_be.exception.ErrorCode;
 import com.bxt.quickrent_management_be.repositories.ItemImageRepository;
+import com.bxt.quickrent_management_be.security.JwtPrincipal;
+import com.bxt.quickrent_management_be.security.utils.SecurityUtils;
 import com.bxt.quickrent_management_be.services.CloudinaryService;
 import com.bxt.quickrent_management_be.services.ItemImageService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 @Service
+@Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class ItemImageServiceImpl implements ItemImageService {
-    @Autowired
-    private ItemImageRepository itemImageRepository;
 
-    @Autowired
-    private CloudinaryService cloudinaryService;
-
-    @Autowired
-    private ItemImageMapper itemImageMapper;
+    private final ItemImageRepository itemImageRepository;
+    private final CloudinaryService cloudinaryService;
 
     @Override
     public List<String> getImagesByItem(Long itemId) {
@@ -34,13 +33,30 @@ public class ItemImageServiceImpl implements ItemImageService {
                 .toList();
     }
 
-
     @Override
+    @Transactional
     public void deleteImage(Long imageId) {
         this.itemImageRepository.deleteById(imageId);
     }
 
     @Override
+    @Transactional
+    public void deleteImage(Long itemId, Long imageId, JwtPrincipal principal) {
+        ItemImage itemImage = itemImageRepository.findById(imageId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Image not found with id: " + imageId));
+
+        if (itemImage.getItem() == null || !itemImage.getItem().getId().equals(itemId)) {
+            throw new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Image does not belong to the specified item");
+        }
+
+        Long ownerId = itemImage.getItem().getOwner() != null ? itemImage.getItem().getOwner().getId() : null;
+        SecurityUtils.assertOwnerOrAdmin(principal, ownerId, "Bạn không có quyền xóa ảnh sản phẩm của người khác");
+
+        itemImageRepository.delete(itemImage);
+    }
+
+    @Override
+    @Transactional
     public String uploadImages(List<MultipartFile> files, Item item) {
         if (files == null || files.isEmpty()) {
             return null;
@@ -70,6 +86,4 @@ public class ItemImageServiceImpl implements ItemImageService {
     public Optional<ItemImage> getImageById(Long imageId) {
         return itemImageRepository.findById(imageId);
     }
-
-
 }

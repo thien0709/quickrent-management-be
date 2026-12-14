@@ -14,6 +14,8 @@ import com.bxt.quickrent_management_be.mappers.RatingMapper;
 import com.bxt.quickrent_management_be.repositories.ItemRepository;
 import com.bxt.quickrent_management_be.repositories.RatingRepository;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
+import com.bxt.quickrent_management_be.security.JwtPrincipal;
+import com.bxt.quickrent_management_be.security.utils.SecurityUtils;
 import com.bxt.quickrent_management_be.services.RatingService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -23,7 +25,7 @@ import java.time.Instant;
 import java.util.List;
 
 @Service
-@Transactional
+@Transactional(readOnly = true)
 @RequiredArgsConstructor
 public class RatingServiceImpl implements RatingService {
 
@@ -34,9 +36,14 @@ public class RatingServiceImpl implements RatingService {
     private final NotificationPushService notificationPushService;
 
     @Override
+    @Transactional
     public RatingResponse createRating(RatingRequest request) {
         TransactionType transactionType = EnumUtils.parseOrThrow(
                 TransactionType.class, request.getTransactionType(), ErrorCode.INVALID_REQUEST);
+
+        if (request.getRaterId() != null && request.getRaterId().equals(request.getRatedUserId())) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST, "Bạn không thể tự đánh giá chính mình");
+        }
 
         if (ratingRepository.existsByTransactionTypeAndTransactionIdAndRaterId(
                 transactionType, request.getTransactionId(), request.getRaterId())) {
@@ -76,10 +83,85 @@ public class RatingServiceImpl implements RatingService {
     }
 
     @Override
-    public Rating updateRating(Long ratingId, RatingRequest request) {
-        Rating existing = ratingRepository.findById(ratingId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.RATING_NOT_FOUND, "Rating not found with id: " + ratingId));
+    @Transactional
+    public RatingResponse createRating(RatingRequest request, JwtPrincipal principal) {
+        Long authenticatedUserId = SecurityUtils.requireUserId(principal);
+        request.setRaterId(authenticatedUserId);
+        return createRating(request);
+    }
 
+    @Override
+    @Transactional
+    public Rating updateRating(Long ratingId, RatingRequest request) {
+        Rating existing = findRatingById(ratingId);
+        return applyRatingUpdate(existing, request);
+    }
+
+    @Override
+    @Transactional
+    public Rating updateRating(Long ratingId, RatingRequest request, JwtPrincipal principal) {
+        Rating existing = findRatingById(ratingId);
+        SecurityUtils.assertOwnerOrAdmin(
+                principal,
+                existing.getRater().getId(),
+                "Bạn không có quyền chỉnh sửa đánh giá của người khác"
+        );
+        return applyRatingUpdate(existing, request);
+    }
+
+    @Override
+    public Rating getRatingById(Long ratingId) {
+        return findRatingById(ratingId);
+    }
+
+    @Override
+    @Transactional
+    public void deleteRating(Long ratingId) {
+        Rating rating = findRatingById(ratingId);
+        performDeleteRating(rating);
+    }
+
+    @Override
+    @Transactional
+    public void deleteRating(Long ratingId, JwtPrincipal principal) {
+        Rating rating = findRatingById(ratingId);
+        SecurityUtils.assertOwnerOrAdmin(
+                principal,
+                rating.getRater().getId(),
+                "Bạn không có quyền xóa đánh giá của người khác"
+        );
+        performDeleteRating(rating);
+    }
+
+    @Override
+    public List<Rating> getRatingsByUserId(Long userId) {
+        User user = userRepository.findByIdAndDeletedAtIsNull(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found with id: " + userId));
+        return ratingRepository.findByRatedUser(user);
+    }
+
+    @Override
+    public double calculateAverageRating(Long userId) {
+        if (userRepository.findByIdAndDeletedAtIsNull(userId).isEmpty()) {
+            throw new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found with id: " + userId);
+        }
+        return ratingRepository.calculateAverageScoreByRatedUserId(userId);
+    }
+
+    @Override
+    public double calculateAverageRatingByItemId(Long itemId) {
+        if (itemRepository.findByIdAndDeletedAtIsNull(itemId).isEmpty()) {
+            throw new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Item not found with id: " + itemId);
+        }
+        return ratingRepository.calculateAverageScoreByItemId(itemId);
+    }
+
+    @Override
+    public List<Rating> getAllRatings() {
+        return ratingRepository.findAll();
+    }
+
+    private Rating applyRatingUpdate(Rating existing, RatingRequest request) {
         if (request.getReviewComment() != null) existing.setReviewComment(request.getReviewComment());
         if (request.getRatingScore() != null) existing.setRatingScore(request.getRatingScore());
         existing.setCreatedAt(Instant.now());
@@ -99,17 +181,7 @@ public class RatingServiceImpl implements RatingService {
         return saved;
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    public Rating getRatingById(Long ratingId) {
-        return ratingRepository.findById(ratingId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.RATING_NOT_FOUND, "Rating not found with id: " + ratingId));
-    }
-
-    @Override
-    public void deleteRating(Long ratingId) {
-        Rating rating = ratingRepository.findById(ratingId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.RATING_NOT_FOUND, "Rating not found with id: " + ratingId));
+    private void performDeleteRating(Rating rating) {
         User rater = rating.getRater();
         User ratedUser = rating.getRatedUser();
         ratingRepository.delete(rating);
@@ -124,36 +196,9 @@ public class RatingServiceImpl implements RatingService {
         );
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    public List<Rating> getRatingsByUserId(Long userId) {
-        User user = userRepository.findByIdAndDeletedAtIsNull(userId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found with id: " + userId));
-        return ratingRepository.findByRatedUser(user);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public double calculateAverageRating(Long userId) {
-        if (userRepository.findByIdAndDeletedAtIsNull(userId).isEmpty()) {
-            throw new BusinessException(ErrorCode.USER_NOT_FOUND, "User not found with id: " + userId);
-        }
-        return ratingRepository.calculateAverageScoreByRatedUserId(userId);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public double calculateAverageRatingByItemId(Long itemId) {
-        if (itemRepository.findByIdAndDeletedAtIsNull(itemId).isEmpty()) {
-            throw new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Item not found with id: " + itemId);
-        }
-        return ratingRepository.calculateAverageScoreByItemId(itemId);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<Rating> getAllRatings() {
-        return ratingRepository.findAll();
+    private Rating findRatingById(Long ratingId) {
+        return ratingRepository.findById(ratingId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RATING_NOT_FOUND, "Rating not found with id: " + ratingId));
     }
 
     private String formatDisplayName(User user) {
