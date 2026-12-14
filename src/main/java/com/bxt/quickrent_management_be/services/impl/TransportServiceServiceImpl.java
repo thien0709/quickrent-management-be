@@ -22,7 +22,7 @@ import com.bxt.quickrent_management_be.repositories.UserRepository;
 import com.bxt.quickrent_management_be.services.TransportServiceService;
 import jakarta.persistence.PersistenceException;
 import jakarta.validation.ConstraintViolationException;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
@@ -35,24 +35,16 @@ import java.util.stream.Collectors;
 
 @Service
 @Transactional
+@RequiredArgsConstructor
 public class TransportServiceServiceImpl implements TransportServiceService {
-    @Autowired
-    private TransportServiceRepository transportServiceRepository;
-    @Autowired
-    private TransportServiceMapper transportServiceMapper;
-    @Autowired
-    private UserRepository userRepository;
-
-    @Autowired
-    private NotificationPushService notificationPushService;
-    @Autowired
-    private TransportPassengerRepository transportPassengerRepository;
-    @Autowired
-    private TransportPackageRepository transportPackageRepository;
-    @Autowired
-    private TransportPackageMapper transportPackageMapper;
-    @Autowired
-    private TransportPassengerMapper transportPassengerMapper;
+    private final TransportServiceRepository transportServiceRepository;
+    private final TransportServiceMapper transportServiceMapper;
+    private final UserRepository userRepository;
+    private final NotificationPushService notificationPushService;
+    private final TransportPassengerRepository transportPassengerRepository;
+    private final TransportPackageRepository transportPackageRepository;
+    private final TransportPackageMapper transportPackageMapper;
+    private final TransportPassengerMapper transportPassengerMapper;
 
     @Override
     public TransportServiceResponse getTransportServiceById(Long id) {
@@ -188,35 +180,31 @@ public class TransportServiceServiceImpl implements TransportServiceService {
 
     private TransportService findServiceById(Long id) {
         return transportServiceRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Transport service not found with id: " + id));
+                .orElseThrow(() -> new BusinessException(ErrorCode.TRANSPORT_NOT_FOUND, "Transport service not found with id: " + id));
     }
 
     @Override
     public TransportServiceResponse confirmTrip(Long serviceId, Long driverId) {
         TransportService service = findServiceById(serviceId);
 
-        // Validate driver permissions
         if (!service.getDriver().getId().equals(driverId)) {
             throw new BusinessException(ErrorCode.INSUFFICIENT_PERMISSIONS,
                     "Chỉ tài xế mới có thể xác nhận chuyến đi");
         }
 
-        // Validate current status
-        if (!"PENDING".equals(service.getStatus())) {
+        if (service.getStatus() != TransportStatus.PENDING) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST,
                     "Chỉ có thể xác nhận chuyến đi đang chờ xử lý");
         }
 
-        // Check if there are any bookings
         if (!hasAnyBookings(serviceId)) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST,
                     "Chưa có ai đặt chỗ hoặc gửi hàng. Không thể xác nhận chuyến đi trống.");
         }
 
-        service.setStatus(TransportStatus.valueOf("CONFIRMED"));
+        service.setStatus(TransportStatus.CONFIRMED);
         TransportService saved = transportServiceRepository.save(service);
 
-        // Notify all booking users
         notifyAllBookingUsers(serviceId, "Chuyến đi đã được xác nhận",
                 "Tài xế đã xác nhận chuyến đi của bạn");
 
@@ -232,12 +220,12 @@ public class TransportServiceServiceImpl implements TransportServiceService {
                     "Chỉ tài xế mới có thể bắt đầu chuyến đi");
         }
 
-        if (!"CONFIRMED".equals(service.getStatus())) {
+        if (service.getStatus() != TransportStatus.CONFIRMED) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST,
                     "Chuyến đi phải được xác nhận trước khi bắt đầu");
         }
 
-        service.setStatus(TransportStatus.valueOf("IN_PROGRESS"));
+        service.setStatus(TransportStatus.IN_PROGRESS);
         TransportService saved = transportServiceRepository.save(service);
 
         notifyAllBookingUsers(serviceId, "Chuyến đi đã bắt đầu",
@@ -255,12 +243,12 @@ public class TransportServiceServiceImpl implements TransportServiceService {
                     "Chỉ tài xế mới có thể hoàn thành chuyến đi");
         }
 
-        if (!"IN_PROGRESS".equals(service.getStatus())) {
+        if (service.getStatus() != TransportStatus.IN_PROGRESS) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST,
                     "Chuyến đi phải đang diễn ra mới có thể hoàn thành");
         }
 
-        service.setStatus(TransportStatus.valueOf("COMPLETED"));
+        service.setStatus(TransportStatus.COMPLETED);
         TransportService saved = transportServiceRepository.save(service);
 
         notifyAllBookingUsers(serviceId, "Chuyến đi đã hoàn thành",
@@ -278,12 +266,12 @@ public class TransportServiceServiceImpl implements TransportServiceService {
                     "Chỉ tài xế mới có thể hủy chuyến đi");
         }
 
-        if ("COMPLETED".equals(service.getStatus())) {
+        if (service.getStatus() == TransportStatus.COMPLETED) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST,
                     "Không thể hủy chuyến đi đã hoàn thành");
         }
 
-        service.setStatus(TransportStatus.valueOf("CANCELLED"));
+        service.setStatus(TransportStatus.CANCELLED);
         TransportService saved = transportServiceRepository.save(service);
 
         String message = "Chuyến đi đã bị hủy" + (reason != null ? ": " + reason : "");

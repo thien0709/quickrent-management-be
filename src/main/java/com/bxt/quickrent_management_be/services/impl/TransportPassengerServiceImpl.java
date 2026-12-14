@@ -16,7 +16,7 @@ import com.bxt.quickrent_management_be.repositories.TransportPassengerRepository
 import com.bxt.quickrent_management_be.repositories.TransportServiceRepository;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
 import com.bxt.quickrent_management_be.services.TransportPassengerService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -24,16 +24,19 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
+
 @Service
 @Transactional
+@RequiredArgsConstructor
 public class TransportPassengerServiceImpl implements TransportPassengerService {
 
-    @Autowired private TransportPassengerRepository transportPassengerRepository;
-    @Autowired private TransportServiceRepository transportServiceRepository;
-    @Autowired private UserRepository userRepository;
-    @Autowired private TransportPassengerMapper transportPassengerMapper;
-    @Autowired private TransportServiceMapper transportServiceMapper;
-    @Autowired private NotificationPushService notificationPushService;
+    private final TransportPassengerRepository transportPassengerRepository;
+    private final TransportServiceRepository transportServiceRepository;
+    private final UserRepository userRepository;
+    private final TransportPassengerMapper transportPassengerMapper;
+    private final TransportServiceMapper transportServiceMapper;
+    private final NotificationPushService notificationPushService;
 
     @Override
     public TransportPassengerResponse createTransportPassenger(TransportPassengerRequest request) {
@@ -204,22 +207,20 @@ public class TransportPassengerServiceImpl implements TransportPassengerService 
 
     private TransportService findServiceById(Long serviceId) {
         return transportServiceRepository.findById(serviceId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Transport service not found with id: " + serviceId));
+                .orElseThrow(() -> new BusinessException(ErrorCode.TRANSPORT_NOT_FOUND, "Transport service not found with id: " + serviceId));
     }
 
     private TransportPassenger findPassengerById(Long passengerId) {
         return transportPassengerRepository.findById(passengerId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Transport passenger not found with id: " + passengerId));
+                .orElseThrow(() -> new BusinessException(ErrorCode.TRANSPORT_NOT_FOUND, "Transport passenger not found with id: " + passengerId));
     }
-
-
 
     @Override
     public TransportPassengerResponse bookRide(TransportPassengerRequest request) {
         TransportService service = transportServiceRepository.findById(request.getTransportServiceId())
-                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Chuyến đi không tồn tại"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.TRANSPORT_NOT_FOUND, "Chuyến đi không tồn tại"));
 
-        if (!"PENDING".equals(service.getStatus())) {
+        if (service.getStatus() != TransportStatus.PENDING) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST,
                     "Chuyến đi không còn nhận đặt chỗ (Trạng thái: " + service.getStatus() + ")");
         }
@@ -242,7 +243,11 @@ public class TransportPassengerServiceImpl implements TransportPassengerService 
                     "Bạn đã đặt chỗ trên chuyến này rồi");
         }
 
+        User passengerUser = findUserById(request.getUserId());
         TransportPassenger passenger = transportPassengerMapper.toEntity(request);
+        passenger.setTransportService(service);
+        passenger.setUser(passengerUser);
+        passenger.setCreatedAt(Instant.now());
         TransportPassenger saved = transportPassengerRepository.save(passenger);
 
         notificationPushService.notifyUser(
@@ -260,7 +265,7 @@ public class TransportPassengerServiceImpl implements TransportPassengerService 
     @Override
     public void cancelBooking(Long passengerId, Long userId) {
         TransportPassenger passenger = transportPassengerRepository.findById(passengerId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Booking không tồn tại"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.TRANSPORT_NOT_FOUND, "Booking không tồn tại"));
 
         if (!passenger.getUser().getId().equals(userId)) {
             throw new BusinessException(ErrorCode.INSUFFICIENT_PERMISSIONS,
@@ -268,9 +273,9 @@ public class TransportPassengerServiceImpl implements TransportPassengerService 
         }
 
         TransportService service = transportServiceRepository.findById(passenger.getTransportService().getId())
-                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Chuyến đi không tồn tại"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.TRANSPORT_NOT_FOUND, "Chuyến đi không tồn tại"));
 
-        if ("COMPLETED".equals(service.getStatus())) {
+        if (service.getStatus() == TransportStatus.COMPLETED) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST,
                     "Không thể hủy booking của chuyến đi đã hoàn thành");
         }

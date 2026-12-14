@@ -16,24 +16,26 @@ import com.bxt.quickrent_management_be.repositories.TransportPackageRepository;
 import com.bxt.quickrent_management_be.repositories.TransportServiceRepository;
 import com.bxt.quickrent_management_be.repositories.UserRepository;
 import com.bxt.quickrent_management_be.services.TransportPackageService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.time.Instant;
 import java.util.List;
 
 @Service
 @Transactional
+@RequiredArgsConstructor
 public class TransportPackageServiceImpl implements TransportPackageService {
-    @Autowired private TransportPackageRepository transportPackageRepository;
-    @Autowired private TransportPackageMapper transportPackageMapper;
-    @Autowired private TransportServiceMapper transportServiceMapper;
-    @Autowired private UserRepository userRepository;
-    @Autowired private TransportServiceRepository transportServiceRepository;
-    @Autowired private NotificationPushService notificationPushService;
+    private final TransportPackageRepository transportPackageRepository;
+    private final TransportPackageMapper transportPackageMapper;
+    private final TransportServiceMapper transportServiceMapper;
+    private final UserRepository userRepository;
+    private final TransportServiceRepository transportServiceRepository;
+    private final NotificationPushService notificationPushService;
 
     @Override
     public TransportPackageResponse createTransportPackage(TransportPackageRequest request) {
@@ -239,35 +241,39 @@ public class TransportPackageServiceImpl implements TransportPackageService {
 
     private TransportService findServiceById(Long serviceId) {
         return transportServiceRepository.findById(serviceId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Transport service not found with id: " + serviceId));
+                .orElseThrow(() -> new BusinessException(ErrorCode.TRANSPORT_NOT_FOUND, "Transport service not found with id: " + serviceId));
     }
 
     private TransportPackage findPackageById(Long packageId) {
         return transportPackageRepository.findById(packageId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Transport package not found with id: " + packageId));
+                .orElseThrow(() -> new BusinessException(ErrorCode.TRANSPORT_NOT_FOUND, "Transport package not found with id: " + packageId));
     }
-
 
     @Override
     public TransportPackageResponse requestDelivery(TransportPackageRequest request) {
         TransportService service = transportServiceRepository.findById(request.getTransportServiceId())
-                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Chuyến đi không tồn tại"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.TRANSPORT_NOT_FOUND, "Chuyến đi không tồn tại"));
 
-        if (!"PENDING".equals(service.getStatus())) {
+        if (service.getStatus() != TransportStatus.PENDING) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST,
                     "Chuyến đi không còn nhận yêu cầu vận chuyển (Trạng thái: " + service.getStatus() + ")");
         }
 
-        // Cannot send package on own trip
         if (service.getDriver().getId().equals(request.getSenderId())) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST,
                     "Không thể gửi hàng trên chuyến đi của chính mình");
         }
 
+        User sender = findUserById(request.getSenderId());
+        User receiver = findUserById(request.getReceiptId());
+
         TransportPackage pkg = transportPackageMapper.toEntity(request);
+        pkg.setTransportService(service);
+        pkg.setSender(sender);
+        pkg.setReceipt(receiver);
+        pkg.setCreatedAt(Instant.now());
         TransportPackage saved = transportPackageRepository.save(pkg);
 
-        // Notify driver
         notificationPushService.notifyUser(
                 service.getDriver().getId(),
                 NotificationType.TRANSPORT_REQUEST,
@@ -283,27 +289,23 @@ public class TransportPackageServiceImpl implements TransportPackageService {
     @Override
     public void cancelDeliveryRequest(Long packageId, Long userId) {
         TransportPackage pkg = transportPackageRepository.findById(packageId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Yêu cầu vận chuyển không tồn tại"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.TRANSPORT_NOT_FOUND, "Yêu cầu vận chuyển không tồn tại"));
 
-        // Only sender can cancel
         if (!pkg.getSender().getId().equals(userId)) {
             throw new BusinessException(ErrorCode.INSUFFICIENT_PERMISSIONS,
                     "Bạn không có quyền hủy yêu cầu này");
         }
 
-        // Check service status
         TransportService service = transportServiceRepository.findById(pkg.getTransportService().getId())
-                .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_FOUND, "Chuyến đi không tồn tại"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.TRANSPORT_NOT_FOUND, "Chuyến đi không tồn tại"));
 
-        if ("COMPLETED".equals(service.getStatus())) {
+        if (service.getStatus() == TransportStatus.COMPLETED) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST,
                     "Không thể hủy yêu cầu của chuyến đi đã hoàn thành");
         }
 
-        // Delete the package request
         transportPackageRepository.delete(pkg);
 
-        // Notify driver
         notificationPushService.notifyUser(
                 service.getDriver().getId(),
                 NotificationType.TRANSPORT_UPDATE,
